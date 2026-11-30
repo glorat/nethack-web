@@ -10,7 +10,7 @@ import { biggerTextSize, DEFAULT_TEXT_SIZE, nearestTextSize, smallerTextSize, te
 import type { Answer, GameRequest, ReplayProgress, ShadowStatus } from "../protocol";
 import { buildDebugPackage, debugPackageName, namedBones } from "../port/debug-package";
 import { isHighScoreList } from "../port/high-score-list";
-import { homeAddress, keepLastMode, placeOf, playAddress } from "../port/modes";
+import { homeAddress, placeOf, playAddress } from "../port/modes";
 import { lastGame } from "../offline/last-game";
 import { offlineMode } from "../offline/ui/mode";
 import { downloadRecording, downloadText, lastTurnIn, replayable } from "../port/recording";
@@ -85,7 +85,6 @@ const TEXT_SIZE_KEY = "nethack.textSize";
 // only the game and watch pages load this, so anywhere else is taken as offline, which reaches nothing
 const PLACE = placeOf(location.pathname) ?? { mode: "offline", page: "play" };
 const LANDING_PATH = homeAddress(PLACE.mode);
-keepLastMode(PLACE.mode);
 // online, the core's list holds only this browser's games, while the site's high scores hold everyone's
 const unshown = (request: GameRequest) => PLACE.mode === "online" && request.kind === "text" && isHighScoreList(request.lines);
 // with Cmd or Ctrl and Option, as Cocoa's View menu has them; 0 is back to the default

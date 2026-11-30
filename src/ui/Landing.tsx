@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { WIKI_URL } from "../port/describe";
 import { playerName, savedName, saveName } from "../port/name";
-import { type GameMode, homeAddress, keepLastMode, lastMode, placeOf, playAddress } from "../port/modes";
+import { type GameMode, homeAddress, playAddress } from "../port/modes";
 import { type GameSummary, onlineAddress } from "../online/session";
 import { OnlineChoice } from "../online/ui/OnlineChoice";
 import { Leaderboard } from "../online/ui/Leaderboard";
@@ -18,6 +18,8 @@ import { updateWhenIdle } from "../sw/register";
 import { AboutDialog } from "./dialogs/AboutDialog";
 import { GameSettingsDialog } from "./dialogs/GameSettingsDialog";
 import { Scene } from "./landing/Scene";
+import { useTitle } from "./title";
+import { headOf } from "../port/site-pages";
 import { PITCH } from "../port/pitch";
 import { PLAY_ANYWAY_KEY, screenAdvice } from "../port/screen-fit";
 import { cookie, omens, rumors } from "../port/omens";
@@ -26,15 +28,8 @@ import "@fontsource/vt323/latin-400.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import "@fontsource/ibm-plex-mono/latin-600.css";
 
-// each mode's home loads this; only the online one reaches the network
-// an address it doesn't know is taken as offline, which reaches nothing
-const MODE: GameMode = placeOf(location.pathname)?.mode ?? "offline";
 // how long the online home waits before saying it can't reach the server; reCAPTCHA blocked never answers at all
 const SLOW_MS = 8000;
-const OTHER: GameMode = MODE === "online" ? "offline" : "online";
-// read before this visit is kept, so a first visit opens the help; kept at once, as the page may be left before it paints
-const RETURNING = lastMode();
-keepLastMode(MODE);
 
 /** This page's address without the given parameters. */
 function addressWithout(...names: string[]): string {
@@ -44,8 +39,11 @@ function addressWithout(...names: string[]): string {
   return `${location.pathname}${search ? `?${search}` : ""}`;
 }
 
-export function Landing() {
-  const online = MODE === "online";
+/** A mode's home, which loads none of the game; only the online one reaches the network. */
+export function Landing({ mode, returning }: { mode: GameMode; returning: boolean }) {
+  const online = mode === "online";
+  const other: GameMode = online ? "offline" : "online";
+  useTitle(headOf(mode, "home").title);
   const [remembered] = useState(savedName);
   const [changing, setChanging] = useState(!remembered);
   const [name, setName] = useState(remembered);
@@ -55,7 +53,6 @@ export function Landing() {
   const [choosingOnline, setChoosingOnline] = useState(false);
   const advice = useScreenAdvice();
   const [playAnyway, setPlayAnyway] = useState(() => localStorage.getItem(PLAY_ANYWAY_KEY) === "1");
-  const returning = RETURNING;
   const [refused] = useState(() => online && new URLSearchParams(location.search).has("refused"));
   const [inProgress, setInProgress] = useState<GameSummary[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -175,15 +172,15 @@ export function Landing() {
   const busy = useRef(false);
   busy.current = editingOptions || name !== remembered;
   useEffect(() => {
-    updateWhenIdle(() => busy.current);
     if (import.meta.env.PROD) navigator.serviceWorker?.ready.then(() => setOfflineReady(true));
+    return updateWhenIdle(() => busy.current);
   }, []);
   const valid = playerName(name).length > 0;
   const onlinePanels = online && !refused;
   // each asks once, as it appears, which has to be as the signed-in player
   const accountPanels = onlinePanels && !finishing;
   const goOther = (label: string, keyed?: boolean) => (
-    <a class={`mode-switch to-${OTHER}`} href={homeAddress(OTHER)} ref={keyed ? otherLink : undefined}>
+    <a class={`mode-switch to-${other}`} href={homeAddress(other)} ref={keyed ? otherLink : undefined}>
       {keyed ? <Keyed label={label} /> : label}
     </a>
   );
@@ -222,10 +219,10 @@ export function Landing() {
   const [messages] = useState(() => [...omens(new Date()), ...cookie(pick(rumors(RUMORS)))]);
   const hero = remembered && !changing ? `${remembered} the Evoker  ` : "";
   return (
-    <div class={`landing ${MODE}`}>
-      <header class={`landing-bar ${MODE}`}>
+    <div class={`landing ${mode}`}>
+      <header class={`landing-bar ${mode}`}>
         <span class="landing-title">
-          nethack.app<span class={`mode-badge ${MODE}`}>{online ? "Online" : "Offline"}</span>
+          nethack.app<span class={`mode-badge ${mode}`}>{online ? "Online" : "Offline"}</span>
         </span>
         <span class="landing-bar-end">
           {onlinePanels ? <AccountBar profile={profile} onSignIn={signIn} signingIn={finishing} onSignOut={signOutHere} /> : null}

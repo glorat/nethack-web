@@ -1,26 +1,66 @@
 /// <reference types="vitest/config" />
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import preact from "@preact/preset-vite";
+import { type Head, pageHeads } from "./src/port/site-pages";
 import { DEFAULT_TILE_SET, TILE_SETS } from "./src/port/tilesets";
 
 function publicFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) return publicFiles(path);
-    // 404.html: hosts redirect .html addresses, and a cached redirect can't answer a navigation. _routes.json is the host's, not served
-    return ["README", "404.html", "social.jpg", "_routes.json"].includes(name) || name.startsWith(".") ? [] : [path];
+    // _routes.json is the host's, not served
+    return ["README", "social.jpg", "_routes.json"].includes(name) || name.startsWith(".") ? [] : [path];
   });
 }
 
 /** Few players use these, so the worker keeps each once it's used rather than fetching them all in advance. */
 const ON_USE = [...TILE_SETS.filter((s) => s !== DEFAULT_TILE_SET).map((s) => `tiles/${s.file}`), "fonts/JuliaMono-Regular.ttf"];
 
-/** Every page, by its directory: the root, which opens the last mode, and each mode's home, game and replay. */
-const PAGES = ["", ...["online", "offline"].flatMap((mode) => [`${mode}/`, `${mode}/play/`, `${mode}/watch/`]), "terms/", "privacy/"];
+/** The HTML files Vite builds, by directory: the app, which the host answers every other address with, and the legal pages. */
+const PAGES = ["", "terms/", "privacy/"];
+/** Copies of the app the build writes, one for each of a mode's pages, with that page's own head. */
+const APP_COPIES = pageHeads();
+
+const attribute = (text: string) => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+
+/** The app's page with another page's title, description and address in its head. */
+function withHead(app: string, directory: string, head: Head): string {
+  let page = app;
+  const replace = (pattern: RegExp, to: string) => {
+    if (!pattern.test(page)) throw new Error(`index.html has no ${pattern}`);
+    page = page.replace(pattern, to);
+  };
+  const site = /<meta property="og:url" content="([^"]*)"/.exec(app)?.[1] ?? "";
+  replace(/<title>[^<]*<\/title>/, `<title>${attribute(head.title)}</title>`);
+  for (const key of ['name="description"', 'property="og:description"'])
+    replace(new RegExp(`<meta ${key} content="[^"]*"`), `<meta ${key} content="${attribute(head.description)}"`);
+  replace(/<meta property="og:title" content="[^"]*"/, `<meta property="og:title" content="${attribute(head.title)}"`);
+  replace(/<meta property="og:url" content="[^"]*"/, `<meta property="og:url" content="${attribute(new URL(directory, site).href)}"`);
+  return page;
+}
+
+/** Writes the app's copies, so a link preview, which runs no script, finds each page's own head. */
+function appCopies(): Plugin {
+  let outDir = "";
+  return {
+    name: "nethack-app-copies",
+    apply: "build",
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir);
+    },
+    writeBundle() {
+      const app = readFileSync(join(outDir, "index.html"), "utf8");
+      for (const [directory, head] of APP_COPIES) {
+        mkdirSync(join(outDir, directory), { recursive: true });
+        writeFileSync(join(outDir, directory, "index.html"), withHead(app, directory, head));
+      }
+    },
+  };
+}
 
 /** Emits sw.js with a precache list of everything the built game loads. */
 function serviceWorker(): Plugin {
@@ -34,7 +74,7 @@ function serviceWorker(): Plugin {
     // after Vite's own, which drops the empty chunk of each page whose script another page shares
     generateBundle: { order: "post", handler(_options, bundle) {
       const files = [
-        ...PAGES.map((page) => `./${page}`),
+        ...[...PAGES, ...APP_COPIES.map(([directory]) => directory)].map((page) => `./${page}`),
         ...Object.keys(bundle).filter((f) => !/\.(map|html)$/.test(f)).map((f) => `./${f}`),
         ...publicFiles(publicDir)
           .map((f) => relative(publicDir, f).split("\\").join("/"))
@@ -46,11 +86,13 @@ function serviceWorker(): Plugin {
       for (const f of publicFiles(publicDir)) hash.update(readFileSync(f));
       // the pages aren't in the bundle yet, and an unchanged sw.js would never fetch them again
       for (const page of PAGES) hash.update(readFileSync(new URL(`./${page}index.html`, import.meta.url)));
+      hash.update(JSON.stringify(APP_COPIES));
       const source = readFileSync(new URL("./src/sw/sw.js", import.meta.url), "utf8");
+      const hostPaths = (JSON.parse(readFileSync(join(publicDir, "_routes.json"), "utf8")) as { include: string[] }).include.map((p) => p.replace(/\*$/, ""));
       this.emitFile({
         type: "asset",
         fileName: "sw.js",
-        source: `const PRECACHE = ${JSON.stringify([...new Set(files)])};\nconst ON_USE = ${JSON.stringify(ON_USE.map((f) => `./${f}`))};\nconst VERSION = "${hash.digest("hex").slice(0, 12)}";\n${source}`,
+        source: `const PRECACHE = ${JSON.stringify([...new Set(files)])};\nconst ON_USE = ${JSON.stringify(ON_USE.map((f) => `./${f}`))};\nconst VERSION = "${hash.digest("hex").slice(0, 12)}";\nconst HOST_PATHS = ${JSON.stringify(hostPaths)};\n${source}`,
       });
     } },
   };
@@ -102,7 +144,7 @@ export default defineConfig({
     __CORE_COMMIT__: JSON.stringify(coreCommit()),
     __GUIDEBOOK_CHARACTERS__: JSON.stringify(guidebookCharacters()),
   },
-  plugins: [preact(), shareFonts(), serviceWorker()],
+  plugins: [preact(), shareFonts(), serviceWorker(), appCopies()],
   worker: { format: "es" },
   // in production the site's Pages Functions put the server's public data here; in development, the emulator's
   server: { proxy: { "/v1/": { target: "http://127.0.0.1:5299", rewrite: (path) => `/demo-nethack/europe-west1/publicData${path}` } } },
