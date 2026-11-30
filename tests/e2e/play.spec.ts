@@ -597,9 +597,9 @@ test("the character picker gives each visible group its tty keys", async ({ page
   await expect(gender).toHaveClass(/active/);
   await page.keyboard.press("m");
   await expect(gender.getByRole("radio", { name: "Male", exact: true })).toHaveAttribute("aria-checked", "true");
-  // Healers are neutral only, so gender is the last box. Play is only a button.
-  await expect(gender).toHaveClass(/active/);
-  await expect(play).not.toHaveClass(/active/);
+  // Healers are neutral only, so gender is the last box, and Play comes next, as tty asks "Is this ok?".
+  await expect(gender).not.toHaveClass(/active/);
+  await expect(play).toHaveClass(/active/);
 
   await page.keyboard.press("?");
   await expect(role).toHaveClass(/active/);
@@ -612,8 +612,8 @@ test("the character picker gives each visible group its tty keys", async ({ page
   await expect(alignment).toHaveClass(/active/);
   await page.keyboard.press("c");
   await expect(alignment.getByRole("radio", { name: "Chaotic" })).toHaveAttribute("aria-checked", "true");
-  await expect(alignment).toHaveClass(/active/);
-  await expect(play).not.toHaveClass(/active/);
+  await expect(alignment).not.toHaveClass(/active/);
+  await expect(play).toHaveClass(/active/);
 });
 
 test("y starts the game from a selection box", async ({ page }) => {
@@ -658,8 +658,13 @@ test("Tab cycles the active box and arrows choose inside it", async ({ page }) =
   await expect(human).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(alignment).toHaveClass(/active/);
+  const play = picker.getByRole("button", { name: "Play" });
+  await page.keyboard.press("Tab");
+  await expect(play).toHaveClass(/active/);
   await page.keyboard.press("Tab");
   await expect(role).toHaveClass(/active/);
+  await page.keyboard.press("Shift+Tab");
+  await expect(play).toHaveClass(/active/);
   await page.keyboard.press("Shift+Tab");
   await expect(alignment).toHaveClass(/active/);
 
@@ -701,7 +706,9 @@ test("Escape backs from the last visible menu", async ({ page }) => {
   await page.keyboard.press("h");
   await expect(gender).toHaveClass(/active/);
   await page.keyboard.press("m");
-  // Gender is the last box; nothing moves to Play.
+  // Gender is the last box, so Play comes next, and Escape goes back to it.
+  await expect(picker.getByRole("button", { name: "Play" })).toHaveClass(/active/);
+  await page.keyboard.press("Escape");
   await expect(gender).toHaveClass(/active/);
   await page.keyboard.press("Escape");
   await expect(race).toHaveClass(/active/);
@@ -711,6 +718,30 @@ test("Escape backs from the last visible menu", async ({ page }) => {
   await page.keyboard.press("Slash");
   await picker.getByRole("button", { name: "Quit" }).click();
   await expect(page.getByRole("button", { name: /Continue Offline/ })).toBeVisible();
+});
+
+test("* at the last box moves to Play, where * does nothing and Enter starts the game", async ({ page }) => {
+  await enterGame(page, `Rnd${Date.now() % 100000}`);
+  const picker = page.getByRole("dialog", { name: "Choose your character" });
+  const gender = picker.getByRole("radiogroup", { name: "Gender" });
+  const play = picker.getByRole("button", { name: "Play" });
+  const random = picker.getByRole("button", { name: /Random/ });
+
+  await expect(picker.getByRole("listbox", { name: "Role" })).toHaveClass(/active/);
+  // Healer, human: alignment is forced, so gender is the last box.
+  await page.keyboard.press("h");
+  await page.keyboard.press("h");
+  await expect(gender).toHaveClass(/active/);
+  await page.keyboard.press("*");
+  await expect(play).toHaveClass(/active/);
+  await expect(random).toBeDisabled();
+  const chosen = await gender.getByRole("radio", { checked: true }).textContent();
+  await page.keyboard.press("*");
+  await expect(play).toHaveClass(/active/);
+  await expect(gender.getByRole("radio", { checked: true })).toHaveText(chosen!);
+  await page.keyboard.press("Enter");
+  await expect(picker).toBeHidden();
+  await untilPlaying(page);
 });
 
 test("choosing with the mouse leaves its box active", async ({ page }) => {
