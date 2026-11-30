@@ -1,4 +1,5 @@
-import { useRef, useState } from "preact/hooks";
+import { type ComponentChildren, createContext, type RefObject } from "preact";
+import { useContext, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { type GameMode, homeAddress, playAddress } from "../port/modes";
 import { playerName, saveName } from "../port/name";
 import { headOf } from "../port/site-pages";
@@ -11,7 +12,7 @@ import { AccountBar, HandlePrompt, SignInDialog } from "../online/ui/Account";
 import { AccountNotes } from "../online/ui/AccountNotes";
 import { OnlineChoice } from "../online/ui/OnlineChoice";
 import { onlineAddress } from "../online/session";
-import { useAccount } from "../online/ui/useAccount";
+import { type AccountState, useAccount } from "../online/ui/useAccount";
 import { offlineGameUnder } from "../offline/progress";
 import { DeviceGames } from "../offline/ui/DeviceGames";
 import { AboutDialog } from "./dialogs/AboutDialog";
@@ -28,30 +29,117 @@ import "@fontsource/vt323/latin-400.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import "@fontsource/ibm-plex-mono/latin-600.css";
 
-/** A mode's home, which loads none of the game; only the online one reaches the network. */
-export function Landing({ mode, returning }: { mode: GameMode; returning: boolean }) {
+/** What the frame around a mode's pages shares with the page inside it. */
+interface Frame {
+  mode: GameMode;
+  account: AccountState;
+  offlineReady: boolean;
+  /** Something on the page is being typed, which a reload to a new version would lose: `usePageState` sets it. */
+  busy: RefObject<boolean>;
+  /** One of the page's own dialogs is open: `usePageState` sets it. */
+  pageDialog: RefObject<boolean>;
+  /** Whether any dialog is open, the frame's or the page's. */
+  dialogOpen: () => boolean;
+}
+
+const FrameContext = createContext<Frame | null>(null);
+const useFrame = () => useContext(FrameContext)!;
+
+/** Tells the frame what the page is doing, until the page goes, so the next page doesn't inherit it. */
+function usePageState({ busy, dialogOpen }: { busy: boolean; dialogOpen: boolean }) {
+  const frame = useFrame();
+  useLayoutEffect(() => {
+    frame.busy.current = busy;
+    frame.pageDialog.current = dialogOpen;
+  }, [busy, dialogOpen]);
+  useLayoutEffect(
+    () => () => {
+      frame.busy.current = false;
+      frame.pageDialog.current = false;
+    },
+    [],
+  );
+}
+
+/**
+ * A mode's pages other than the game: the same frame around each, kept as the page inside it changes, so the player
+ * and their games load once. Only the online one reaches the network.
+ */
+export function ModePages({ mode, returning }: { mode: GameMode; returning: boolean }) {
+  return (
+    <ModeFrame mode={mode}>
+      <Home returning={returning} />
+    </ModeFrame>
+  );
+}
+
+/** The way to the other mode's home, in that mode's colour. */
+function ModeSwitch({ to, label, keyed }: { to: GameMode; label: string; keyed?: RefObject<HTMLAnchorElement | null> }) {
+  return (
+    <a class={`mode-switch to-${to}`} href={homeAddress(to)} ref={keyed}>
+      {keyed ? <Keyed label={label} /> : label}
+    </a>
+  );
+}
+
+function ModeFrame({ mode, children }: { mode: GameMode; children: ComponentChildren }) {
   const online = mode === "online";
   const other: GameMode = online ? "offline" : "online";
-  useTitle(headOf(mode, "home").title);
   const account = useAccount(online);
+  const { profile } = account;
+  const [about, setAbout] = useState(false);
+  const busy = useRef(false);
+  const pageDialog = useRef(false);
+  const frameDialog = useRef(false);
+  frameDialog.current = about || account.signingIn !== null;
+  const dialogOpen = () => frameDialog.current || pageDialog.current;
+  const offlineReady = useOfflineReady(() => busy.current);
+  const otherLink = useRef<HTMLAnchorElement>(null);
+  const aboutButton = useRef<HTMLButtonElement>(null);
+  usePageKeys({ g: otherLink, a: aboutButton }, null, dialogOpen);
+  return (
+    <FrameContext.Provider value={{ mode, account, offlineReady, busy, pageDialog, dialogOpen }}>
+      <div class={`landing ${mode}`}>
+        <header class={`landing-bar ${mode}`}>
+          <span class="landing-title">
+            nethack.app<span class={`mode-badge ${mode}`}>{online ? "Online" : "Offline"}</span>
+          </span>
+          <span class="landing-bar-end">
+            {online && !account.refused ? <AccountBar profile={profile} onSignIn={account.signIn} signingIn={account.finishing} onSignOut={account.signOut} /> : null}
+            <ModeSwitch to={other} label={online ? "Go Offline" : "Go Online"} keyed={otherLink} />
+            <button class="bar-link" ref={aboutButton} onClick={() => setAbout(true)}>
+              <Keyed label="About" />
+            </button>
+          </span>
+        </header>
+        <AccountNotes account={account} leave={(label) => <ModeSwitch to={other} label={label} />} />
+        {children}
+        <Footer />
+        {about ? <AboutDialog onClose={() => setAbout(false)} /> : null}
+        {account.signingIn ? <SignInDialog profile={account.signingIn.profile} games={account.gamesHere} start={account.signingIn.start} onProfile={account.setProfile} onClose={account.closeSignIn} /> : null}
+      </div>
+    </FrameContext.Provider>
+  );
+}
+
+/** A mode's home: the way into a game, and the player's own games. */
+function Home({ returning }: { returning: boolean }) {
+  const { mode, account, offlineReady, dialogOpen } = useFrame();
+  const online = mode === "online";
+  useTitle(headOf(mode, "home").title);
   const { profile } = account;
   const name = useName(profile?.handle);
   const [editingOptions, setEditingOptions] = useState(false);
   const [deletions, setDeletions] = useState(0);
-  const [about, setAbout] = useState(false);
   const [choosingOnline, setChoosingOnline] = useState(false);
   // a reload would lose what's being typed
-  const offlineReady = useOfflineReady(editingOptions || name.name !== name.remembered);
+  usePageState({ busy: editingOptions || name.name !== name.remembered, dialogOpen: editingOptions || choosingOnline });
   const onlinePanels = online && !account.refused;
   // each asks once, as it appears, which has to be as the signed-in player
   const accountPanels = onlinePanels && !account.finishing;
 
   const refs = { form: useRef<HTMLFormElement>(null), playButton: useRef<HTMLButtonElement>(null), continueButton: useRef<HTMLButtonElement>(null), settingsButton: useRef<HTMLButtonElement>(null) };
-  const otherLink = useRef<HTMLAnchorElement>(null);
-  const aboutButton = useRef<HTMLButtonElement>(null);
-  const dialogOpen = useRef(false);
-  dialogOpen.current = editingOptions || about || choosingOnline || account.signingIn !== null;
-  usePageKeys({ p: refs.playButton, c: refs.continueButton, s: refs.settingsButton, g: otherLink, a: aboutButton }, refs.form, dialogOpen);
+  usePageKeys({ p: refs.playButton, c: refs.continueButton, s: refs.settingsButton }, refs.form, dialogOpen);
 
   const { remembered, changing } = name;
   const playOffline = () => {
@@ -80,26 +168,8 @@ export function Landing({ mode, returning }: { mode: GameMode; returning: boolea
         ? { as: remembered, go: playOffline }
         : null;
 
-  const goOther = (label: string, keyed?: boolean) => (
-    <a class={`mode-switch to-${other}`} href={homeAddress(other)} ref={keyed ? otherLink : undefined}>
-      {keyed ? <Keyed label={label} /> : label}
-    </a>
-  );
   return (
-    <div class={`landing ${mode}`}>
-      <header class={`landing-bar ${mode}`}>
-        <span class="landing-title">
-          nethack.app<span class={`mode-badge ${mode}`}>{online ? "Online" : "Offline"}</span>
-        </span>
-        <span class="landing-bar-end">
-          {onlinePanels ? <AccountBar profile={profile} onSignIn={account.signIn} signingIn={account.finishing} onSignOut={account.signOut} /> : null}
-          {goOther(online ? "Go Offline" : "Go Online", true)}
-          <button class="bar-link" ref={aboutButton} onClick={() => setAbout(true)}>
-            <Keyed label="About" />
-          </button>
-        </span>
-      </header>
-      <AccountNotes account={account} leave={(label) => goOther(label)} />
+    <>
       <main class="landing-main">
         <div class="landing-col">
           {onlinePanels && profile?.signedIn && !profile.handle ? <HandlePrompt profile={profile} onProfile={account.setProfile} /> : null}
@@ -131,7 +201,7 @@ export function Landing({ mode, returning }: { mode: GameMode; returning: boolea
                 Play online
               </h2>
               <p>Finished online games go on the public high scores, where anyone can watch them. Sign in, and your games follow you to any device.</p>
-              {goOther("Go Online")}
+              <ModeSwitch to="online" label="Go Online" />
             </section>
           )}
         </div>
@@ -142,7 +212,6 @@ export function Landing({ mode, returning }: { mode: GameMode; returning: boolea
         {/* across both columns, as a row needs the width for its death and its actions */}
         {accountPanels ? <OnlineGames games={account.finished} onGames={account.setFinished} onDeleted={() => setDeletions((n) => n + 1)} /> : null}
       </main>
-      <Footer />
       {editingOptions ? (
         <GameSettingsDialog
           text={savedOptions()}
@@ -153,8 +222,6 @@ export function Landing({ mode, returning }: { mode: GameMode; returning: boolea
           }}
         />
       ) : null}
-      {about ? <AboutDialog onClose={() => setAbout(false)} /> : null}
-      {account.signingIn ? <SignInDialog profile={account.signingIn.profile} games={account.gamesHere} start={account.signingIn.start} onProfile={account.setProfile} onClose={account.closeSignIn} /> : null}
-    </div>
+    </>
   );
 }

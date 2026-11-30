@@ -20,7 +20,7 @@ async function gamePageOpen(): Promise<boolean> {
   return !!held?.some((lock) => lock.name === GAME_PAGE_LOCK);
 }
 
-/** Moves to a waiting new version and reloads, once nothing would be interrupted: only the landing page may. Returns how to stop. */
+/** Moves to a waiting new version and reloads, once nothing would be interrupted: only a page outside the game may. Returns how to stop. */
 export function updateWhenIdle(busy: () => boolean): () => void {
   if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return () => {};
   const sw = navigator.serviceWorker;
