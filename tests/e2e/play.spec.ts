@@ -462,6 +462,23 @@ for (const [option, keys] of [
     expect(typed.slice(-2).join(" ")).toBe(keys);
   });
 
+for (const [option, keys] of [
+  ["!number_pad", ". k"],
+  ["number_pad:1", "5 8"],
+] as const)
+  test(`with ${option} keypad 5 is what the help says`, async ({ page }) => {
+    await page.addInitScript((option) => localStorage.setItem("nethack.options", `OPTIONS=${option}\n`), option);
+    const name = `Five${Date.now() % 100000}`;
+    await startGame(page, name);
+    await page.evaluate(() => {
+      for (const code of ["Numpad5", "Numpad8"])
+        for (const type of ["keydown", "keyup"]) window.dispatchEvent(new KeyboardEvent(type, { key: code.slice(-1), code }));
+    });
+    await untilCommand(page);
+    const typed = (await recording(page, name)).match(/^\d+ k (\d+)$/gm)!.map((l) => String.fromCharCode(Number(l.split(" ")[2])));
+    expect(typed.slice(-2).join(" ")).toBe(keys);
+  });
+
 test("the character picker gives each visible group its tty keys", async ({ page }) => {
   await enterGame(page, `Tty${Date.now() % 100000}`);
   const picker = page.getByRole("dialog", { name: "Choose your character" });

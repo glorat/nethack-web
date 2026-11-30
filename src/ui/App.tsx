@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/ho
 import { GameClient, ShadowClient } from "../client";
 import { WIKI_URL } from "../port/describe";
 import { commandToRun, listCommands } from "../port/extcmd";
-import { ArrowChords, directionKey, keyCode, takeLine, type KeyLike } from "../port/keys";
+import { ArrowChords, commandInputKey, keyCode, takeLine, type KeyLike } from "../port/keys";
 import { playerName, savedName } from "../port/name";
 import { BASE_OPTIONS, configFile, keptOption, OPTIONS_KEY, savedOptions, savedOptionsFile, saveOptions as keepOptions } from "../port/options";
 import { applyEvents, initialState, nextBatch } from "../port/state";
@@ -417,7 +417,7 @@ export function App({ handedOver, onReplay }: Props) {
   };
 
   const sendKey = (k: KeyLike) => {
-    const code = directions.current ? directionKey(k, directions.current) : keyCode(k);
+    const code = directions.current ? commandInputKey(k, directions.current) : keyCode(k);
     if (code !== null) sendCode(code);
   };
 
