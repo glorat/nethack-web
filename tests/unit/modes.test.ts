@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { homeAddress, placeOf, playAddress, routedLinks, watchAddress } from "../../src/port/modes";
+import { pageHeads } from "../../src/port/site-pages";
 
 test("each mode's pages read back as that mode and page, with or without the trailing slash", () => {
   for (const mode of ["online", "offline"] as const) {
@@ -40,4 +41,12 @@ test("online has a high scores page, and offline has none", () => {
   expect(routedLinks("/online/scores/").test("/online/")).toBe(true);
   expect(routedLinks("/online/scores/").test("/online/scores/?when=today")).toBe(true);
   expect(routedLinks("/online/scores/").test("/online/play/")).toBe(false);
+});
+
+test("online has a profile for each handle, and offline has none", () => {
+  expect(placeOf("/online/players/Thrud/")).toEqual({ mode: "online", page: "players", handle: "Thrud" });
+  expect(placeOf("/online/players/kestrel")).toEqual({ mode: "online", page: "players", handle: "kestrel" });
+  for (const path of ["/online/players/", "/online/players/ab/", "/online/players/9lives/", "/online/players/a-b/", "/online/players/Thrud/games/", "/offline/players/Thrud/"]) expect(placeOf(path), path).toBeNull();
+  expect(routedLinks("/online/scores/").test("/online/players/Thrud/")).toBe(true);
+  expect(pageHeads().map(([directory]) => directory)).not.toContain("online/players/");
 });

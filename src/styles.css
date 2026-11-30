@@ -472,6 +472,7 @@ a.landing-title { text-decoration: none; }
 .account-who span { color: var(--muted); overflow-wrap: anywhere; }
 .account-popup hr { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
 .account-popup [role="menuitem"] { width: 100%; background: none; border: none; padding: 4px 10px; text-align: left; }
+.account-popup a[role="menuitem"] { display: block; box-sizing: border-box; color: inherit; text-decoration: none; }
 .account-popup [role="menuitem"]:hover, .account-popup [role="menuitem"]:focus-visible { background: var(--menu-hover); color: var(--on-menu-hover); }
 .handle-prompt { display: flex; flex-direction: column; gap: 8px; }
 .handle-prompt small { color: var(--muted); }
@@ -588,6 +589,28 @@ button[aria-disabled="true"] { opacity: 0.5; cursor: default; }
 .period-note { color: var(--muted); font-size: 12.5px; }
 .frame p.period-note { margin: 0 0 4px; }
 .empty { margin: 8px 0 4px; }
+.page-head h1 small { font: 16px var(--type); color: var(--muted); letter-spacing: 0; }
+
+/* a player's record: label over value, as the game's own status lines */
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5em, 1fr)); gap: 12px 20px; margin: 4px 0 0; }
+.summary div { min-width: 0; }
+.summary dt { color: var(--muted); font-size: 12px; }
+.summary dd { margin: 2px 0 0; color: var(--bright); font: 400 28px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+/* each scored game a dot, the best so far a step line */
+.chart { display: block; width: 100%; height: auto; margin-top: 6px; }
+.chart .grid { stroke: var(--rule); stroke-width: 1; }
+.chart .axis { fill: var(--muted); font: 11px var(--type); }
+.chart .dot { fill: color-mix(in srgb, var(--text) 55%, transparent); }
+.chart .dot.won { fill: var(--hp); }
+.chart .best { fill: none; stroke: var(--mode); stroke-width: 2; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 12px; }
+.frame .legend li + li { margin-top: 0; }
+.legend i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; vertical-align: 1px; }
+.legend .k-dot { border-radius: 50%; background: color-mix(in srgb, var(--text) 55%, transparent); }
+.legend .k-won { border-radius: 50%; background: var(--hp); }
+.legend .k-best { height: 2px; width: 14px; vertical-align: 4px; background: var(--mode); }
+.ach-group h3 { margin: 4px 0 8px; color: var(--muted); font: 600 12px var(--type); }
+.ach-group + .ach-group { margin-top: 14px; }
 
 /* the core's high score list as a table: No, Points, then who and how */
 .table-wrap { overflow-x: auto; margin-top: 6px; }

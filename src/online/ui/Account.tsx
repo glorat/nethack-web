@@ -1,5 +1,7 @@
+import type { RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { HANDLE_FORMAT, HANDLE_HINT, type Profile, requestNote, signInFailure } from "../account";
+import { playerAddress } from "../../port/modes";
 import {
   askForHandle,
   createAccount,
@@ -32,7 +34,7 @@ export function AccountBar({ profile, onSignIn, signingIn, onSignOut }: AccountB
 function AccountMenu({ profile, onSignOut }: { profile: Profile; onSignOut: () => void }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  const first = useRef<HTMLButtonElement>(null);
+  const first = useRef<HTMLElement>(null);
   // before paint, so a key pressed as the menu appears already finds it listening
   useLayoutEffect(() => {
     if (!open) return;
@@ -71,10 +73,23 @@ function AccountMenu({ profile, onSignOut }: { profile: Profile; onSignOut: () =
           </div>
           <hr />
           <div role="menu" aria-label="Account">
+            {profile.handle ? (
+              <a
+                role="menuitem"
+                href={playerAddress(profile.handle)}
+                ref={first as RefObject<HTMLAnchorElement>}
+                onClick={() => {
+                  setOpen(false);
+                  button.current?.focus();
+                }}
+              >
+                Your Profile
+              </a>
+            ) : null}
             <button
               type="button"
               role="menuitem"
-              ref={first}
+              ref={profile.handle ? undefined : (first as RefObject<HTMLButtonElement>)}
               onClick={() => {
                 setOpen(false);
                 onSignOut();

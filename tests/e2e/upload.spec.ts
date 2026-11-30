@@ -1166,8 +1166,9 @@ test("the leaderboard ranks a game under its player's handle, never the characte
     await expect(first).toContainText(`${handle} (Val-Hum): ascended`);
     await expect(first).toContainText("(yours)");
     await expect(first).not.toContainText(name);
-    // each row opens its game's share page
-    await expect(first.getByRole("link", { name: new RegExp(handle) })).toHaveAttribute("href", `/g/${Buffer.from(game.replaceAll("-", ""), "hex").toString("base64url")}`);
+    // each row opens its game's share page, and its handle the player's profile
+    await expect(first.getByRole("link", { name: /ascended/ })).toHaveAttribute("href", `/g/${Buffer.from(game.replaceAll("-", ""), "hex").toString("base64url")}`);
+    await expect(first.getByRole("link", { name: handle, exact: true })).toHaveAttribute("href", `/online/players/${handle}/`);
     // the whole list is a page of its own, reached in place, with the player's own games marked by their handle
     await page.getByRole("link", { name: "All High Scores" }).click();
     await expect(page).toHaveURL(/\/online\/scores\/$/);
@@ -1175,6 +1176,13 @@ test("the leaderboard ranks a game under its player's handle, never the characte
     await expect(top).toContainText(points.toLocaleString());
     await expect(top).toContainText(`${handle} (you)`);
     await expect(top).not.toContainText(name);
+    // and the player's profile, from their handle, with the game on it
+    await top.getByRole("link", { name: handle, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/online/players/${handle}/$`));
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(`${handle} (you)`);
+    await expect(page.locator(".summary")).toContainText("Ascensions");
+    await expect(page.locator(".scores tbody tr").first()).toContainText(points.toLocaleString());
+    await expect(page.locator("main")).not.toContainText(name);
   } finally {
     await result({});
   }

@@ -38,6 +38,9 @@ describe("the share page", () => {
     expect(meta(sharePage("https://nethack.app", id, ascended), "theme-color")).toBe("#e8a33a");
     expect(html).toContain(`href="/online/watch/?game=${GAME}"`);
     expect(sharePage("https://nethack.app", id, null)).not.toContain("/online/watch/");
+    // the player's handle leads to their profile; an anonymous player has none
+    expect(html).toContain(`<h1><a href="/online/players/glorat/">glorat</a></h1>`);
+    expect(sharePage("https://nethack.app", id, { ...died, handle: null })).toContain("<h1>Anonymous</h1>");
   });
 
   test("is the game's obituary: its journey, each moment linked to its replay, what it earned, and where it stands", () => {

@@ -1,6 +1,7 @@
 import { ascended } from "../results";
 import type { BoardEntry } from "../server/public-data";
 import { shareAddress } from "../share";
+import { playerAddress } from "../../port/modes";
 
 // in UTC, as the boards' days are, so a game on today's board ended today
 const endedOn = (at: number) => new Date(at).toLocaleDateString(undefined, { dateStyle: "medium", timeZone: "UTC" });
@@ -40,7 +41,7 @@ export function ScoreTable({ rows, player, yourHandle }: { rows: BoardEntry[]; p
                 <td class="num points">{result.points?.toLocaleString() ?? "–"}</td>
                 {player ? (
                   <td class="who">
-                    {row.handle ?? <span class="anon">Anonymous</span>}
+                    {row.handle ? <a href={playerAddress(row.handle)}>{row.handle}</a> : <span class="anon">Anonymous</span>}
                     {mine ? <span class="you"> (you)</span> : null}
                     {folded}
                   </td>

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "preact/hooks";
-import { ascended, type LeaderboardEntry, standing } from "../results";
+import { afterPlayer, ascended, type LeaderboardEntry } from "../results";
 import { loadLeaderboard } from "../server/api";
 import { shareAddress } from "../share";
-import { scoresAddress } from "../../port/modes";
+import { playerAddress, scoresAddress } from "../../port/modes";
 
 /** The home shows the top of the list; the rest is on the high scores page. */
 const SHOWN = 10;
@@ -34,7 +34,10 @@ export function Leaderboard({ reload }: { reload: number }) {
               <small>{i + 1}</small>
               <strong>{entry.result.points?.toLocaleString() ?? "–"}</strong>
               <span>
-                {entry.game ? <a href={shareAddress("", entry.game)}>{standing(entry)}</a> : standing(entry)}
+                {entry.handle ? <a href={playerAddress(entry.handle)}>{entry.handle}</a> : "Anonymous"}
+                {afterPlayer(entry).startsWith("(") ? " " : ""}
+                {/* the rest of the line opens the game */}
+                {entry.game ? <a href={shareAddress("", entry.game)}>{afterPlayer(entry)}</a> : afterPlayer(entry)}
                 {entry.yours ? <em> (yours)</em> : null}
               </span>
               <small>{entry.endedAt !== undefined ? endedOn(entry.endedAt) : null}</small>
