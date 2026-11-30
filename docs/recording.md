@@ -73,7 +73,7 @@ A recording holds only the hash, so a replay needs a database with those bones, 
 
 ## Coming back after the page closed
 
-A game left unfinished comes back by replay. When the core finds the game's lock and asks about the old game, `src/worker/resume.ts` plays the recording on new cores out of sight, the last session on a core reading the real `/save`. When the lines run out, the recorder takes over on that same core, and the page goes straight to where the last session had got to: the map, status and latest messages, leaving out any bell along the way. IndexedDB is written from then on.
+A game left unfinished comes back by replay. When the core finds the game's lock and asks about the old game, `src/worker/resume.ts` plays the recording on new cores out of sight, the last session on a core reading the real `/save`. When the lines run out, the recorder takes over on that same core, and the page goes straight to where the last session had got to: the map, status and latest messages, leaving out any bell along the way. IndexedDB is written from then on. A replay long enough to notice shows how far it has come, in turns, and for a game left by closing the page, that Save & Quit brings it back sooner.
 
 If the replay goes differently, the recording is cut back to its last line known good, and the game comes back from there and says so. A failed `=` goes back to the `=` before it, as sums cover only the generator and position; anything else goes back to the last sum or `=` that passed. An ASCII map switched in the part cut off stays as the page has it until it's next switched, while the core goes back to how it was.
 

@@ -123,6 +123,8 @@ export class Session {
   before: string | null = null;
   /** The whole recording, once the game has ended. */
   recording: string | null = null;
+  /** Each turn the replay bringing this game back began. */
+  cameBackThrough: number[] = [];
   /** The recording when the game was saved, and /save just then. */
   saved: { text: string; files: Map<string, Uint8Array> } | null = null;
   /** /save as it was at the last persist, which is all a closed page would have kept. */
@@ -255,6 +257,7 @@ export class Session {
         recorder: (m, session) => this.recorder(options, m as Module, session.options, session.config),
         run: (m, game) => this.run(m as Module, game),
         show: (events) => this.liveHost!.post(events),
+        turn: (turn) => this.cameBackThrough.push(turn),
       });
     } catch (e) {
       this.resumeFailure = e instanceof Error ? e.message : String(e);

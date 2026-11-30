@@ -318,6 +318,10 @@ input:focus { outline: 2px solid var(--focus); outline-offset: -1px; }
 .score-wait, .score-line { margin-top: 10px; }
 .score-sign-in { margin-top: 6px; color: var(--muted); }
 .score-wait .meter-bar { margin-top: 6px; }
+.coming-back { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(380px, 92vw); min-width: 0; z-index: 10; }
+.coming-back .hint { margin: 0; }
+.coming-back .meter-bar { flex: none; }
+.coming-back-turn { color: var(--muted); font-variant-numeric: tabular-nums; }
 .dialog-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; align-items: center; }
 .hint { color: var(--muted); }
 .dialog-left { display: flex; align-items: center; gap: 8px; margin-right: auto; }

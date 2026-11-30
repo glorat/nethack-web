@@ -1,5 +1,5 @@
 // Game state as the UI sees it, folded from worker events. No DOM here.
-import type { EquipmentSlot, GameEvent, MapCell, MenuItem, StatusValue } from "../protocol";
+import type { ComingBack, EquipmentSlot, GameEvent, MapCell, MenuItem, StatusValue } from "../protocol";
 
 export const COLNO = 80;
 export const ROWNO = 21;
@@ -19,6 +19,7 @@ export const TURN_SEPARATOR = "------------";
 
 export interface GameState {
   started: boolean;
+  comingBack: ComingBack | null;
   /** Row-major, COLNO * ROWNO; null where nothing has been drawn. */
   map: (MapCell | null)[];
   cursor: { x: number; y: number } | null;
@@ -47,6 +48,7 @@ export interface GameState {
 export function initialState(): GameState {
   return {
     started: false,
+    comingBack: null,
     map: new Array(COLNO * ROWNO).fill(null),
     cursor: null,
     messages: [],
@@ -73,6 +75,9 @@ export function applyEvents(state: GameState, events: GameEvent[]): GameState {
     switch (event.type) {
       case "ready":
         next = { ...next, started: true };
+        break;
+      case "coming_back":
+        next = { ...next, comingBack: event.progress };
         break;
       case "map":
         map ??= next.map.slice();

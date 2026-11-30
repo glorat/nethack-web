@@ -5,7 +5,16 @@ import type { Answer, GameEvent, GameRequest } from "../protocol";
 import { Game, type GameHost, type Input, RESUMING } from "./game";
 import type { NetHackModule } from "./memory";
 import type { Recorder } from "./recorder";
-import { type BootCore, parseRecording, type RecordedSession, replay, ReplayError, type ReplayHost, writeSaveFiles } from "./replayer";
+import {
+  type BootCore,
+  parseRecording,
+  type RecordedSession,
+  replay,
+  ReplayError,
+  type ReplayHooks,
+  type ReplayHost,
+  writeSaveFiles,
+} from "./replayer";
 
 const OUT: unique symbol = Symbol("out");
 // as long as Game pauses for the core's delay_output
@@ -127,12 +136,25 @@ export interface ResumeCores {
  * Replays `text` up to its end. Rejects, with /save untouched, if the game
  * goes differently; the core for the last session is then to be abandoned.
  */
-export async function resumeGame(text: string, cores: ResumeCores, post: (events: GameEvent[]) => void): Promise<void> {
+export async function resumeGame(
+  text: string,
+  cores: ResumeCores,
+  post: (events: GameEvent[]) => void,
+  turn?: (turn: number) => void,
+): Promise<void> {
   const { sessions } = parseRecording(text);
   const last = sessions.length - 1;
   let at = 0;
   const boot: BootCore = (session: RecordedSession, files, host) => (at++ === last ? cores.bootLast : cores.boot)(session, files, host);
-  await replay(text, boot, { post, pace: () => Promise.resolve(), delay: () => Promise.resolve(), bones: cores.bones });
+  await replay(text, boot, { post, pace: paceTurns(turn), delay: () => Promise.resolve(), bones: cores.bones });
+}
+
+/** A replay's pace as fast as the core goes, telling `turn` each turn it begins. */
+export function paceTurns(turn?: (turn: number) => void): ReplayHooks["pace"] {
+  return (at) => {
+    if (at.turn !== undefined) turn?.(at.turn);
+    return Promise.resolve();
+  };
 }
 
 /**
@@ -177,6 +199,8 @@ export interface ResumeHere {
   run(m: NetHackModule, game: Game): void;
   /** Takes the page to where the replay got to, as the player takes over. */
   show(events: GameEvent[]): void;
+  /** Each turn the replay begins, before the player takes over. */
+  turn?(turn: number): void;
 }
 
 /** Brings the game in `text` back unseen, going back to its last good line if it must. Rejects if it can't. */
@@ -199,5 +223,6 @@ export function resumeUnseen(text: string, here: ResumeHere): Promise<void> {
       },
     },
     (events) => held.add(events),
+    here.turn,
   ));
 }
