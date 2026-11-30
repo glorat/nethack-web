@@ -31,3 +31,13 @@ test("a home follows links to its own mode's other pages, and anything else load
   expect(follows("/", "/offline/")).toBe(false);
   expect(follows("/nowhere/", "/online/")).toBe(false);
 });
+
+test("online has a high scores page, and offline has none", () => {
+  expect(placeOf("/online/scores/")).toEqual({ mode: "online", page: "scores" });
+  expect(placeOf("/online/scores")).toEqual({ mode: "online", page: "scores" });
+  expect(placeOf("/offline/scores/")).toBeNull();
+  expect(routedLinks("/online/").test("/online/scores/?when=month")).toBe(true);
+  expect(routedLinks("/online/scores/").test("/online/")).toBe(true);
+  expect(routedLinks("/online/scores/").test("/online/scores/?when=today")).toBe(true);
+  expect(routedLinks("/online/scores/").test("/online/play/")).toBe(false);
+});

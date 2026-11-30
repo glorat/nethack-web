@@ -62,6 +62,7 @@ test("a production build answers each page's address with the app, which shows t
     "online/": "nethack.app · Online",
     "online/play/?name=Titled": "nethack.app · Online",
     "online/watch/?game=00000000-0000-4000-8000-000000000001": "Watching · nethack.app · Online",
+    "online/scores/": "High Scores · nethack.app · Online",
     "offline/": "nethack.app · Offline",
     "offline/play/?name=Titled": "nethack.app · Offline",
     "nowhere/": "Nothing here · nethack.app",

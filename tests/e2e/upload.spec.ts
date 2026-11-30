@@ -1168,6 +1168,13 @@ test("the leaderboard ranks a game under its player's handle, never the characte
     await expect(first).not.toContainText(name);
     // each row opens its game's share page
     await expect(first.getByRole("link", { name: new RegExp(handle) })).toHaveAttribute("href", `/g/${Buffer.from(game.replaceAll("-", ""), "hex").toString("base64url")}`);
+    // the whole list is a page of its own, reached in place, with the player's own games marked by their handle
+    await page.getByRole("link", { name: "All High Scores" }).click();
+    await expect(page).toHaveURL(/\/online\/scores\/$/);
+    const top = page.locator(".scores tbody tr").first();
+    await expect(top).toContainText(points.toLocaleString());
+    await expect(top).toContainText(`${handle} (you)`);
+    await expect(top).not.toContainText(name);
   } finally {
     await result({});
   }
