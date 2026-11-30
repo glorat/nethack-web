@@ -14,17 +14,18 @@ export function Keyed({ label, hidden }: { label: string; hidden?: string }) {
 
 /**
  * Each key clicks what it's given for, unless something is being typed or a dialog is open; with nothing focused, Enter
- * submits the form. The keys and their refs are taken once, at the first render; what each ref holds, and `dialogOpen`,
- * are read as a key arrives, as an effect re-run after a dialog closes can come after the next key.
+ * submits the form, if there is one. The keys, their refs and `dialogOpen` are taken once, at the first render; what
+ * each ref holds, and whether a dialog is open, are read as a key arrives, as an effect re-run after a dialog closes
+ * can come after the next key.
  */
-export function usePageKeys(keys: Record<string, RefObject<HTMLElement | null>>, form: RefObject<HTMLFormElement | null>, dialogOpen: RefObject<boolean>) {
+export function usePageKeys(keys: Record<string, RefObject<HTMLElement | null>>, form: RefObject<HTMLFormElement | null> | null, dialogOpen: () => boolean) {
   // before paint, so a key pressed as soon as the page shows finds it listening
   useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (dialogOpen.current || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      if (dialogOpen() || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
       const target = e.target as HTMLElement | null;
       if (target?.closest("input, select, textarea, [contenteditable], [role=dialog], [role=menu]")) return;
-      if (e.key === "Enter" && (target === document.body || target === null)) {
+      if (form && e.key === "Enter" && (target === document.body || target === null)) {
         e.preventDefault();
         form.current?.requestSubmit();
         return;

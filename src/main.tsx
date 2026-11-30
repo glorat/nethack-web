@@ -23,7 +23,7 @@ const onDemand = <P,>(load: () => Promise<ComponentType<P>>) =>
     }),
   );
 
-const Landing = onDemand(() => import("./ui/Landing").then((m) => m.Landing));
+const ModePages = onDemand(() => import("./ui/Landing").then((m) => m.ModePages));
 const GamePage = onDemand(() => import("./ui/GamePage").then((m) => m.GamePage));
 
 function Door() {
@@ -43,7 +43,7 @@ function ModePage({ path }: { path: string }) {
     if (place) keepLastMode(place.mode);
   }, [place?.mode]);
   if (!place) return <NotFound />;
-  return place.page === "home" ? <Landing mode={place.mode} returning={RETURNING} /> : <GamePage mode={place.mode} page={place.page} />;
+  return place.page === "home" ? <ModePages mode={place.mode} returning={RETURNING} /> : <GamePage mode={place.mode} page={place.page} />;
 }
 
 render(
