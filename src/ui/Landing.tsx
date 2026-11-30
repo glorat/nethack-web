@@ -1,10 +1,13 @@
 import { type ComponentChildren, createContext, type RefObject } from "preact";
 import { useContext, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { type GameMode, homeAddress, playAddress } from "../port/modes";
+import { useLocation } from "preact-iso";
+import { type GameMode, homeAddress, type Page, playAddress } from "../port/modes";
+import { periodOf } from "../port/high-scores";
 import { playerName, saveName } from "../port/name";
 import { headOf } from "../port/site-pages";
 import { saveOptions, savedOptions } from "../port/options";
 import { Leaderboard } from "../online/ui/Leaderboard";
+import { HighScores } from "../online/ui/HighScores";
 import { LastOnlineGame, OnlineGames } from "../online/ui/OnlineGames";
 import { GamesInProgress } from "../online/ui/GamesInProgress";
 import { Achievements } from "../online/ui/Achievements";
@@ -65,12 +68,8 @@ function usePageState({ busy, dialogOpen }: { busy: boolean; dialogOpen: boolean
  * A mode's pages other than the game: the same frame around each, kept as the page inside it changes, so the player
  * and their games load once. Only the online one reaches the network.
  */
-export function ModePages({ mode, returning }: { mode: GameMode; returning: boolean }) {
-  return (
-    <ModeFrame mode={mode}>
-      <Home returning={returning} />
-    </ModeFrame>
-  );
+export function ModePages({ mode, page, returning }: { mode: GameMode; page: Exclude<Page, "play" | "watch">; returning: boolean }) {
+  return <ModeFrame mode={mode} page={page}>{page === "scores" ? <Scores /> : <Home returning={returning} />}</ModeFrame>;
 }
 
 /** The way to the other mode's home, in that mode's colour. */
@@ -82,7 +81,7 @@ function ModeSwitch({ to, label, keyed }: { to: GameMode; label: string; keyed?:
   );
 }
 
-function ModeFrame({ mode, children }: { mode: GameMode; children: ComponentChildren }) {
+function ModeFrame({ mode, page, children }: { mode: GameMode; page: Page; children: ComponentChildren }) {
   const online = mode === "online";
   const other: GameMode = online ? "offline" : "online";
   const account = useAccount(online);
@@ -97,15 +96,35 @@ function ModeFrame({ mode, children }: { mode: GameMode; children: ComponentChil
   const otherLink = useRef<HTMLAnchorElement>(null);
   const aboutButton = useRef<HTMLButtonElement>(null);
   usePageKeys({ g: otherLink, a: aboutButton }, null, dialogOpen);
+  // the frame scrolls, and a page reached in place starts at its top
+  const scroller = useRef<HTMLDivElement>(null);
+  const shown = useRef(page);
+  useLayoutEffect(() => {
+    if (shown.current !== page) scroller.current?.scrollTo(0, 0);
+    shown.current = page;
+  }, [page]);
   return (
     <FrameContext.Provider value={{ mode, account, offlineReady, busy, pageDialog, dialogOpen }}>
-      <div class={`landing ${mode}`}>
+      <div class={`landing ${mode}`} ref={scroller}>
         <header class={`landing-bar ${mode}`}>
           <span class="landing-title">
-            nethack.app<span class={`mode-badge ${mode}`}>{online ? "Online" : "Offline"}</span>
+            {/* a link back from the mode's other pages; on the home it would only add a step to Back */}
+            {page === "home" ? (
+              "nethack.app"
+            ) : (
+              <a class="home-link" href={homeAddress(mode)}>
+                nethack.app
+              </a>
+            )}
+            <span class={`mode-badge ${mode}`}>{online ? "Online" : "Offline"}</span>
           </span>
           <span class="landing-bar-end">
             {online && !account.refused ? <AccountBar profile={profile} onSignIn={account.signIn} signingIn={account.finishing} onSignOut={account.signOut} /> : null}
+            {page === "home" ? null : (
+              <a class="bar-link" href={homeAddress(mode)}>
+                Play
+              </a>
+            )}
             <ModeSwitch to={other} label={online ? "Go Offline" : "Go Online"} keyed={otherLink} />
             <button class="bar-link" ref={aboutButton} onClick={() => setAbout(true)}>
               <Keyed label="About" />
@@ -120,6 +139,13 @@ function ModeFrame({ mode, children }: { mode: GameMode; children: ComponentChil
       </div>
     </FrameContext.Provider>
   );
+}
+
+/** Online's high scores, for the period the address names. */
+function Scores() {
+  const { account } = useFrame();
+  useTitle(headOf("online", "scores").title);
+  return <HighScores period={periodOf(useLocation().query.when)} yourHandle={account.profile?.handle ?? null} />;
 }
 
 /** A mode's home: the way into a game, and the player's own games. */

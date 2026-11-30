@@ -1,7 +1,7 @@
 import { type ComponentType, render } from "preact";
 import { useLayoutEffect } from "preact/hooks";
 import { LocationProvider, Route, Router, lazy, useLocation } from "preact-iso";
-import { homeAddress, keepLastMode, lastMode, placeOf, rootMode, routedLinks } from "./port/modes";
+import { homeAddress, isGamePage, keepLastMode, lastMode, placeOf, rootMode, routedLinks } from "./port/modes";
 import { holdOffUpdates, registerServiceWorker } from "./sw/register";
 import { LoadFailed } from "./ui/LoadFailed";
 import { NotFound } from "./ui/NotFound";
@@ -9,7 +9,7 @@ import "./styles.css";
 
 // a game page is always a document of its own, and holds off a new version from its load, before its own code arrives
 const opened = placeOf(location.pathname);
-if (opened && opened.page !== "home") {
+if (opened && isGamePage(opened.page)) {
   holdOffUpdates();
   registerServiceWorker();
 }
@@ -43,7 +43,7 @@ function ModePage({ path }: { path: string }) {
     if (place) keepLastMode(place.mode);
   }, [place?.mode]);
   if (!place) return <NotFound />;
-  return place.page === "home" ? <ModePages mode={place.mode} returning={RETURNING} /> : <GamePage mode={place.mode} page={place.page} />;
+  return isGamePage(place.page) ? <GamePage mode={place.mode} page={place.page} /> : <ModePages mode={place.mode} page={place.page} returning={RETURNING} />;
 }
 
 render(

@@ -1,8 +1,7 @@
 // The server's public data under this site's address, for the share pages' images and anyone else: only the addresses
 // it serves, without query strings, so nothing can be asked that the cache doesn't hold.
 import { cached, onlyGet, upstream } from "../../edge/public-data.js";
-
-const KNOWN = /^\/v1\/(leaderboard\.json|games\/([A-Za-z0-9_-]{22}|[0-9a-f-]{36})(\.json|\/card\.png|\/story\.json))$/;
+import { KNOWN } from "../../src/online/public-paths";
 
 export const onRequest = (context) => {
   const refused = onlyGet(context.request);
