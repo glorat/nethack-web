@@ -127,6 +127,8 @@ export interface RecorderStart {
   before?(text: string): void;
   /** Gets the whole recording when the game ends. */
   finished(text: string): void;
+  /** Gets the whole recording when the game is saved, with the save already in /save. */
+  saved?(text: string): void;
   /** Replays this game's unfinished recording and carries on from its end; true if this core has been replaced. */
   resume?(text: string, name: string): Promise<boolean>;
   /** The recording so far when it's kept on the server, as nothing here will hold it. */
@@ -460,7 +462,8 @@ export class Recorder implements GameHost {
     this.ended = true;
     this.save();
     this.send(true);
-    if (over) {
+    if (!over) this.start.saved?.(readRecording(this.fs, this.dir));
+    else {
       this.start.finished(readRecording(this.fs, this.dir));
       // whatever is here, as a directory with anything left in it can't go, which would stop the game ending
       for (const f of this.fs.readdir(this.dir)) if (f !== "." && f !== "..") this.fs.unlink(`${this.dir}/${f}`);
