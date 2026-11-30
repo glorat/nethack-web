@@ -126,6 +126,7 @@ interface Logged {
   validTurns?: number;
   askAheadTurns?: number;
   utcOffset?: number;
+  recordingSha256?: string;
 }
 
 /** A game's request log, oldest first, read as the server would. */
@@ -134,7 +135,7 @@ async function requests(page: Page, game: string): Promise<Logged[]> {
     headers: { Authorization: "Bearer owner" },
     data: { structuredQuery: { from: [{ collectionId: "requests", allDescendants: true }], orderBy: [{ field: { fieldPath: "receivedAt" } }] } },
   });
-  type Fields = Record<string, { stringValue?: string; integerValue?: string; mapValue?: { fields: Record<string, { integerValue?: string; booleanValue?: boolean }> } }>;
+  type Fields = Record<string, { stringValue?: string; integerValue?: string; mapValue?: { fields: Record<string, { integerValue?: string; booleanValue?: boolean; stringValue?: string }> } }>;
   const rows = (await response.json()) as { document?: { name: string; fields: Fields } }[];
   return rows
     .filter((r) => r.document?.name.includes(`/games/${game}/`))
@@ -150,9 +151,28 @@ async function requests(page: Page, game: string): Promise<Logged[]> {
         validTurns: number(output.mapValue?.fields.validTurns),
         askAheadTurns: number(output.mapValue?.fields.askAheadTurns),
         utcOffset: number(input.mapValue?.fields.utcOffset),
+        recordingSha256: output.mapValue?.fields.recordingSha256?.stringValue,
       };
     });
 }
+
+/** The saves this browser keeps of online games it saved, with the hash of the recording each was saved at. */
+const keptSaves = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<{ game: string; recording: string }[]>((resolve, reject) => {
+        const r = indexedDB.open("nethack-online-saves", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("saves", { keyPath: "game" });
+        r.onerror = () => reject(r.error);
+        r.onsuccess = () => {
+          const all = r.result.transaction("saves").objectStore("saves").getAll();
+          all.onsuccess = () => {
+            r.result.close();
+            resolve(all.result.map(({ game, recording }) => ({ game, recording })));
+          };
+        };
+      }),
+  );
 
 async function expectUploaded(page: Page, game: string, text: string): Promise<Stored[]> {
   await expect.poll(async () => rebuildRecording(await stored(page, game)), { timeout: 30_000 }).toBe(text);
@@ -296,6 +316,8 @@ test("a game saved and restored carries on as the same game", async ({ page }) =
   await page.waitForURL((url) => !url.pathname.includes("/play"), { timeout: 15_000 });
 
   expect(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).not.toContain("/save");
+  // as on another device, so it comes back by replay
+  await page.evaluate(() => new Promise((resolve) => (indexedDB.deleteDatabase("nethack-online-saves").onsuccess = resolve)));
   await page.goto(`/online/play/?name=${name}`);
   await page.locator(".stats-title").waitFor({ timeout: 15_000 });
   await afterPrompts(page);
@@ -486,9 +508,14 @@ test("a real game, reloaded, saved and restored, validates on the server's core 
   await page.keyboard.press("Enter");
   await page.keyboard.press("y");
   await page.waitForURL((url) => !url.pathname.includes("/play"), { timeout: 15_000 });
+  const [kept] = await keptSaves(page);
+  expect(kept.game).toBe(game);
   await page.goto(`/online/play/?name=${name}&game=${game}`);
   await page.locator(".stats-title").waitFor({ timeout: 15_000 });
   await afterPrompts(page);
+  // restored from the save kept here, which was for the very recording the server gave back
+  expect((await requests(page, game)).filter((r) => r.method === "resumeGame").at(-1)!.recordingSha256).toBe(kept.recording);
+  expect(await keptSaves(page)).toEqual([]);
   await pass(page, 3);
   const text = await quit(page);
   await expectUploaded(page, game, text);

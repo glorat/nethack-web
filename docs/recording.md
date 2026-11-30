@@ -81,7 +81,7 @@ A replay is applied once. If no check passed, the second replay fails too, or th
 
 A page that closes or crashes during a replay leaves `/save/resuming`, so the next start asks first. It also asks when another tab is playing in the same mode or there are no locks to tell. There Destroy deletes the game and Recover applies its replay.
 
-An online game comes back from the server the same way: a game that stopped mid-session as above, and a saved one by replaying to get the save and then restoring it. Lines still unsent when the page closed are lost, so the game goes back a little. A game whose recording won't replay ends, and the player is offered a new one.
+An online game comes back from the server the same way: a game that stopped mid-session as above, and a saved one by replaying to get the save and then restoring it. The browser that saved it keeps the save (`src/online/kept-save.ts`), and restores that instead of replaying when the server's recording is the one it was saved at, on the same core; the core's restore is in the recording either way, so the game goes on the same. That save is used once. Lines still unsent when the page closed are lost, so the game goes back a little. A game whose recording won't replay ends, and the player is offered a new one.
 
 The web build reads the high score list only to rank a finished game, so a replay plays the same whatever the list holds. Corpses, statues and doppelgangers that would take a past player's role and name get a random role and no name, as on a new install.
 

@@ -123,6 +123,8 @@ export class Session {
   before: string | null = null;
   /** The whole recording, once the game has ended. */
   recording: string | null = null;
+  /** The recording when the game was saved, and /save just then. */
+  saved: { text: string; files: Map<string, Uint8Array> } | null = null;
   /** /save as it was at the last persist, which is all a closed page would have kept. */
   persisted: Map<string, Uint8Array> = new Map();
 
@@ -217,6 +219,7 @@ export class Session {
       before: (text) => (this.before = text),
       shadowed: options.shadowed,
       finished: (text) => (this.recording = text),
+      saved: (text) => (this.saved = { text, files: this.saves() }),
       resume: options.resume !== false && this.resumeFailure === null ? (text, name) => this.resume(options, text, name) : undefined,
     });
   }

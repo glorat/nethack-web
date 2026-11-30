@@ -120,8 +120,10 @@ async function start({ assetBase, options, config, shadowed, authority }: StartO
       send({ type: "request", id: nextRequestId++, request });
       return new Promise((resolve) => (inputWaiter = resolve));
     },
-    persist,
+    // a save being kept, which the page may go straight after
+    persist: (exiting?: boolean) => Promise.all([persist(), exiting && keeping]).then(() => {}),
   };
+  let keeping: Promise<void> | null = null;
 
   const loadSaved = async (coreOptions: string, coreConfig: string, stopped?: (why: string) => void) => {
     module = await createModule({
@@ -161,6 +163,11 @@ async function start({ assetBase, options, config, shadowed, authority }: StartO
         if (scores !== null) send({ type: "events", events: [{ type: "scores", text: scores.record, last: scores.last ?? undefined }] });
         send({ type: "events", events: [{ type: "recording", text }] });
       },
+      saved: mode.keepSave
+        ? (text) => {
+            keeping = mode.keepSave!(text, saveFiles(m)).catch((e) => console.warn("couldn't keep the game's save", e));
+          }
+        : undefined,
       resume: replayFailed || !mode.keptHere ? undefined : resume,
       recording: mode.recording || undefined,
     });
@@ -214,14 +221,20 @@ async function start({ assetBase, options, config, shadowed, authority }: StartO
     return true;
   }
 
-  /** A game whose last session was saved: replayed to get that save, then restored as usual. */
+  /** A game whose last session was saved: its save if it was kept, or else replayed to get it, then restored as usual. */
   const restoreSaved = async (text: string) => {
-    const files = await replay(text, replayBoot(createModule, assetBase, () => true), {
-      post: () => {},
-      pace: () => Promise.resolve(),
-      delay: () => Promise.resolve(),
-      bones: () => undefined,
+    const kept = await mode.keptSave?.(text).catch((e) => {
+      console.warn("couldn't read the game's kept save", e);
+      return null;
     });
+    const files =
+      kept ??
+      (await replay(text, replayBoot(createModule, assetBase, () => true), {
+        post: () => {},
+        pace: () => Promise.resolve(),
+        delay: () => Promise.resolve(),
+        bones: () => undefined,
+      }));
     const m = await loadSaved(options, config);
     if (files) writeSaveFiles(m, files);
     recorder = startRecorder(m, options, config);
