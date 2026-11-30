@@ -228,6 +228,51 @@ test("Save & Quit goes to the landing page, and Play and a reload both bring the
   await expect(page.locator(".stats-title")).toHaveText(title);
 });
 
+test("a game coming back from a closed page says how far it has come, and how to come back sooner", async ({ page }) => {
+  await startGame(page, `Back${Date.now() % 100000}`);
+  for (let i = 0; i < 10; i++) {
+    await page.keyboard.type("20s");
+    await expect(page.locator(".app[data-commanding]")).toBeVisible();
+  }
+  // a replay this short is over too soon to see, so the page gets the game back, and all after it, 2 s late
+  await page.addInitScript(() => {
+    const Real = window.Worker;
+    window.Worker = class extends Real {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options);
+        let held: unknown[] | null = null;
+        const replaying = new WeakSet<MessageEvent>();
+        this.addEventListener("message", (e: MessageEvent) => {
+          if (replaying.has(e)) return;
+          const events = (e.data as { events?: { type: string; progress?: unknown }[] }).events ?? [];
+          if (!held && !events.some((ev) => ev.type === "coming_back" && ev.progress === null)) return;
+          e.stopImmediatePropagation();
+          if (held) return void held.push(e.data);
+          held = [e.data];
+          setTimeout(() => {
+            for (const data of held!) {
+              const again = new MessageEvent("message", { data });
+              replaying.add(again);
+              this.dispatchEvent(again);
+            }
+            held = [];
+            held = null;
+          }, 2000);
+        });
+      }
+    } as typeof Worker;
+  });
+  await page.reload();
+
+  const panel = page.locator(".coming-back");
+  await expect(panel.getByText("Returning to your game")).toBeVisible({ timeout: 15_000 });
+  await expect(panel.getByRole("progressbar", { name: "Returning to your game" })).toBeVisible();
+  await expect(panel).toContainText(/Turn [\d,]+ of [\d,]+/);
+  await expect(panel).toContainText("Leave with Save & Quit (S) next time, and your game comes back sooner.");
+  await expect(panel).toBeHidden();
+  await expect(page.locator(".app[data-commanding]")).toBeVisible();
+});
+
 test("the landing page opens without loading the game, and Back returns to it from a game", async ({ page }) => {
   const core: string[] = [];
   page.on("request", (r) => /nethack\.(js|wasm)/.test(r.url()) && core.push(r.url()));

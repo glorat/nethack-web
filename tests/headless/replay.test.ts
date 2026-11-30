@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { replayCore, replayRecording, Session } from "./harness";
 import { sameCheck } from "../../src/worker/replayer";
+import { lastTurnIn } from "../../src/port/recording";
 
 async function quit(g: Session): Promise<void> {
   await g.send("#");
@@ -57,6 +58,17 @@ test("a game saved, restored, left open and brought back replays through all of 
   // the replay shows all three sessions, the last game only its own
   expect(messages(replayed.state).slice(-messages(third.state).length)).toEqual(messages(third.state));
   expect(replayed.state.status).toEqual(third.state.status);
+});
+
+test("a game brought back tells each turn its replay reaches, up to where it was left", async () => {
+  const first = await (await Session.start({ pageSeed: 7, options: "time" })).skipText();
+  await play(first);
+  const left = lastTurnIn(first.recorded.join("\n"))!;
+
+  const back = await (await Session.start({ saves: first.persisted, pageSeed: 7, options: "time", resume: true })).skipText();
+  expect(back.cameBackThrough.length).toBeGreaterThan(10);
+  expect(back.cameBackThrough).toEqual([...back.cameBackThrough].sort((a, b) => a - b));
+  expect(back.cameBackThrough.at(-1)).toBe(left);
 });
 
 test("a recording that was changed is caught where the game goes differently", async () => {

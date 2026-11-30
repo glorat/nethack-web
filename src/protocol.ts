@@ -57,8 +57,18 @@ export interface ExtCommand {
   autocompletes: boolean;
 }
 
+/** A game coming back by replay: how far it has got. */
+export interface ComingBack {
+  turn: number;
+  lastTurn: number;
+  /** It was left with Save & Quit, rather than by closing the page. */
+  saved: boolean;
+}
+
 export type GameEvent =
   | { type: "ready" }
+  /** How far a game coming back has got, or null once it's back or couldn't be. */
+  | { type: "coming_back"; progress: ComingBack | null }
   | { type: "message"; text: string; attr: number }
   /** The core cleared the message window, as it does each turn. */
   | { type: "message_clear" }

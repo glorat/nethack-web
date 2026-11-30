@@ -46,11 +46,14 @@ import { COMMAND_MENUS, type CommandItem, GAME_MENU, HELP_MENU, WIZARD_MENU } fr
 import { leavesDungeon } from "../port/hints";
 import { useHints } from "./hints";
 import { MessageView } from "./MessageView";
+import { ComingBackPanel } from "./ComingBackPanel";
 import { ReplayBar, REPLAY_SPEEDS } from "./ReplayBar";
 import { ShadowBar } from "./ShadowBar";
 import { StatsView } from "./StatsView";
 
 const TILE_SET_KEY = "nethack.tileSet";
+/** How long a game coming back can take before the page says so. */
+const COMING_BACK_AFTER_MS = 500;
 // before an imported set's name in TILE_SET_KEY, so one named like a shipped set stays the player's
 const IMPORTED_PREFIX = "imported:";
 
@@ -263,6 +266,14 @@ export function App({ handedOver, onReplay }: Props) {
   const unseen = useRef(!!mode?.dropsUnseenKeys);
   const [sheet, setSheet] = useState<TileSheet | null>(null);
   const [state, setState] = useState(initialState);
+  // shown only once the wait is long enough to notice, so a quick return doesn't flash it
+  const [comingBackShown, setComingBackShown] = useState(false);
+  const comingBack = state.comingBack !== null;
+  useEffect(() => {
+    if (!comingBack) return setComingBackShown(false);
+    const timer = setTimeout(() => setComingBackShown(true), COMING_BACK_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [comingBack]);
   const [pending, setPending] = useState<Pending | null>(null);
   const [playing, setPlaying] = useState(false);
   const [cell, setCellState] = useState(savedCell);
@@ -967,6 +978,7 @@ export function App({ handedOver, onReplay }: Props) {
           />
         ) : null}
         {!state.started ? <div class="overlay-note">Starting…</div> : null}
+        {comingBackShown && state.comingBack ? <ComingBackPanel progress={state.comingBack} online={mode?.kind === "online"} /> : null}
         {!replay && state.gameOver !== null && state.gameOver !== SAVED_FAREWELL && !ownDialog ? (
           <GameOverDialog
             text={state.gameOver}

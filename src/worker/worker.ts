@@ -10,12 +10,15 @@ import { Shadow } from "./shadow";
 import { CONFIG_FILE, Game, type Input } from "./game";
 import { BonesDb } from "../offline/bones";
 import { Recorder } from "./recorder";
-import { resumeUnseen } from "./resume";
+import { paceTurns, resumeUnseen } from "./resume";
+import { lastTurnIn } from "../port/recording";
 import { describeSquare, knownTerrain, type NetHackModule } from "./memory";
 
 declare const self: DedicatedWorkerGlobalScope;
 
 const SAVE_DIR = "/save";
+/** How often the page hears how far a game coming back has got: enough for a bar to move smoothly. */
+const COMING_BACK_EVERY_MS = 200;
 
 const inputs: Input[] = [];
 let inputWaiter: ((input: Input) => void) | null = null;
@@ -31,6 +34,21 @@ let shadow: Shadow | null = null;
 
 function send(message: WorkerMessage): void {
   self.postMessage(message);
+}
+
+/** Tells the page how far the replay bringing back `text` has got, and when it's over. */
+function comingBack(text: string, saved: boolean): { turn(turn: number): void; done(): void } {
+  const lastTurn = lastTurnIn(text) ?? 0;
+  let sent = 0;
+  return {
+    turn(turn) {
+      const now = Date.now();
+      if (now - sent < COMING_BACK_EVERY_MS) return;
+      sent = now;
+      send({ type: "events", events: [{ type: "coming_back", progress: { turn, lastTurn, saved } }] });
+    },
+    done: () => send({ type: "events", events: [{ type: "coming_back", progress: null }] }),
+  };
 }
 
 function pushInput(input: Input): void {
@@ -197,6 +215,7 @@ async function start({ assetBase, options, config, shadowed, authority }: StartO
     // the live core's, as replay cores have no /save of their own; none yet when an online game comes back
     const fs = module?.FS;
     const bones = mode.bones(() => fs!);
+    const progress = comingBack(text, false);
     try {
       await resumeUnseen(text, {
         boot: () => replayBoot(createModule, assetBase, () => true),
@@ -208,10 +227,12 @@ async function start({ assetBase, options, config, shadowed, authority }: StartO
         show: (events) => {
           // typed without seeing the map
           inputs.length = 0;
-          send({ type: "events", events });
+          send({ type: "events", events: [...events, { type: "coming_back", progress: null }] });
         },
+        turn: progress.turn,
       });
     } catch (e) {
+      progress.done();
       if (!mode.keptHere) throw e;
       // the core after this has no resume, so it asks the player
       console.warn("couldn't replay the game", e);
@@ -221,20 +242,27 @@ async function start({ assetBase, options, config, shadowed, authority }: StartO
     return true;
   }
 
+  const replaySaved = async (text: string) => {
+    const progress = comingBack(text, true);
+    try {
+      return await replay(text, replayBoot(createModule, assetBase, () => true), {
+        post: () => {},
+        pace: paceTurns(progress.turn),
+        delay: () => Promise.resolve(),
+        bones: () => undefined,
+      });
+    } finally {
+      progress.done();
+    }
+  };
+
   /** A game whose last session was saved: its save if it was kept, or else replayed to get it, then restored as usual. */
   const restoreSaved = async (text: string) => {
     const kept = await mode.keptSave?.(text).catch((e) => {
       console.warn("couldn't read the game's kept save", e);
       return null;
     });
-    const files =
-      kept ??
-      (await replay(text, replayBoot(createModule, assetBase, () => true), {
-        post: () => {},
-        pace: () => Promise.resolve(),
-        delay: () => Promise.resolve(),
-        bones: () => undefined,
-      }));
+    const files = kept ?? (await replaySaved(text));
     const m = await loadSaved(options, config);
     if (files) writeSaveFiles(m, files);
     recorder = startRecorder(m, options, config);
