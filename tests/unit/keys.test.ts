@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { ArrowChords, directionKey, keyCode, takeLine, type KeyLike } from "../../src/port/keys";
+import { ArrowChords, commandInputKey, directionKey, keyCode, takeLine, type KeyLike } from "../../src/port/keys";
 
 const k = (key: string, mods: Partial<{ ctrlKey: boolean; altKey: boolean; metaKey: boolean }> = {}) =>
   keyCode({ key, ctrlKey: false, altKey: false, metaKey: false, ...mods });
@@ -102,6 +102,13 @@ test("at a direction prompt the keypad and modified arrows point the same way", 
   // the digit row is a digit
   expect(String.fromCharCode(directionKey(event("8", { code: "Digit8" }), "hykulnjb><")!)).toBe("8");
   expect(directionKey(event("ArrowLeft", { metaKey: true }), "hykulnjb><")).toBeNull();
+});
+
+test("as a command keypad 5 is the core's 5 with number_pad on, and rests with it off", () => {
+  expect(String.fromCharCode(commandInputKey(event("5", { code: "Numpad5" }), "47896321><")!)).toBe("5");
+  expect(String.fromCharCode(commandInputKey(event("Clear", { code: "Numpad5" }), "47896321><")!)).toBe("5");
+  expect(String.fromCharCode(commandInputKey(event("5", { code: "Numpad5" }), "hykulnjb><")!)).toBe(".");
+  expect(String.fromCharCode(commandInputKey(event("8", { code: "Numpad8" }), "47896321><")!)).toBe("8");
 });
 
 test("macOS's Option keys give meta commands from the key pressed, not the character Option makes", () => {

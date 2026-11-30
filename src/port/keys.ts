@@ -134,7 +134,7 @@ const KEYPAD_INDEX: Record<string, number> = {
 
 /**
  * A key where the core reads its direction keys, for a command or at a direction prompt: arrows and the keypad
- * go the way they point whatever number_pad says, keypad 5 is self or rest and keypad Enter is Return; others as keyCode.
+ * go the way they point whatever number_pad says, keypad 5 is self or rest (but see commandInputKey) and keypad Enter is Return; others as keyCode.
  */
 export function directionKey(e: KeyLike, directions: string): number | null {
   if (e.metaKey) return null;
@@ -143,4 +143,13 @@ export function directionKey(e: KeyLike, directions: string): number | null {
   if (e.code === "Numpad5") return ".".charCodeAt(0);
   if (e.code === "NumpadEnter") return 13;
   return keyCode(e);
+}
+
+/**
+ * A key typed as a command: as directionKey, except that with number_pad on keypad 5 is the core's own 5, the
+ * movement prefix the help describes.
+ */
+export function commandInputKey(e: KeyLike, directions: string): number | null {
+  if (e.code === "Numpad5" && !e.metaKey && /\d/.test(directions[0] ?? "")) return "5".charCodeAt(0);
+  return directionKey(e, directions);
 }
