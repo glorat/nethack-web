@@ -383,7 +383,7 @@ input:focus { outline: 2px solid var(--focus); outline-offset: -1px; }
 .player-choice-label { width: 100px; }
 .player-dialog kbd { font-family: var(--mono); font-size: 11px; padding: 0 4px; border: 1px solid var(--border-hover); border-radius: 3px; }
 .dialog-buttons .player-quit { margin-right: auto; }
-.player-list.active, .player-choice.active { outline: 2px solid var(--accent); outline-offset: 3px; }
+.player-list.active, .player-choice.active, .dialog-buttons .primary.active { outline: 2px solid var(--accent); outline-offset: 3px; }
 /* the active box's ring is the picker's focus indicator, so options draw no second ring */
 .player-list .player-item:focus-visible,
 .player-choice button:focus-visible { outline: none; }

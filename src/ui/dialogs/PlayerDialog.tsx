@@ -48,21 +48,17 @@ export function PlayerDialog({ choices, sheet, onDone, onQuit }: Props) {
 
   const go = (next: PlayerPick, from: PlayerStage, advance = true) => {
     setPick(next);
-    const following = advance ? nextStage(choices, next, from) : null;
-    setActive(following ?? from);
+    setActive(advance ? (nextStage(choices, next, from) ?? "play") : from);
   };
   const chooseRole = (i: number, advance = true) => go(withRole(choices, pick, i), "role", advance);
   const chooseRace = (i: number, advance = true) => go(withRace(choices, pick, i), "race", advance);
   const chooseGender = (i: number, advance = true) => go({ ...pick, gender: i }, "gender", advance);
   const chooseAlign = (i: number, advance = true) => go({ ...pick, align: i }, "align", advance);
   const randomize = (stage: PlayerStage) => go(randomStage(choices, pick, stage), stage);
-  const accept = (stage: PlayerStage) => {
-    const following = nextStage(choices, pick, stage);
-    if (following) setActive(following);
-  };
+  const accept = (stage: PlayerStage) => setActive(nextStage(choices, pick, stage) ?? "play");
   const back = prevStage(choices, pick, active);
   const escape = () => (back ? setActive(back) : onQuit());
-  const randomizeActive = () => randomize(active);
+  const randomizeActive = () => active !== "play" && randomize(active);
 
   // layout effect: listen before the dialog is painted, or a fast key press is lost
   useLayoutEffect(() => {
@@ -86,6 +82,19 @@ export function PlayerDialog({ choices, sheet, onDone, onQuit }: Props) {
       if (k === "Tab") {
         handled();
         setActive(cycleStage(choices, pick, active, e.shiftKey));
+        return;
+      }
+      if (active === "play") {
+        if (k === "Enter" || k === " " || k.toLowerCase() === "y") {
+          handled();
+          onDone(pick);
+        } else if (Object.hasOwn(JUMPS, k)) {
+          handled();
+          setActive(JUMPS[k]);
+        } else if (k.length === 1) {
+          handled();
+          beep();
+        }
         return;
       }
       const delta: -1 | 1 | null =
@@ -249,14 +258,14 @@ export function PlayerDialog({ choices, sheet, onDone, onQuit }: Props) {
             </span>{" "}
             Quit
           </button>
-          <button aria-keyshortcuts="*" onClick={randomizeActive}>
+          <button aria-keyshortcuts="*" disabled={active === "play"} onClick={randomizeActive}>
             <span class="player-key" aria-hidden="true">
               *
             </span>{" "}
             Random
           </button>
           <button
-            class="primary"
+            class={active === "play" ? "primary active" : "primary"}
             aria-keyshortcuts="y"
             onClick={() => onDone(pick)}
           >

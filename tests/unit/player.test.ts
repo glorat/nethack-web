@@ -78,23 +78,25 @@ test("a random pick keeps what the options chose and is always allowed", () => {
   }
 });
 
-test("Tab cycles the boxes that are shown, in both directions", () => {
+test("Tab cycles the boxes that are shown and Play, in both directions", () => {
   const c = choices();
   const wiz = { role: WIZ, race: HUMAN, gender: MALE, align: NEUTRAL };
   expect(shownStages(c, wiz)).toEqual(["role", "race", "gender", "align"]);
   expect(cycleStage(c, wiz, "role")).toBe("race");
   expect(cycleStage(c, wiz, "race")).toBe("gender");
   expect(cycleStage(c, wiz, "gender")).toBe("align");
-  expect(cycleStage(c, wiz, "align")).toBe("role");
-  expect(cycleStage(c, wiz, "role", true)).toBe("align");
+  expect(cycleStage(c, wiz, "align")).toBe("play");
+  expect(cycleStage(c, wiz, "play")).toBe("role");
+  expect(cycleStage(c, wiz, "role", true)).toBe("play");
+  expect(cycleStage(c, wiz, "play", true)).toBe("align");
   expect(cycleStage(c, wiz, "align", true)).toBe("gender");
 
-  // Valkyries skip gender and wrap from alignment back to role.
+  // Valkyries skip gender, and go from alignment to Play.
   const valk = { role: VALK, race: HUMAN, gender: FEMALE, align: LAWFUL };
   expect(shownStages(c, valk)).toEqual(["role", "race", "align"]);
   expect(cycleStage(c, valk, "race")).toBe("align");
-  expect(cycleStage(c, valk, "align")).toBe("role");
-  expect(cycleStage(c, valk, "role", true)).toBe("align");
+  expect(cycleStage(c, valk, "align")).toBe("play");
+  expect(cycleStage(c, valk, "play")).toBe("role");
 });
 
 test("arrows move only within the active box and skip choices it rules out", () => {
@@ -150,9 +152,12 @@ test("escape walks back through the menus that were shown", () => {
   expect(prevStage(c, valk, "role")).toBe(null);
   expect(prevStage(c, valk, "race")).toBe("role");
   expect(prevStage(c, valk, "align")).toBe("race");
+  expect(prevStage(c, valk, "play")).toBe("align");
 
   const wiz = { role: WIZ, race: HUMAN, gender: MALE, align: NEUTRAL };
   expect(prevStage(c, wiz, "race")).toBe("role");
   expect(prevStage(c, wiz, "gender")).toBe("race");
   expect(prevStage(c, wiz, "align")).toBe("gender");
+  // a dwarf Valkyrie can only be female and lawful, so the last box shown is race
+  expect(prevStage(c, { ...wiz, role: VALK, race: DWARF, gender: FEMALE, align: LAWFUL }, "play")).toBe("race");
 });

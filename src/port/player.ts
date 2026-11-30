@@ -7,9 +7,10 @@ export const ALIGNS = ["Lawful", "Neutral", "Chaotic"];
 
 /** The four tty selection menus, in the order they are shown. */
 export type PlayerStage = "role" | "race" | "gender" | "align";
-/** The box that currently owns the keyboard. Play is a button, not a box. */
-export type PlayerFocus = PlayerStage;
+/** What owns the keyboard: a box, or Play once the last box shown is answered, as tty then asks "Is this ok?". */
+export type PlayerFocus = PlayerStage | "play";
 const STAGE_ORDER: PlayerStage[] = ["role", "race", "gender", "align"];
+const FOCUS_ORDER: PlayerFocus[] = [...STAGE_ORDER, "play"];
 
 /** Returns an integer in [0, n). */
 export type Random = (n: number) => number;
@@ -79,7 +80,7 @@ export function shownStages(c: PlayerChoices, p: PlayerPick): PlayerStage[] {
 /** The next tty menu, skipping one whose only choice is already forced. Null at the last one. */
 export function nextStage(c: PlayerChoices, p: PlayerPick, stage: PlayerFocus): PlayerStage | null {
   const stages = shownStages(c, p);
-  const from = STAGE_ORDER.indexOf(stage);
+  const from = FOCUS_ORDER.indexOf(stage);
   for (let i = from + 1; i < STAGE_ORDER.length; i++) {
     const s = STAGE_ORDER[i]!;
     if (stages.includes(s)) return s;
@@ -90,7 +91,7 @@ export function nextStage(c: PlayerChoices, p: PlayerPick, stage: PlayerFocus): 
 /** The previous menu that was actually shown. Escape at the first one quits. */
 export function prevStage(c: PlayerChoices, p: PlayerPick, stage: PlayerFocus): PlayerStage | null {
   const stages = shownStages(c, p);
-  const from = STAGE_ORDER.indexOf(stage);
+  const from = FOCUS_ORDER.indexOf(stage);
   for (let i = from - 1; i >= 0; i--) {
     const s = STAGE_ORDER[i]!;
     if (stages.includes(s)) return s;
@@ -98,9 +99,9 @@ export function prevStage(c: PlayerChoices, p: PlayerPick, stage: PlayerFocus): 
   return null;
 }
 
-/** Tab: the next (or previous) menu, wrapping at either end. */
-export function cycleStage(c: PlayerChoices, p: PlayerPick, stage: PlayerFocus, back = false): PlayerStage {
-  const stages = shownStages(c, p);
+/** Tab: the next (or previous) menu or Play, wrapping at either end. */
+export function cycleStage(c: PlayerChoices, p: PlayerPick, stage: PlayerFocus, back = false): PlayerFocus {
+  const stages: PlayerFocus[] = [...shownStages(c, p), "play"];
   const at = stages.indexOf(stage);
   if (at < 0) return back ? stages[stages.length - 1]! : stages[0]!;
   const step = back ? -1 : 1;
