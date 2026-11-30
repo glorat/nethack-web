@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { homeAddress, placeOf, playAddress, watchAddress } from "../../src/port/modes";
+import { homeAddress, placeOf, playAddress, routedLinks, watchAddress } from "../../src/port/modes";
 
 test("each mode's pages read back as that mode and page, with or without the trailing slash", () => {
   for (const mode of ["online", "offline"] as const) {
@@ -13,4 +13,21 @@ test("each mode's pages read back as that mode and page, with or without the tra
 
 test("an address outside both modes is neither", () => {
   for (const path of ["/", "/play/", "/onlinex/", "/online/other/", "/x/online/"]) expect(placeOf(path)).toBeNull();
+});
+
+test("a home follows links to its own mode's other pages, and anything else loads a new document", () => {
+  const follows = (from: string, href: string) => routedLinks(from).test(href);
+  for (const mode of ["online", "offline"] as const) {
+    const other = mode === "online" ? "offline" : "online";
+    expect(follows(homeAddress(mode), homeAddress(mode))).toBe(true);
+    expect(follows(homeAddress(mode), `${homeAddress(mode)}scores/?when=today`)).toBe(true);
+    expect(follows(homeAddress(mode), `${homeAddress(mode)}?signin`)).toBe(true);
+    for (const href of [homeAddress(other), playAddress(mode), `${playAddress(mode).slice(0, -1)}?name=A`, `${watchAddress(mode)}?game=g`, "/g/abc", "/terms/", "/license.txt", "?x"])
+      expect(follows(homeAddress(mode), href), href).toBe(false);
+    for (const from of [playAddress(mode), watchAddress(mode)]) expect(follows(from, homeAddress(mode))).toBe(false);
+  }
+  // the root opens online the first time
+  expect(follows("/", "/online/")).toBe(true);
+  expect(follows("/", "/offline/")).toBe(false);
+  expect(follows("/nowhere/", "/online/")).toBe(false);
 });

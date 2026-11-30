@@ -14,7 +14,9 @@ createServer(async (req, res) => {
     return res.end(String(version));
   }
   try {
-    let body = await readFile(join("dist", path.endsWith("/") ? `${path}index.html` : path));
+    // as the host does, an address with no file is the app's
+    const file = join("dist", path.endsWith("/") ? `${path}index.html` : path);
+    let body = await readFile(file).catch((e) => (extname(path) ? Promise.reject(e) : readFile(join("dist", "index.html"))));
     if (path === "/sw.js") body = body.toString().replace(/const VERSION = "([^"]*)"/, `const VERSION = "$1-v${version}"`);
     res.writeHead(200, { "content-type": TYPES[extname(path) || ".html"] ?? "application/octet-stream", "cache-control": "no-cache" });
     res.end(body);

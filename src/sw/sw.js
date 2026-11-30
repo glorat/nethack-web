@@ -1,7 +1,7 @@
 // Service worker for offline play. The build prepends PRECACHE (every file
-// the game needs, relative to this script), ON_USE (files kept only once used)
-// and VERSION (a hash of them).
-/* global PRECACHE, ON_USE, VERSION */
+// the game needs, relative to this script), ON_USE (files kept only once used),
+// VERSION (a hash of them) and HOST_PATHS (where the host's Pages Functions answer).
+/* global PRECACHE, ON_USE, VERSION, HOST_PATHS */
 
 const CACHE = `nethack-${VERSION}`;
 // kept from one version to the next, as these are only fetched when used
@@ -50,8 +50,11 @@ self.addEventListener("fetch", (event) => {
           const page = await cache.match(new URL(`${url.pathname}/`, url), { ignoreSearch: true });
           if (page) return page;
         }
-        // anywhere else is the host's to answer, with a 404 if nothing is there
-        return fetch(request).catch(async () => (await cache.match("./")) ?? Response.error());
+        // every other address is the app's, which shows the page for it, except a file's and the Functions'
+        if (!HOST_PATHS.some((path) => url.pathname.startsWith(path)) && !/\/[^/]+\.[^/]+$/.test(url.pathname)) {
+          const app = await cache.match("./");
+          if (app) return app;
+        }
       }
       return fetch(request);
     }),

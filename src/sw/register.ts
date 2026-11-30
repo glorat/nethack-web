@@ -20,21 +20,25 @@ async function gamePageOpen(): Promise<boolean> {
   return !!held?.some((lock) => lock.name === GAME_PAGE_LOCK);
 }
 
-/** Moves to a waiting new version and reloads, once nothing would be interrupted: only the landing page may. */
-export function updateWhenIdle(busy: () => boolean) {
-  if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+/** Moves to a waiting new version and reloads, once nothing would be interrupted: only the landing page may. Returns how to stop. */
+export function updateWhenIdle(busy: () => boolean): () => void {
+  if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return () => {};
   const sw = navigator.serviceWorker;
   let controlled = !!sw.controller;
   let reload = false;
+  let stopped = false;
+  let timer: ReturnType<typeof setInterval> | undefined;
   // the first install's taking control of this page changes nothing it runs
-  sw.addEventListener("controllerchange", () => {
+  const taken = () => {
     reload = controlled;
     controlled = true;
-  });
+  };
+  sw.addEventListener("controllerchange", taken);
   sw.register(SCRIPT)
     .then((registration) => {
+      if (stopped) return;
       let checks = 0;
-      setInterval(async () => {
+      timer = setInterval(async () => {
         if (!busy()) {
           if (reload) location.reload();
           else if (registration.waiting && !(await gamePageOpen())) {
@@ -46,4 +50,9 @@ export function updateWhenIdle(busy: () => boolean) {
       }, RETRY_MS);
     })
     .catch((e) => console.warn("offline support unavailable", e));
+  return () => {
+    stopped = true;
+    clearInterval(timer);
+    sw.removeEventListener("controllerchange", taken);
+  };
 }

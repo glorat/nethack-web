@@ -177,7 +177,10 @@ importers:
         version: 13.2.0
       preact:
         specifier: ^11.1.1
-        version: 11.1.1
+        version: 11.1.1(preact-render-to-string@6.8.3)
+      preact-iso:
+        specifier: ^2.12.2
+        version: 2.12.2(preact-render-to-string@6.8.3)(preact@11.1.1)
     devDependencies:
       '@playwright/test':
         specifier: ^1.64.1
@@ -1353,6 +1356,17 @@ packages:
     resolution: {integrity: sha512-LJlKCCAUFKOuZxipUdYw1NzIITEsPcgyOG9LkvRJvuKj/bRzbuRY0ARXvL0pWGpsZvn8jku+LMep2eU0seHp8g==}
     engines: {node: ^10 || ^12 || >=14}
 
+  preact-iso@2.12.2:
+    resolution: {integrity: sha512-qit+qSMiZ41K0EQkLNa3MSxnWVCm5yXvy9m3CcGf/zF1QhVJzSwVCbpiz52VSbWpg8v8nYNIYDrXJZPNFpM1uw==}
+    peerDependencies:
+      preact: '>=10 || >= 11.0.0-0'
+      preact-render-to-string: '>=6.4.0'
+
+  preact-render-to-string@6.8.3:
+    resolution: {integrity: sha512-yg04edGH7f5yfBUV4uyL2brzPB3e26AimLO5WNfUtwoCv8LBJ7Z+dElG8P5v+o8UqMUM6kZhnn4I/HEXNyP0ZQ==}
+    peerDependencies:
+      preact: '>=10 || >= 11.0.0-0'
+
   preact@11.1.1:
     resolution: {integrity: sha512-vpFVfai437pbuLri7XVeslCPfrEZX6Z1S2gV+MOFrA/kji+NKUXvH7y01EnVjA1guLigfkVp77Sqipd4SIllCg==}
     peerDependencies:
@@ -2287,7 +2301,7 @@ snapshots:
 
   '@prefresh/core@1.5.11(preact@11.1.1)':
     dependencies:
-      preact: 11.1.1
+      preact: 11.1.1(preact-render-to-string@6.8.3)
 
   '@prefresh/utils@1.2.1': {}
 
@@ -2298,7 +2312,7 @@ snapshots:
       '@prefresh/core': 1.5.11(preact@11.1.1)
       '@prefresh/utils': 1.2.1
       '@rollup/pluginutils': 4.2.1
-      preact: 11.1.1
+      preact: 11.1.1(preact-render-to-string@6.8.3)
       vite: 8.3.5(@types/node@26.6.6)
     transitivePeerDependencies:
       - supports-color
@@ -2743,7 +2757,18 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.2.2
 
-  preact@11.1.1: {}
+  preact-iso@2.12.2(preact-render-to-string@6.8.3)(preact@11.1.1):
+    dependencies:
+      preact: 11.1.1(preact-render-to-string@6.8.3)
+      preact-render-to-string: 6.8.3(preact@11.1.1)
+
+  preact-render-to-string@6.8.3(preact@11.1.1):
+    dependencies:
+      preact: 11.1.1(preact-render-to-string@6.8.3)
+
+  preact@11.1.1(preact-render-to-string@6.8.3):
+    optionalDependencies:
+      preact-render-to-string: 6.8.3(preact@11.1.1)
 
   protobufjs@7.6.6:
     dependencies:

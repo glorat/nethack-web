@@ -30,7 +30,11 @@ test("the production build plays offline after one visit", async ({ page, contex
   await expect(picker).toBeVisible({ timeout: 15_000 });
 
   expect(firebase).toEqual([]);
+  // any other address is the app's too, which says there's nothing there
   await page.goto(`${PROD}nowhere`);
+  await expect(page.getByText("There's nothing at this address.")).toBeVisible();
+  await page.getByRole("link", { name: "Back to nethack.app" }).click();
+  await expect(page).toHaveURL(`${PROD}offline/`);
   await expect(page.getByText("Ready to play offline")).toBeVisible();
 });
 
@@ -51,28 +55,46 @@ test("tile sets other than the default, and the map's fallback font, are kept of
   expect(await ok("/fonts/JuliaMono-Regular.ttf")).toBe(false);
 });
 
-test("a production build has each mode's pages, and its root only sends the visitor on", async ({ page }) => {
+test("a production build answers each page's address with the app, which shows that page, and its root sends the visitor on", async ({ page }) => {
+  // the production build's online pages would reach the real project
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
   const titles: Record<string, string> = {
     "online/": "nethack.app · Online",
-    "online/play/": "nethack.app · Online",
-    "online/watch/": "Watching · nethack.app · Online",
+    "online/play/?name=Titled": "nethack.app · Online",
+    "online/watch/?game=00000000-0000-4000-8000-000000000001": "Watching · nethack.app · Online",
     "offline/": "nethack.app · Offline",
-    "offline/play/": "nethack.app · Offline",
-    "offline/watch/": "Watching · nethack.app · Offline",
+    "offline/play/?name=Titled": "nethack.app · Offline",
+    "nowhere/": "Nothing here · nethack.app",
     "terms/": "Terms of Use · nethack.app",
     "privacy/": "Privacy Policy · nethack.app",
   };
   for (const [path, title] of Object.entries(titles)) {
-    const response = await page.request.get(`${PROD}${path}`);
-    expect(response.ok()).toBe(true);
-    expect(await response.text()).toContain(`<title>${title}</title>`);
+    await page.goto(`${PROD}${path}`);
+    await expect(page).toHaveTitle(title);
   }
+  await expect(page.getByText("There's nothing at this address.")).toHaveCount(0);
+  await page.goto(`${PROD}nowhere/`);
+  await expect(page.getByText("There's nothing at this address.")).toBeVisible();
   // the preview server answers a missing file with a page, where the host gives a 404 and the worker never installs
   const precache = JSON.parse(/const PRECACHE = (\[.*?\]);/.exec(readFileSync("dist/sw.js", "utf8"))![1]) as string[];
   expect(precache.filter((f) => !existsSync(`dist/${f.slice(2)}${f.endsWith("/") ? "index.html" : ""}`))).toEqual([]);
-  const root = await (await page.request.get(PROD)).text();
-  expect(root).not.toContain('id="app"');
-  expect(root).toContain('property="og:image"');
-  // the post links to a home, not the root, so each needs its own preview
-  for (const home of ["offline/", "online/"]) expect(await (await page.request.get(`${PROD}${home}`)).text()).toContain('<meta property="og:image" content="https://nethack.app/social.jpg" />');
+  // a link preview runs no script, so each of a mode's pages has its own copy of the app with its own head
+  for (const [path, title] of Object.entries(titles).filter(([path]) => /^(online|offline)\//.test(path))) {
+    const directory = path.replace(/\?.*/, "");
+    const html = await (await page.request.get(`${PROD}${directory}`)).text();
+    expect(html).toContain(`<title>${title}</title>`);
+    expect(html).toContain(`<meta property="og:title" content="${title}" />`);
+    expect(html).toContain(`<meta property="og:url" content="https://nethack.app/${directory}" />`);
+    expect(html).toContain('<meta property="og:image" content="https://nethack.app/social.jpg" />');
+    expect(html).toContain(directory.startsWith("online") ? "public high scores" : "seen by no one else");
+  }
+
+  await page.goto("about:blank");
+  await page.goto(PROD);
+  // the mode last visited
+  await expect(page).toHaveURL(`${PROD}offline/`);
+  await expect(page).toHaveTitle("nethack.app · Offline");
+  // the root was replaced, so Back leaves the site rather than coming back to be sent on again
+  await page.goBack();
+  await expect(page).toHaveURL("about:blank");
 });
