@@ -43,7 +43,7 @@ function ModePage({ path }: { path: string }) {
     if (place) keepLastMode(place.mode);
   }, [place?.mode]);
   if (!place) return <NotFound />;
-  return isGamePage(place.page) ? <GamePage mode={place.mode} page={place.page} /> : <ModePages mode={place.mode} page={place.page} returning={RETURNING} />;
+  return isGamePage(place.page) ? <GamePage mode={place.mode} page={place.page} /> : <ModePages mode={place.mode} page={place.page} handle={place.handle} returning={RETURNING} />;
 }
 
 render(
@@ -51,6 +51,7 @@ render(
     <Router>
       <Route path="/" component={Door} />
       <Route path="/:mode/:page?" component={ModePage} />
+      <Route path="/:mode/:page/:handle" component={ModePage} />
       <Route default component={NotFound} />
     </Router>
   </LocationProvider>,

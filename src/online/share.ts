@@ -91,6 +91,7 @@ pre b { color: var(--bright); font-weight: 600; }
 .hero-glyph { font: 160px/1 var(--display); color: var(--accent); padding: 0 40px; }
 .who { display: grid; gap: 10px; min-width: 0; }
 h1 { margin: 0; font: 400 clamp(40px, 6vw, 60px)/1 var(--display); color: var(--bright); overflow-wrap: anywhere; }
+h1 a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .character { color: var(--muted); }
 .end { margin: 0; color: var(--bright); max-width: 52ch; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
@@ -291,7 +292,7 @@ export function sharePage(origin: string, id: string, g: PublicGame | null, stor
     `<a class="button ${lastMoments ? "" : "primary"}" href="${html(watchAddress(g.game))}">${lastMoments ? "Watch from the Start" : "Watch the Game"}</a>`,
   ].join("");
   const who_ = `<div class="who">
-<h1>${html(who(g))}</h1>
+<h1>${g.handle ? `<a href="/online/players/${html(g.handle)}/">${html(g.handle)}</a>` : html(who(g))}</h1>
 ${character ? `<div class="character">${html(character)}</div>` : ""}
 <p class="end">${html(ending(g))}${html(ended)}</p>
 <div class="actions">${actions}</div>

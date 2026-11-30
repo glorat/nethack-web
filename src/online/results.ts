@@ -50,6 +50,9 @@ export interface LeaderboardEntry {
 
 export const standing = ({ handle, result }: LeaderboardEntry): string => ending(handle ?? "Anonymous", result);
 
+/** What `standing` says after the player: "(Val-Hum): ascended, turn 41,208". */
+export const afterPlayer = ({ result }: LeaderboardEntry): string => ending("", result).trimStart();
+
 export { ascended } from "../port/xlog";
 
 /** An address for the page that watches a finished online game. */

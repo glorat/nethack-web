@@ -8,6 +8,7 @@ import { headOf } from "../port/site-pages";
 import { saveOptions, savedOptions } from "../port/options";
 import { Leaderboard } from "../online/ui/Leaderboard";
 import { HighScores } from "../online/ui/HighScores";
+import { Profile } from "../online/ui/Profile";
 import { LastOnlineGame, OnlineGames } from "../online/ui/OnlineGames";
 import { GamesInProgress } from "../online/ui/GamesInProgress";
 import { Achievements } from "../online/ui/Achievements";
@@ -68,8 +69,12 @@ function usePageState({ busy, dialogOpen }: { busy: boolean; dialogOpen: boolean
  * A mode's pages other than the game: the same frame around each, kept as the page inside it changes, so the player
  * and their games load once. Only the online one reaches the network.
  */
-export function ModePages({ mode, page, returning }: { mode: GameMode; page: Exclude<Page, "play" | "watch">; returning: boolean }) {
-  return <ModeFrame mode={mode} page={page}>{page === "scores" ? <Scores /> : <Home returning={returning} />}</ModeFrame>;
+export function ModePages({ mode, page, handle, returning }: { mode: GameMode; page: Exclude<Page, "play" | "watch">; handle?: string; returning: boolean }) {
+  return (
+    <ModeFrame mode={mode} page={page} view={handle ? `${page}/${handle}` : page}>
+      {page === "scores" ? <Scores /> : page === "players" && handle ? <Player handle={handle} /> : <Home returning={returning} />}
+    </ModeFrame>
+  );
 }
 
 /** The way to the other mode's home, in that mode's colour. */
@@ -81,7 +86,8 @@ function ModeSwitch({ to, label, keyed }: { to: GameMode; label: string; keyed?:
   );
 }
 
-function ModeFrame({ mode, page, children }: { mode: GameMode; page: Page; children: ComponentChildren }) {
+/** `view` names what's shown, a page or one player's profile, so the frame knows when it changes. */
+function ModeFrame({ mode, page, view, children }: { mode: GameMode; page: Page; view: string; children: ComponentChildren }) {
   const online = mode === "online";
   const other: GameMode = online ? "offline" : "online";
   const account = useAccount(online);
@@ -98,11 +104,11 @@ function ModeFrame({ mode, page, children }: { mode: GameMode; page: Page; child
   usePageKeys({ g: otherLink, a: aboutButton }, null, dialogOpen);
   // the frame scrolls, and a page reached in place starts at its top
   const scroller = useRef<HTMLDivElement>(null);
-  const shown = useRef(page);
+  const shown = useRef(view);
   useLayoutEffect(() => {
-    if (shown.current !== page) scroller.current?.scrollTo(0, 0);
-    shown.current = page;
-  }, [page]);
+    if (shown.current !== view) scroller.current?.scrollTo(0, 0);
+    shown.current = view;
+  }, [view]);
   return (
     <FrameContext.Provider value={{ mode, account, offlineReady, busy, pageDialog, dialogOpen }}>
       <div class={`landing ${mode}`} ref={scroller}>
@@ -146,6 +152,13 @@ function Scores() {
   const { account } = useFrame();
   useTitle(headOf("online", "scores").title);
   return <HighScores period={periodOf(useLocation().query.when)} yourHandle={account.profile?.handle ?? null} />;
+}
+
+/** A player's public profile, by their handle. */
+function Player({ handle }: { handle: string }) {
+  const { account } = useFrame();
+  // a profile of its own for each player, so nothing of the last one shows under the next one's address
+  return <Profile key={handle.toLowerCase()} handle={handle} yourHandle={account.profile?.handle ?? null} />;
 }
 
 /** A mode's home: the way into a game, and the player's own games. */

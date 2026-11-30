@@ -13,14 +13,26 @@ export const homeAddress = (mode: GameMode) => `${BASE}${pageDirectory(mode, "ho
 export const playAddress = (mode: GameMode) => `${BASE}${pageDirectory(mode, "play")}`;
 export const watchAddress = (mode: GameMode) => `${BASE}${pageDirectory(mode, "watch")}`;
 export const scoresAddress = () => `${BASE}${pageDirectory("online", "scores")}`;
+export const playerAddress = (handle: string) => `${BASE}${pageDirectory("online", "players")}${handle}/`;
 
-const PLACE = new RegExp(`^${escaped(BASE)}(${MODES.join("|")})(?:/(?:(${PAGES.filter((p) => p !== "home").join("|")})/?)?)?$`);
+/** A handle as the server grants them (`HANDLE_FORMAT`), so an address can't hold anything else. */
+const HANDLE = "[A-Za-z][A-Za-z0-9]{2,19}";
+const PLAIN = PAGES.filter((p) => p !== "home" && p !== "players").join("|");
+const PLACE = new RegExp(`^${escaped(BASE)}(${MODES.join("|")})(?:/(?:(${PLAIN})/?|(players)/(${HANDLE})/?)?)?$`);
+
+export interface Place {
+  mode: GameMode;
+  page: Page;
+  /** The player a profile is of. */
+  handle?: string;
+}
 
 /** Which mode and page an address is, or null for one outside both, such as the root. */
-export function placeOf(pathname: string): { mode: GameMode; page: Page } | null {
+export function placeOf(pathname: string): Place | null {
   const match = PLACE.exec(pathname);
   if (!match) return null;
-  const place = { mode: match[1] as GameMode, page: (match[2] as Page | undefined) ?? "home" };
+  const page = (match[2] ?? match[3] ?? "home") as Page;
+  const place: Place = { mode: match[1] as GameMode, page, ...(match[4] ? { handle: match[4] } : {}) };
   return hasPage(place.mode, place.page) ? place : null;
 }
 
