@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from "vue";
 import { GameClient, ShadowClient } from "../client";
-import { WIKI_URL } from "../port/describe";
 import { commandToRun, listCommands } from "../port/extcmd";
 import { ArrowChords, commandInputKey, keyCode, takeLine, type KeyLike } from "../port/keys";
 import { playerName, savedName } from "../port/name";
 import { BASE_OPTIONS, configFile, keptOption, OPTIONS_KEY, savedOptions, savedOptionsFile, saveOptions as keepOptions } from "../port/options";
 import { applyEvents, initialState, nextBatch } from "../port/state";
-import { biggerTextSize, DEFAULT_TEXT_SIZE, nearestTextSize, smallerTextSize, textSizeFromOptions } from "../port/textsize";
 import type { Answer, GameRequest, ReplayProgress, ShadowStatus } from "../protocol";
 import { buildDebugPackage, debugPackageName, namedBones } from "../port/debug-package";
 import { isHighScoreList } from "../port/high-score-list";
@@ -20,16 +18,12 @@ import { onlineMode } from "../online/ui/mode";
 import { watchedGame } from "../online/results";
 import { type Chapter, loadChapters, startingPoint } from "../online/story";
 import { finishedGameRecording } from "../online/server/api";
-import { DEFAULT_TILE_SET, importedTileSet, TILE_SETS, type TileSet, tileSetFileName, tileSetNamed } from "../port/tilesets";
-import { loadImportedSheet, loadTileSheet, type TileSheet } from "../tiles";
-import { forgetTileSet, importedTileSets, keepTileSet, keptThisVisitOnly, tileSetFile } from "./imported-tiles";
 import { beep, wakeBeep } from "./beep";
 import type { AsciiFont } from "./ascii";
 import AboutDialog from "./dialogs/AboutDialog.vue";
 import DirectionDialog from "./dialogs/DirectionDialog.vue";
 import ExtCommandDialog from "./dialogs/ExtCommandDialog.vue";
 import FontDialog from "./dialogs/FontDialog.vue";
-import { FONT_SIZES } from "./dialogs/font-sizes";
 import GameOverDialog from "./dialogs/GameOverDialog.vue";
 import InputDialog from "./dialogs/InputDialog.vue";
 import MenuDialog from "./dialogs/MenuDialog.vue";
@@ -45,9 +39,7 @@ import QuickActions from "./QuickActions.vue";
 import { keyLike } from "./keyevent";
 import { type FinishedScore, type PageMode, SAVED_FAREWELL } from "./mode";
 import MapView from "./MapView.vue";
-import type { BarMenu, MenuEntry } from "./menu-bar";
 import MenuBar from "./MenuBar.vue";
-import { COMMAND_MENUS, type CommandItem, GAME_MENU, HELP_MENU, WIZARD_MENU } from "./commands";
 import { leavesDungeon } from "../port/hints";
 import { HINTS_KEY, useHints } from "./hints";
 import MessageView from "./MessageView.vue";
@@ -56,6 +48,10 @@ import ReplayBar from "./ReplayBar.vue";
 import ShadowBar from "./ShadowBar.vue";
 import StatsView from "./StatsView.vue";
 import TipPopover from "./TipPopover.vue";
+import { gameMenus } from "./game/menus";
+import { useShortcuts } from "./game/shortcuts";
+import { useTileSets } from "./game/tile-sets";
+import { DEFAULT_CELL, saveAscii, savedAscii, useViewSettings } from "./game/view-settings";
 
 const props = defineProps<{
   /** The recording of the game this page just played, to replay in place of what the address asks for. */
@@ -64,148 +60,14 @@ const props = defineProps<{
 /** replay: replays the game this page just played: this App goes, and another comes with `handedOver`. */
 const emit = defineEmits<{ replay: [text: string] }>();
 
-const TILE_SET_KEY = "nethack.tileSet";
 /** How long a game coming back can take before the page says so. */
 const COMING_BACK_AFTER_MS = 500;
-// before an imported set's name in TILE_SET_KEY, so one named like a shipped set stays the player's
-const IMPORTED_PREFIX = "imported:";
-
-function savedTileSet(): TileSet {
-  try {
-    const saved = localStorage.getItem(TILE_SET_KEY) ?? "";
-    if (saved.startsWith(IMPORTED_PREFIX)) return importedTileSet(saved.slice(IMPORTED_PREFIX.length));
-    return tileSetNamed(saved) ?? DEFAULT_TILE_SET;
-  } catch {
-    return DEFAULT_TILE_SET;
-  }
-}
-
-function sameTileSet(a: TileSet, b: TileSet): boolean {
-  return a.file === b.file && !!a.imported === !!b.imported;
-}
-const MAP_CELLS = [16, 24, 32, 48, 64];
-const ZOOM_KEY = "nethack.mapCell";
-const DEFAULT_CELL = 32;
-// with Cmd or Ctrl, as Cocoa's View menu has them; 0 is back to the starting size
-const ZOOM_KEYS: Record<string, -1 | 0 | 1> = { "=": 1, "+": 1, "-": -1, "0": 0 };
-const ASCII_KEY = "nethack.asciiMap";
-const ASCII_FONT_KEY = "nethack.asciiFont";
-const INVENTORY_KEY = "nethack.showInventory";
-const TOOLBAR_KEY = "nethack.showToolbar";
-const CENTER_HERO_KEY = "nethack.centerHero";
-const INVENTORY_WIDTH_KEY = "nethack.inventoryWidth";
-const TEXT_SIZE_KEY = "nethack.textSize";
 // only the game and watch pages load this, so anywhere else is taken as offline, which reaches nothing
 const PLACE = placeOf(location.pathname) ?? { mode: "offline", page: "play" };
 const LANDING_PATH = homeAddress(PLACE.mode);
 // online, the core's list holds only this browser's games, while the site's high scores hold everyone's
 const unshown = (request: GameRequest) => PLACE.mode === "online" && request.kind === "text" && isHighScoreList(request.lines);
-// with Cmd or Ctrl and Option, as Cocoa's View menu has them; 0 is back to the default
-const TEXT_SIZE_KEYS: Record<string, (size: number) => number> = {
-  Equal: biggerTextSize,
-  Minus: smallerTextSize,
-  Digit0: () => DEFAULT_TEXT_SIZE,
-};
 
-/** The size chosen here, if one was: the options decide otherwise. */
-function savedTextSize(): number | null {
-  try {
-    const saved = Number(localStorage.getItem(TEXT_SIZE_KEY));
-    if (saved > 0) return nearestTextSize(saved);
-  } catch {}
-  return null;
-}
-
-/** Scales the UI's text, which the stylesheet draws at 13px. */
-function applyTextSize(size: number) {
-  document.documentElement.style.setProperty("--text-scale", String(size / DEFAULT_TEXT_SIZE));
-}
-// Cocoa's narrowest sidebar and main area, at the default text size; the stats and messages, which
-// grow with the text, sit beside the equipment, which doesn't
-const MIN_INVENTORY_WIDTH = 180;
-const MIN_MAIN_WIDTH = 637;
-const STATS_AND_MESSAGES_WIDTH = 250 + 200;
-const EQUIPMENT_WIDTH = 120;
-
-function inventoryWidth(width: number, scale: number): number {
-  const main = Math.max(MIN_MAIN_WIDTH, STATS_AND_MESSAGES_WIDTH * scale + EQUIPMENT_WIDTH);
-  return Math.round(Math.max(MIN_INVENTORY_WIDTH * scale, Math.min(width, window.innerWidth - main)));
-}
-
-function savedInventoryWidth(): number {
-  try {
-    const saved = Number(localStorage.getItem(INVENTORY_WIDTH_KEY));
-    if (saved > 0) return saved;
-  } catch {}
-  return 300;
-}
-
-function savedShowInventory(): boolean {
-  try {
-    return localStorage.getItem(INVENTORY_KEY) !== "0";
-  } catch {
-    return true;
-  }
-}
-
-function savedShowToolbar(): boolean {
-  try {
-    return localStorage.getItem(TOOLBAR_KEY) !== "0";
-  } catch {
-    return true;
-  }
-}
-
-function savedCenterHero(): boolean {
-  try {
-    return localStorage.getItem(CENTER_HERO_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function savedCell(): number {
-  try {
-    const saved = Number(localStorage.getItem(ZOOM_KEY));
-    if (MAP_CELLS.includes(saved)) return saved;
-  } catch {}
-  return DEFAULT_CELL;
-}
-
-function zoomed(cell: number, step: -1 | 0 | 1): number {
-  if (step === 0) return DEFAULT_CELL;
-  return MAP_CELLS[Math.min(MAP_CELLS.length - 1, Math.max(0, MAP_CELLS.indexOf(cell) + step))];
-}
-
-function savedAscii(): boolean {
-  try {
-    return localStorage.getItem(ASCII_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function saveAscii(on: boolean) {
-  try {
-    localStorage.setItem(ASCII_KEY, on ? "1" : "0");
-  } catch {}
-}
-
-function savedAsciiFont(): AsciiFont | null {
-  try {
-    const font = JSON.parse(localStorage.getItem(ASCII_FONT_KEY) ?? "null");
-    // a quote would break the CSS font it goes into
-    if (typeof font?.family === "string" && /^[^"\\]+$/.test(font.family) && FONT_SIZES.includes(font.size)) return { family: font.family, size: font.size };
-  } catch {}
-  return null;
-}
-
-function saveAsciiFont(font: AsciiFont | null) {
-  try {
-    if (font) localStorage.setItem(ASCII_FONT_KEY, JSON.stringify(font));
-    else localStorage.removeItem(ASCII_FONT_KEY);
-  } catch {}
-}
 
 interface Pending {
   id: number;
@@ -256,8 +118,13 @@ const setNotice = (text: string | null) => (notice.value = text);
 const mode: PageMode | null = replay.value ? null : PLACE.mode === "online" ? onlineMode(setNotice) : offlineMode(setNotice);
 const gameLost = ref(false);
 let unseen = !!mode?.dropsUnseenKeys;
-const sheet = shallowRef<TileSheet | null>(null);
 const state = shallowRef(initialState());
+const say = (text: string) => (state.value = applyEvents(state.value, [{ type: "message", text, attr: 0 }]));
+const { sheet, tileSet, imported, setTileSet, importTileSets, removeTileSet } = useTileSets({
+  say,
+  broken: (error) => (state.value = { ...state.value, error }),
+  tileFile: () => state.value.tileFile,
+});
 // shown only once the wait is long enough to notice, so a quick return doesn't flash it
 const comingBackShown = ref(false);
 watch(
@@ -271,11 +138,9 @@ watch(
 );
 const pending = shallowRef<Pending | null>(null);
 const playing = ref(false);
-const cell = ref(savedCell());
 const editingOptions = ref(false);
 const about = ref(false);
 const choosingFont = ref(false);
-const asciiFont = shallowRef(savedAsciiFont());
 // the browser's own dialogs, during which the game hears no keys
 const ownDialog = computed(() => editingOptions.value || about.value || choosingFont.value);
 /** False if the browser wouldn't keep it, which the editor says. */
@@ -284,65 +149,9 @@ const saveOptions = (text: string | null): boolean => {
   editingOptions.value = false;
   return true;
 };
-// settings are saved as they change, as a reload can come before anything later
-const zoom = (step: -1 | 0 | 1) => {
-  const next = zoomed(cell.value, step);
-  cell.value = next;
-  try {
-    localStorage.setItem(ZOOM_KEY, String(next));
-  } catch {}
-};
-const showInventory = ref(savedShowInventory());
-const textSize = ref(savedTextSize() ?? DEFAULT_TEXT_SIZE);
-/** save: chosen here, so kept over the options' size; the default forgets the choice, as Cocoa's does. */
-const setTextSize = (size: number, save: boolean) => {
-  textSize.value = size;
-  applyTextSize(size);
-  if (!save) return;
-  try {
-    if (size === DEFAULT_TEXT_SIZE) localStorage.removeItem(TEXT_SIZE_KEY);
-    else localStorage.setItem(TEXT_SIZE_KEY, String(size));
-  } catch {}
-};
-applyTextSize(textSize.value);
-const optionsTextSize = (size: number, atStart: boolean) => {
-  const next = textSizeFromOptions(size, atStart, savedTextSize());
-  if (next !== null) setTextSize(next, false);
-};
-// the sidebar is as wide at a bigger text size as its saved width is at the default
-const textScale = computed(() => textSize.value / DEFAULT_TEXT_SIZE);
-const sidebarWidth = ref(savedInventoryWidth());
-// the sidebar's limit follows the window
-const windowWidth = ref(window.innerWidth);
-const resized = () => (windowWidth.value = window.innerWidth);
-onMounted(() => window.addEventListener("resize", resized));
-onBeforeUnmount(() => window.removeEventListener("resize", resized));
-const sidebarShown = computed(() => {
-  void windowWidth.value;
-  return inventoryWidth(sidebarWidth.value * textScale.value, textScale.value);
-});
-const resizeInventory = (width: number, done: boolean) => {
-  const next = inventoryWidth(width, textScale.value) / textScale.value;
-  sidebarWidth.value = next;
-  if (done)
-    try {
-      localStorage.setItem(INVENTORY_WIDTH_KEY, String(next));
-    } catch {}
-};
-const showToolbar = ref(savedShowToolbar());
-const setShowToolbar = (show: boolean) => {
-  showToolbar.value = show;
-  try {
-    localStorage.setItem(TOOLBAR_KEY, show ? "1" : "0");
-  } catch {}
-};
-const centerHero = ref(savedCenterHero());
-const setCenterHero = (on: boolean) => {
-  centerHero.value = on;
-  try {
-    localStorage.setItem(CENTER_HERO_KEY, on ? "1" : "0");
-  } catch {}
-};
+const view = useViewSettings();
+const { cell, zoom, textSize, setTextSize, showInventory, setShowInventory, sidebarShown, resizeInventory, showToolbar, centerHero, asciiFont } = view;
+useShortcuts(playing, view);
 // what the hero can do where they stand, as of the last command prompt
 const hereActions = ref("");
 const hints = useHints(
@@ -353,12 +162,6 @@ provide(HINTS_KEY, hints);
 const { open: hintOpen } = hints.toggletip;
 // what a hint was opened on may have gone
 watch([state, hereActions, showToolbar], hints.toggletip.sync, { flush: "post" });
-const setShowInventory = (show: boolean) => {
-  showInventory.value = show;
-  try {
-    localStorage.setItem(INVENTORY_KEY, show ? "1" : "0");
-  } catch {}
-};
 // the core's options menu can switch it too, which comes back as state.asciiMap
 const ascii = computed(() => state.value.asciiMap ?? savedAscii());
 // non-zero only while the core waits for a command with no keys queued
@@ -420,7 +223,7 @@ const client = new GameClient({
     for (const e of events) {
       if (e.type === "bell") beep();
       if (e.type === "game_lost") gameLost.value = true;
-      if (e.type === "text_size") optionsTextSize(e.size, e.atStart);
+      if (e.type === "text_size") view.optionsTextSize(e.size, e.atStart);
       // a replayed game's options are its player's, not to be kept as this one's
       if (e.type === "options_file" && !replay.value)
         try {
@@ -525,101 +328,15 @@ const replayHere = (text: string) => {
   emit("replay", text);
 };
 
-const tileSet = shallowRef(savedTileSet());
-const imported = shallowRef<string[]>([]);
-const listImported = () => importedTileSets().then((sets) => (imported.value = sets));
-void listImported();
-/** save: chosen in the View menu; tile_file's choice isn't kept, as it is the option's. */
-const setTileSet = (set: TileSet, save: boolean) => {
-  tileSet.value = set;
-  if (save)
-    try {
-      localStorage.setItem(TILE_SET_KEY, set.imported ? IMPORTED_PREFIX + set.file : set.file);
-    } catch {}
-};
-const say = (text: string) => (state.value = applyEvents(state.value, [{ type: "message", text, attr: 0 }]));
-/** forget: the saved choice can't load, so it is replaced, not tried again at every start. */
-const tileSetProblem = (name: string, forget: boolean, why?: string) => {
-  say(why ?? `The tile set "${name}" can't be used, so the default tile set is shown instead.`);
-  setTileSet(DEFAULT_TILE_SET, forget);
-};
-watch(
-  tileSet,
-  (set, _, onCleanup) => {
-    // a choice made while this one loads wins, whichever arrives first
-    let live = true;
-    onCleanup(() => (live = false));
-    // the saved choice is forgotten only if the set is gone or broken, not if the browser couldn't be asked this time
-    let forget = true;
-    const loading = set.imported
-      ? tileSetFile(set.file).then(
-          (file) => {
-            if (!file) throw new Error(`The tile set "${set.file}" isn't in this browser any more, so the default tile set is shown instead.`);
-            return loadImportedSheet(set.file, file).catch((e: Error) => {
-              throw new Error(`The tile set "${set.file}" can't be used, so the default tile set is shown instead. ${e.message}`);
-            });
-          },
-          () => {
-            forget = false;
-            throw new Error(`The tile set "${set.file}" couldn't be read from this browser just now, so the default tile set is shown instead.`);
-          },
-        )
-      : loadTileSheet(new URL(`${import.meta.env.BASE_URL}tiles/${set.file}`, location.href).href, set.size, set.height ?? set.size);
-    loading
-      .then((loaded) => live && (sheet.value = loaded))
-      .catch((e) => {
-        if (!live) return;
-        if (set === DEFAULT_TILE_SET) state.value = { ...state.value, error: String(e) };
-        else tileSetProblem(set.file, forget, set.imported ? e.message : undefined);
-      });
-  },
-  { immediate: true },
-);
-// tile_file overrides the menu's choice, as the Guidebook says it overrides the default
-watch(
-  () => state.value.tileFile,
-  (tileFile) => {
-    if (tileFile === null) return;
-    void importedTileSets().then((mine) => {
-      const named = tileSetNamed(tileFile, mine);
-      if (named) setTileSet(named, false);
-      else tileSetProblem(tileSetFileName(tileFile), false);
-    });
-  },
-);
 const importInput = ref<HTMLInputElement | null>(null);
-const importTileSets = async (files: File[]) => {
-  let chosen: string | null = null;
-  for (const file of files) {
-    const name = file.name;
-    try {
-      URL.revokeObjectURL((await loadImportedSheet(name, file)).image.src);
-    } catch (e) {
-      say(`"${name}" can't be used as a tile set. ${(e as Error).message}`);
-      continue;
-    }
-    if (imported.value.includes(name) && !confirm(`A tile set named "${name}" is already imported. Replace it?`)) continue;
-    if (!(await keepTileSet(name, file))) say(`This browser isn't keeping files for this site, so the tile set "${name}" will be gone when you close this page.`);
-    chosen = name;
-  }
-  await listImported();
-  if (chosen === null) return;
-  // the same set again still has to show its new image
-  setTileSet(importedTileSet(chosen), !keptThisVisitOnly(chosen));
-  if (ascii.value) toggleAscii.value?.(false);
-};
-const removeTileSet = async (set: TileSet) => {
-  if (!confirm(`Remove the tile set "${set.file}" from this browser?`)) return;
-  await forgetTileSet(set.file);
-  await listImported();
-  if (sameTileSet(tileSet.value, set)) setTileSet(DEFAULT_TILE_SET, true);
-};
 const chooseFiles = (e: Event) => {
   const input = e.currentTarget as HTMLInputElement;
   const files = [...(input.files ?? [])];
   // so choosing the same file again is still a change
   input.value = "";
-  void importTileSets(files);
+  void importTileSets(files).then((chosen) => {
+    if (chosen && ascii.value) toggleAscii.value?.(false);
+  });
 };
 
 const type = (keys: KeyLike[]) => {
@@ -654,41 +371,6 @@ watch(
   },
 );
 
-// zoom keys, text size keys, Cmd-period and Ctrl-Cmd-S work with a dialog open too, as Cocoa's menu shortcuts do: this listener is
-// added before any dialog's, after the menu bar's, and the browser would zoom the page otherwise
-const onShortcut = (e: KeyboardEvent) => {
-  // not AltGr, which Ctrl+Alt is on Windows and Linux, typing } \\ @ and the like
-  const textStep = (e.metaKey || e.ctrlKey) && e.altKey && !e.getModifierState("AltGraph") ? TEXT_SIZE_KEYS[e.code] : undefined;
-  if (textStep) {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    return setTextSize(textStep(textSize.value), true);
-  }
-  // Cmd-period cancels, as in macOS and iPadOS apps, for keyboards without Esc
-  if (e.metaKey && !e.ctrlKey && !e.altKey && e.key === ".") {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    (e.target ?? window).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
-    return;
-  }
-  // Ctrl-Cmd-S, as Cocoa's View menu has it
-  if (e.ctrlKey && e.metaKey && e.key.toLowerCase() === "s") {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    return setShowInventory(!showInventory.value);
-  }
-  const step = (e.metaKey || e.ctrlKey) && !e.altKey ? ZOOM_KEYS[e.key] : undefined;
-  if (step === undefined) return;
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  zoom(step);
-};
-watch(playing, (on) => {
-  if (!on) return window.removeEventListener("keydown", onShortcut, true);
-  // once the menu bar it brings is listening
-  void nextTick(() => window.addEventListener("keydown", onShortcut, true));
-});
-onBeforeUnmount(() => window.removeEventListener("keydown", onShortcut, true));
 
 // keys typed before a dialog opened are its first keys, once its listeners are attached
 watch(pending, (p) =>
@@ -785,106 +467,44 @@ const toggleAscii = computed(() =>
       }
     : undefined,
 );
-const command = (item: CommandItem | null): MenuEntry | null =>
-  item && {
-    title: item.title,
-    key: item.key,
-    indent: item.indent,
-    disabled: !commanding.value || ownDialog.value,
-    run: () => runCommand(item.command),
-  };
-const menus = computed((): BarMenu[] => {
-  const over = state.value.gameOver;
-  const isAscii = ascii.value;
-  const toggle = toggleAscii.value;
-  return [
-    {
-      title: "Game",
-      entries: [
-        ...GAME_MENU.slice(0, 1).map(command),
-        // not over a question, whose keys the editor's text would answer
-        { title: "Game Settings…", disabled: !!pending.value || ownDialog.value, run: () => (editingOptions.value = true) },
-        ...GAME_MENU.slice(1).map(command),
-        null,
-        {
-          title: "New Game",
-          disabled: !replay.value && over === null,
-          // a new online game is chosen at home, where its time zone is
-          run: () => (replay.value ? location.assign(PLACE.mode === "online" ? LANDING_PATH : playAddress("offline")) : location.reload()),
-        },
-      ],
-    },
-    {
-      title: "View",
-      entries: [
-        { title: "Use ASCII Mode", checked: isAscii, disabled: !toggle, run: () => toggle?.(!isAscii) },
-        ...[...TILE_SETS, ...imported.value.map(importedTileSet)].map((set) => ({
-          title: set.imported ? (keptThisVisitOnly(set.file) ? `${set.file} (until you close this page)` : set.file) : `${set.title} Tiles`,
-          checked: !isAscii && sameTileSet(set, tileSet.value),
-          indent: true,
-          // choosing tiles is choosing to see them, which waits as switching ASCII mode does
-          disabled: isAscii && !toggle,
-          run: () => {
-            setTileSet(set, !(set.imported && keptThisVisitOnly(set.file)));
-            if (isAscii) toggle?.(false);
-          },
-        })),
-        { title: "Import Tile Set…", disabled: isAscii && !toggle, run: () => importInput.value?.click() },
-        ...(tileSet.value.imported && !isAscii ? [{ title: `Remove "${tileSet.value.file}"...`, run: () => void removeTileSet(tileSet.value) }] : []),
-        {
-          title: "Choose Font…",
-          // it switches to ASCII mode, and no question should come up over it
-          disabled: (!isAscii && !toggle) || (!commanding.value && over === null) || ownDialog.value,
-          run: () => (choosingFont.value = true),
-        },
-        null,
-        { title: "Center on Hero", checked: centerHero.value, run: () => setCenterHero(!centerHero.value) },
-        null,
-        { title: "Zoom In", key: "⌘=", run: () => zoom(1) },
-        { title: "Zoom Out", key: "⌘-", run: () => zoom(-1) },
-        { title: "Actual Size", key: "⌘0", run: () => zoom(0) },
-        null,
-        {
-          title: "Bigger Text",
-          key: "⌥⌘=",
-          disabled: biggerTextSize(textSize.value) === textSize.value,
-          run: () => setTextSize(biggerTextSize(textSize.value), true),
-        },
-        {
-          title: "Smaller Text",
-          key: "⌥⌘-",
-          disabled: smallerTextSize(textSize.value) === textSize.value,
-          run: () => setTextSize(smallerTextSize(textSize.value), true),
-        },
-        { title: "Default Text Size", disabled: textSize.value === DEFAULT_TEXT_SIZE, run: () => setTextSize(DEFAULT_TEXT_SIZE, true) },
-        null,
-        { title: showInventory.value ? "Hide Inventory" : "Show Inventory", key: "⌃⌘S", run: () => setShowInventory(!showInventory.value) },
-        { title: showToolbar.value ? "Hide Toolbar" : "Show Toolbar", run: () => setShowToolbar(!showToolbar.value) },
-        { title: hints.show.value ? "Hide Hints" : "Show Hints", run: () => hints.setShow(!hints.show.value) },
-        { title: "Reset Hints", disabled: !hints.anySeen.value, run: hints.reset },
-      ],
-    },
-    // only in a debug-mode game, as Cocoa shows it
-    ...(wizard.value ? [...COMMAND_MENUS, WIZARD_MENU] : COMMAND_MENUS).map((menu) => ({ title: menu.title, entries: menu.items.map(command) })),
-    {
-      title: "Help",
-      entries: [
-        ...HELP_MENU.map(command),
-        null,
-        { title: "NetHack Wiki", run: () => window.open(WIKI_URL, "_blank", "noopener") },
-        null,
-        // only while the game waits for a command or has ended, so no question comes up over it
-        { title: "About NetHack", disabled: (!commanding.value && over === null) || ownDialog.value, run: () => (about.value = true) },
-      ],
-    },
-  ];
-});
+const menus = computed(() =>
+  gameMenus({
+    commanding: commanding.value,
+    ownDialog: ownDialog.value,
+    asking: !!pending.value,
+    replaying: !!replay.value,
+    gameOver: state.value.gameOver !== null,
+    wizard: wizard.value,
+    runCommand,
+    // a new online game is chosen at home, where its time zone is
+    newGame: () => (replay.value ? location.assign(PLACE.mode === "online" ? LANDING_PATH : playAddress("offline")) : location.reload()),
+    editSettings: () => (editingOptions.value = true),
+    about: () => (about.value = true),
+    chooseFont: () => (choosingFont.value = true),
+    ascii: ascii.value,
+    toggleAscii: toggleAscii.value,
+    tileSet: tileSet.value,
+    imported: imported.value,
+    setTileSet,
+    importTileSet: () => importInput.value?.click(),
+    removeTileSet: (set) => void removeTileSet(set),
+    centerHero: centerHero.value,
+    setCenterHero: view.setCenterHero,
+    zoom,
+    textSize: textSize.value,
+    setTextSize,
+    showInventory: showInventory.value,
+    setShowInventory,
+    showToolbar: showToolbar.value,
+    setShowToolbar: view.setShowToolbar,
+    hints: { show: hints.show.value, anySeen: hints.anySeen.value, setShow: hints.setShow, reset: hints.reset },
+  }),
+);
 
 const fontChosen = (font: AsciiFont | null | undefined) => {
   choosingFont.value = false;
   if (font === undefined) return;
-  asciiFont.value = font;
-  saveAsciiFont(font);
+  view.setAsciiFont(font);
   // choosing a font is choosing to see it, as in Cocoa
   if (font && !ascii.value) toggleAscii.value?.(true);
 };
