@@ -7,6 +7,7 @@ import { defineConfig, type Plugin } from "vite";
 import vue from "@vitejs/plugin-vue";
 import { type Head, pageHeads } from "./src/port/site-pages";
 import { DEFAULT_TILE_SET, TILE_SETS } from "./src/port/tilesets";
+import { type BundledPackage, thirdPartyNotices, unshippable } from "./scripts/third-party-notices";
 
 function publicFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -170,17 +171,52 @@ function coreCommit(): string {
   }
 }
 
+const NOTICES = "third-party-licenses.txt";
+const BUNDLED = ".vite/licenses.json";
+
+/**
+ * Writes third-party-licenses.txt: the notices in licenses/ for what isn't an npm package, then one for each npm package
+ * the build bundles. A package under a licence the site doesn't ship ends the build.
+ */
+function thirdPartyLicenses(): Plugin {
+  const handWritten = () => readFileSync(new URL("./licenses/not-from-npm.txt", import.meta.url), "utf8");
+  return {
+    name: "nethack-third-party-licenses",
+    // the dev server has no bundle to list, so it shows the hand-written notices alone
+    configureServer(server) {
+      server.middlewares.use(`/${NOTICES}`, (_req, res) => {
+        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+        res.end(handWritten());
+      });
+    },
+    generateBundle: {
+      order: "post",
+      handler(_options, bundle) {
+        const data = bundle[BUNDLED];
+        if (!data || data.type !== "asset") return this.error(`Vite wrote no ${BUNDLED}, so the notices can't be written`);
+        delete bundle[BUNDLED];
+        const packages = JSON.parse(String(data.source)) as BundledPackage[];
+        const problems = unshippable(packages);
+        if (problems.length) this.error(`can't ship: ${problems.join("; ")}`);
+        const apache = readFileSync(new URL("./licenses/apache-2.0.txt", import.meta.url), "utf8");
+        this.emitFile({ type: "asset", fileName: NOTICES, source: thirdPartyNotices(handWritten(), packages, apache) });
+      },
+    },
+  };
+}
+
 export default defineConfig({
   define: {
     __NETHACK_VERSION__: JSON.stringify(nethackVersion()),
     __CORE_COMMIT__: JSON.stringify(coreCommit()),
     __GUIDEBOOK_CHARACTERS__: JSON.stringify(guidebookCharacters()),
   },
-  plugins: [vue(), shareFonts(), preloadFonts(), serviceWorker(), appCopies()],
+  plugins: [vue(), shareFonts(), preloadFonts(), thirdPartyLicenses(), serviceWorker(), appCopies()],
   worker: { format: "es" },
   // in production the site's Pages Functions put the server's public data here; in development, the emulator's
   server: { proxy: { "/v1/": { target: "http://127.0.0.1:5299", rewrite: (path) => `/demo-nethack/europe-west1/publicData${path}` } } },
   build: {
+    license: { fileName: BUNDLED },
     rollupOptions: {
       input: Object.fromEntries(PAGES.map((page) => [page.replaceAll("/", "-") || "root", new URL(`./${page}index.html`, import.meta.url).pathname])),
     },
