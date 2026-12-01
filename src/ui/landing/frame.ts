@@ -1,11 +1,9 @@
 import { inject, type InjectionKey, onBeforeUnmount, watchEffect } from "vue";
 import type { GameMode } from "../../port/modes";
-import type { AccountState } from "../../online/ui/useAccount";
 
 /** What the frame around a mode's pages shares with the page inside it. */
 export interface Frame {
   mode: GameMode;
-  account: AccountState;
   offlineReady: boolean;
   /** Whether any dialog is open, the frame's or the page's. */
   dialogOpen: () => boolean;

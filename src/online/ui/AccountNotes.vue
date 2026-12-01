@@ -1,6 +1,6 @@
 <!-- What came of signing in or out, and whether the server can be reached; the `leave` slot offers offline play instead. -->
 <script setup lang="ts">
-import type { AccountState } from "./useAccount";
+import type { AccountState } from "./account";
 
 defineProps<{ account: AccountState }>();
 defineSlots<{ leave(props: { label: string }): unknown }>();

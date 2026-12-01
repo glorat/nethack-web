@@ -1,27 +1,17 @@
 <!-- Everyone's best online games, as the server's replay scored them: the top few, and the way to the rest. -->
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed } from "vue";
 import { afterPlayer, ascended, type LeaderboardEntry } from "../results";
-import { loadLeaderboard } from "../server/api";
+import { useLeaderboard } from "./queries";
 import { shareAddress } from "../share";
 import { playerAddress, scoresAddress } from "../../port/modes";
 
 /** The home shows the top of the list; the rest is on the high scores page. */
 const SHOWN = 10;
 
-const props = defineProps<{ reload: number }>();
-
 const endedOn = (at: number) => new Date(at).toLocaleDateString(undefined, { dateStyle: "medium" });
-const entries = ref<LeaderboardEntry[] | null>(null);
-watch(
-  () => props.reload,
-  () =>
-    loadLeaderboard().then(
-      (found) => (entries.value = found),
-      (e) => console.warn("couldn't load the leaderboard", e),
-    ),
-  { immediate: true },
-);
+const { data } = useLeaderboard();
+const entries = computed(() => data.value ?? null);
 const classOf = (entry: LeaderboardEntry) => [ascended(entry.result) && "ascended", entry.yours && "yours"].filter(Boolean).join(" ") || undefined;
 </script>
 

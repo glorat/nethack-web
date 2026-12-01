@@ -1,9 +1,10 @@
 <!-- Everyone's best online games, of all time, this month or today, as the server's replay scored them. -->
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { type Period, PERIODS, periodStart } from "../../port/high-scores";
 import { scoresAddress } from "../../port/modes";
-import { type BoardEntry, loadBoard } from "../server/public-data";
+import type { BoardEntry } from "../server/public-data";
+import { useBoard } from "./queries";
 import ScoreTable from "./ScoreTable.vue";
 
 const TABS: Record<Period, string> = { all: "All Time", month: "This Month", today: "Today" };
@@ -16,22 +17,8 @@ const EMPTY: Record<Period, string> = {
 
 const props = defineProps<{ period: Period; yourHandle: string | null }>();
 
-const boards = ref<Partial<Record<Period, BoardEntry[] | "failed">>>({});
-watch(
-  () => props.period,
-  (period) => {
-    if (Array.isArray(boards.value[period])) return;
-    loadBoard(period).then(
-      (entries) => (boards.value = { ...boards.value, [period]: entries }),
-      (e) => {
-        console.warn("couldn't load the high scores", e);
-        boards.value = { ...boards.value, [period]: "failed" };
-      },
-    );
-  },
-  { immediate: true },
-);
-const board = computed(() => boards.value[props.period]);
+const { data, error } = useBoard(() => props.period);
+const board = computed((): BoardEntry[] | "failed" | undefined => data.value ?? (error.value ? "failed" : undefined));
 const heading = computed(() => {
   const { period } = props;
   const now = new Date();

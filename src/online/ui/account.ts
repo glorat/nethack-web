@@ -1,10 +1,11 @@
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
-import { homeAddress } from "../../port/modes";
+import { defineStore } from "pinia";
+import { computed, ref, watch } from "vue";
+import { homeAddress, placeOf } from "../../port/modes";
 import type { Profile } from "../account";
 import { finishSignIn, listOnlineGames, loadProfile, signOut } from "../server/api";
 import { keepLastPlayer, lastPlayer } from "../last-player";
 import type { GameSummary } from "../session";
-import { useFinishedGames } from "./finished-games";
+import { useFinishedGames, useGameDeleted } from "./queries";
 import type { SignInStart } from "./sign-in";
 
 // how long the online home waits before saying it can't reach the server; reCAPTCHA blocked never answers at all
@@ -20,8 +21,12 @@ function addressWithout(...names: string[]): string {
 
 export type AccountState = ReturnType<typeof useAccount>;
 
-/** The online home's player: who they are, their games, and how signing in and out went. Asks nothing offline. */
-export function useAccount(online: boolean) {
+/**
+ * The online home's player: who they are, their games, and how signing in and out went. Asks nothing offline, and a
+ * page is one mode or the other for as long as it's open.
+ */
+export const useAccount = defineStore("account", () => {
+  const online = placeOf(location.pathname)?.mode === "online";
   const params = new URLSearchParams(location.search);
   const refused = online && params.has("refused");
   const askedToSignIn = online && params.has("signin");
@@ -43,19 +48,10 @@ export function useAccount(online: boolean) {
   const signInFailed = ref(false);
   const signOutFailed = ref(false);
 
-  const slow = online && !refused ? setTimeout(() => !loaded && (unreachable.value = true), SLOW_MS) : undefined;
-  const gone = () => (unreachable.value = true);
+  if (online && !refused) setTimeout(() => !loaded && (unreachable.value = true), SLOW_MS);
+  if (online) addEventListener("offline", () => (unreachable.value = true));
   // back from Google without signing in, the browser may show this page as it was left, waiting on Google
-  const shown = (e: PageTransitionEvent) => e.persisted && (signInStart.value = null);
-  onMounted(() => {
-    if (online) addEventListener("offline", gone);
-    addEventListener("pageshow", shown);
-  });
-  onBeforeUnmount(() => {
-    clearTimeout(slow);
-    removeEventListener("offline", gone);
-    removeEventListener("pageshow", shown);
-  });
+  addEventListener("pageshow", (e: PageTransitionEvent) => e.persisted && (signInStart.value = null));
 
   if (finishing.value)
     // a page Google sent back after signing in has its answer to read first; any other has none, and asks nothing
@@ -107,7 +103,9 @@ export function useAccount(online: boolean) {
       },
     );
   };
-  const finished = useFinishedGames(() => online && !refused && !finishing.value);
+  const finishedGames = useFinishedGames(() => online && !refused && !finishing.value);
+  const finished = computed(() => finishedGames.data.value ?? null);
+  const gameDeleted = useGameDeleted();
   const gamesHere = computed(() => inProgress.value.length + (finished.value?.length ?? 0));
   // a player with games here most likely wants to keep them, and one with none has nothing to lose by signing in
   const signIn = () => {
@@ -118,8 +116,7 @@ export function useAccount(online: boolean) {
     // the games here choose the tab it opens on
     if (askedToSignIn && profile.value && !profile.value.signedIn && finished.value !== null) signIn();
   });
-  const latestOnline = computed(() => inProgress.value.reduce<GameSummary | null>((a, g) => (a && a.lastPlayedAt >= g.lastPlayedAt ? a : g), null));
-  return reactive({
+  return {
     refused,
     unreachable,
     finishing,
@@ -128,8 +125,9 @@ export function useAccount(online: boolean) {
     shown: computed(() => profile.value ?? lastSeen),
     setProfile: (p: Profile) => (profile.value = p),
     inProgress,
-    latestOnline,
+    latestOnline: computed(() => inProgress.value.reduce<GameSummary | null>((a, g) => (a && a.lastPlayedAt >= g.lastPlayedAt ? a : g), null)),
     finished,
+    gameDeleted,
     gamesHere,
     /** The sign-in being made, for a player not signed in yet. */
     signingIn: computed(() => (signInStart.value !== null && profile.value !== null && !profile.value.signedIn ? { profile: profile.value, start: signInStart.value } : null)),
@@ -139,5 +137,5 @@ export function useAccount(online: boolean) {
     signedOut,
     signOutFailed,
     signOut: signOutHere,
-  });
-}
+  };
+});

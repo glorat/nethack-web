@@ -1,8 +1,9 @@
 <!-- A player's public record: what they've scored, how they've got on, and what they've earned. -->
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import { scoresAddress } from "../../port/modes";
-import { loadPlayer, type PlayerRecord } from "../server/public-data";
+import type { PlayerRecord } from "../server/public-data";
+import { usePlayer } from "./queries";
 import { shareAddress } from "../share";
 import ProgressChart from "./ProgressChart.vue";
 import ScoreTable from "./ScoreTable.vue";
@@ -11,14 +12,8 @@ import { day } from "./profile-dates";
 
 const props = defineProps<{ handle: string; yourHandle: string | null }>();
 
-const record = ref<PlayerRecord | null | "failed" | undefined>(undefined);
-loadPlayer(props.handle).then(
-  (r) => (record.value = r),
-  (e) => {
-    console.warn("couldn't load a player's record", e);
-    record.value = "failed";
-  },
-);
+const { data, error } = usePlayer(() => props.handle);
+const record = computed((): PlayerRecord | null | "failed" | undefined => (data.value !== undefined ? data.value : error.value ? "failed" : undefined));
 const found = computed(() => (record.value && record.value !== "failed" ? record.value : null));
 // as the player chose it, whatever case the address has
 useTitle(() => `${found.value ? found.value.handle : props.handle} · nethack.app · Online`);

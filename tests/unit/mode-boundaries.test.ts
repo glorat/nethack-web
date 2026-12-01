@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 
 const files = import.meta.glob<string>("../../src/**/*.{ts,tsx,vue}", { query: "?raw", import: "default", eager: true });
 /** The only common files that may choose a mode. */
-const CHOOSERS = new Set(["ui/App.vue", "ui/ModePages.vue", "ui/landing/Home.vue", "ui/landing/frame.ts", "worker/worker.ts"]);
+const CHOOSERS = new Set(["ui/App.vue", "ui/ModePages.vue", "ui/landing/Home.vue", "worker/worker.ts"]);
 
 const modeOf = (path: string) => /^(online|offline)(?:\/|$)/.exec(path)?.[1] ?? null;
 

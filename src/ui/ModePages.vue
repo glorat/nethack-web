@@ -12,7 +12,7 @@ import AccountNotes from "../online/ui/AccountNotes.vue";
 import HighScores from "../online/ui/HighScores.vue";
 import Profile from "../online/ui/Profile.vue";
 import SignInDialog from "../online/ui/SignInDialog.vue";
-import { useAccount } from "../online/ui/useAccount";
+import { useAccount } from "../online/ui/account";
 import AboutDialog from "./dialogs/AboutDialog.vue";
 import Footer from "./landing/Footer.vue";
 import { FRAME } from "./landing/frame";
@@ -29,7 +29,7 @@ const props = defineProps<{ mode: GameMode; page: Exclude<Page, "play" | "watch"
 
 const online = props.mode === "online";
 const other: GameMode = online ? "offline" : "online";
-const account = useAccount(online);
+const account = useAccount();
 const about = ref(false);
 const pageState = markRaw({ busy: false, dialogOpen: false });
 const dialogOpen = () => about.value || account.signingIn !== null || pageState.dialogOpen;
@@ -37,7 +37,7 @@ const offlineReady = useOfflineReady(() => pageState.busy);
 const otherLink = ref<HTMLElement | null>(null);
 const aboutButton = ref<HTMLButtonElement | null>(null);
 usePageKeys({ g: otherLink, a: aboutButton }, null, dialogOpen);
-provide(FRAME, reactive({ mode: props.mode, account, offlineReady, dialogOpen, pageState }));
+provide(FRAME, reactive({ mode: props.mode, offlineReady, dialogOpen, pageState }));
 
 /** What's shown, a page or one player's profile, so the frame knows when it changes. */
 const view = computed(() => (props.handle ? `${props.page}/${props.handle}` : props.page));
