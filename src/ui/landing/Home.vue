@@ -114,7 +114,7 @@ const settingsDone = (text: string | null) => {
       </section>
     </div>
     <div class="landing-col">
-      <SceneFrame :hero="remembered && !changing ? remembered : null" :notes="!returning" />
+      <SceneFrame :hero="ready && remembered && !changing ? remembered : null" :notes="!returning" />
       <Leaderboard v-if="accountPanels" />
     </div>
     <!-- across both columns, as a row needs the width for its death and its actions -->

@@ -43,7 +43,7 @@ const { remembered, changing, change, name } = props.name;
 const valid = computed(() => playerName(name.value).length > 0);
 const as = computed(() => (online.value ? "Online" : "Offline"));
 // as the game greets the character, not the player's handle
-const greeting = computed(() => (remembered.value && !changing.value ? `Hello ${remembered.value}, welcome to NetHack!` : "Welcome to NetHack!"));
+const greeting = computed(() => (props.ready && remembered.value && !changing.value ? `Hello ${remembered.value}, welcome to NetHack!` : "Welcome to NetHack!"));
 const sub = computed(() =>
   online.value ? `Finished games go on the public high scores.${props.signedIn ? "" : " Sign in, and your games follow you to any device."}` : "Your games stay in this browser, seen by no one else, and aren't backed up.",
 );
@@ -51,6 +51,8 @@ const sub = computed(() =>
 // what Enter does, highlighted: a name being typed is one to play as
 const continueFirst = computed(() => props.continuing !== null && !changing.value);
 const submit = () => {
+  // Enter with nothing focused still reaches the form while it waits
+  if (!props.ready) return;
   if (continueFirst.value) props.continuing!.go();
   else emit("play");
 };
