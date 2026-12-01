@@ -322,7 +322,7 @@ test("the site's root opens online the first time, then whichever mode was visit
 test("a game page holds off a new version from its load, before its own code has arrived", async ({ page }) => {
   let release!: () => void;
   const arrived = new Promise<void>((resolve) => (release = resolve));
-  await page.route("**/src/ui/GamePage.tsx*", async (route) => {
+  await page.route("**/src/ui/GamePage.vue*", async (route) => {
     await arrived;
     await route.continue();
   });
@@ -334,10 +334,10 @@ test("a game page holds off a new version from its load, before its own code has
 });
 
 test("a page whose code can't be fetched says so, and Try Again loads it", async ({ page }) => {
-  await page.route("**/src/ui/Landing.tsx*", (route) => route.abort());
+  await page.route("**/src/ui/ModePages.vue*", (route) => route.abort());
   await page.goto("/offline/");
   await expect(page.getByRole("alert")).toContainText("This page didn't load");
-  await page.unroute("**/src/ui/Landing.tsx*");
+  await page.unroute("**/src/ui/ModePages.vue*");
   await page.getByRole("button", { name: "Try Again" }).click();
   await expect(page.locator(".mode-badge")).toHaveText("Offline");
 });
