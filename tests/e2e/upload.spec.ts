@@ -669,6 +669,9 @@ test("the landing page lists games in flight, goes back to one, and starts a new
 test("the landing page can be left while the server hangs, and focus follows the choice", async ({ page }) => {
   await page.route(/\/europe-west1\/user$/, () => {});
   await page.goto("/online/");
+  // a first visit doesn't know yet whether the player is signed in, so offers neither
+  await expect(page.locator(".landing-bar").getByRole("link", { name: "Go Offline" })).toBeVisible();
+  await expect(page.locator(".landing-bar .account")).toHaveCount(0);
   const name = page.getByLabel("Who are you?");
   await name.fill(`Ha${Date.now() % 100000}`);
   await name.press("Enter");
@@ -1094,6 +1097,13 @@ test("signing out comes home as a new player, and signing in again brings the ac
   const account = page.locator(".landing-bar .account");
   await expect(account).toHaveText(handle);
 
+  // a reload shows them at once, before the server has said who they are
+  await page.route(/\/europe-west1\/user$/, () => {});
+  await page.reload();
+  await expect(account).toHaveText(handle);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await page.reload();
+
   await account.click();
   await expect(page.locator(".account-who")).toContainText(email);
   await page.keyboard.press("Escape");
@@ -1105,6 +1115,11 @@ test("signing out comes home as a new player, and signing in again brings the ac
   await expect(page.getByRole("status")).toHaveText("You're signed out. Your games and handle are kept for when you sign in again.");
   await expect(page.locator(".landing-bar .account")).toHaveText("Sign In");
   await expect.poll(() => new URL(page.url()).searchParams.has("signedout")).toBe(false);
+  await page.route(/\/europe-west1\/user$/, () => {});
+  await page.reload();
+  await expect(page.locator(".landing-bar .account")).toHaveText("Sign In");
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await page.reload();
 
   await signInWithGoogle(page, email, true);
   await expect(account).toHaveText(handle);
@@ -1263,9 +1278,12 @@ test("the core's own high-score list isn't shown online, and the game still scor
   const dialog = page.getByRole("dialog");
   const over = page.getByRole("dialog", { name: "The game is over" });
   const seen: string[] = [];
+  // a quick score takes the game to its page, and can do so before the end screen is seen
+  const left = page.waitForURL(GAME_PAGE, { waitUntil: "commit", timeout: 60_000 });
+  const gone = () => GAME_PAGE.test(page.url());
   for (;;) {
-    await dialog.first().waitFor();
-    if (await over.isVisible()) break;
+    await Promise.race([dialog.first().waitFor(), left]);
+    if (gone() || (await over.isVisible())) break;
     const shown = await dialog.innerText();
     seen.push(shown);
     await page.keyboard.press("n");
@@ -1274,5 +1292,5 @@ test("the core's own high-score list isn't shown online, and the game still scor
   expect(seen.some((s) => /You quit in/.test(s))).toBe(true);
   expect(seen.some((s) => /Points +Name/.test(s))).toBe(false);
   // the server's replay reaches the end, so the list was answered in the recording
-  await page.waitForURL(GAME_PAGE, { waitUntil: "commit", timeout: 60_000 });
+  await left;
 });

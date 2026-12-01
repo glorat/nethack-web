@@ -91,7 +91,6 @@ function ModeFrame({ mode, page, view, children }: { mode: GameMode; page: Page;
   const online = mode === "online";
   const other: GameMode = online ? "offline" : "online";
   const account = useAccount(online);
-  const { profile } = account;
   const [about, setAbout] = useState(false);
   const busy = useRef(false);
   const pageDialog = useRef(false);
@@ -125,7 +124,7 @@ function ModeFrame({ mode, page, view, children }: { mode: GameMode; page: Page;
             <span class={`mode-badge ${mode}`}>{online ? "Online" : "Offline"}</span>
           </span>
           <span class="landing-bar-end">
-            {online && !account.refused ? <AccountBar profile={profile} onSignIn={account.signIn} signingIn={account.finishing} onSignOut={account.signOut} /> : null}
+            {online && !account.refused ? <AccountBar profile={account.shown} onSignIn={account.signIn} signingIn={account.finishing} onSignOut={account.signOut} /> : null}
             {page === "home" ? null : (
               <a class="bar-link" href={homeAddress(mode)}>
                 Play
@@ -151,14 +150,14 @@ function ModeFrame({ mode, page, view, children }: { mode: GameMode; page: Page;
 function Scores() {
   const { account } = useFrame();
   useTitle(headOf("online", "scores").title);
-  return <HighScores period={periodOf(useLocation().query.when)} yourHandle={account.profile?.handle ?? null} />;
+  return <HighScores period={periodOf(useLocation().query.when)} yourHandle={account.shown?.handle ?? null} />;
 }
 
 /** A player's public profile, by their handle. */
 function Player({ handle }: { handle: string }) {
   const { account } = useFrame();
   // a profile of its own for each player, so nothing of the last one shows under the next one's address
-  return <Profile key={handle.toLowerCase()} handle={handle} yourHandle={account.profile?.handle ?? null} />;
+  return <Profile key={handle.toLowerCase()} handle={handle} yourHandle={account.shown?.handle ?? null} />;
 }
 
 /** A mode's home: the way into a game, and the player's own games. */
@@ -215,7 +214,7 @@ function Home({ returning }: { returning: boolean }) {
           <StartFrame
             mode={mode}
             name={name}
-            signedIn={!!profile?.signedIn}
+            signedIn={!!account.shown?.signedIn}
             onPlay={online ? chooseOnline : playOffline}
             continuing={continuing}
             choice={choosingOnline ? <OnlineChoice name={playerName(name.name)} onBack={backFromOnline} /> : null}

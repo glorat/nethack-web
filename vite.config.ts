@@ -43,6 +43,13 @@ function withHead(app: string, directory: string, head: Head): string {
   return page;
 }
 
+/** The app's page without the landing pages' fonts, which a game page doesn't use. */
+function withoutFontPreloads(app: string): string {
+  const preloads = /\s*<link rel="preload" as="font"[^>]*>/g;
+  if (!preloads.test(app)) throw new Error("index.html preloads no fonts");
+  return app.replace(preloads, "");
+}
+
 /** Writes the app's copies, so a link preview, which runs no script, finds each page's own head. */
 function appCopies(): Plugin {
   let outDir = "";
@@ -54,9 +61,9 @@ function appCopies(): Plugin {
     },
     writeBundle() {
       const app = readFileSync(join(outDir, "index.html"), "utf8");
-      for (const [directory, head] of APP_COPIES) {
+      for (const [directory, head, game] of APP_COPIES) {
         mkdirSync(join(outDir, directory), { recursive: true });
-        writeFileSync(join(outDir, directory, "index.html"), withHead(app, directory, head));
+        writeFileSync(join(outDir, directory, "index.html"), withHead(game ? withoutFontPreloads(app) : app, directory, head));
       }
     },
   };
@@ -112,6 +119,31 @@ function shareFonts(): Plugin {
   };
 }
 
+/** The landing pages' fonts, fetched with the page rather than once its code has loaded and drawn text in them. */
+function preloadFonts(): Plugin {
+  const FONTS = ["vt323-latin-400-normal.woff2", "ibm-plex-mono-latin-400-normal.woff2", "ibm-plex-mono-latin-600-normal.woff2"];
+  let base = "/";
+  return {
+    name: "nethack-preload-fonts",
+    apply: "build",
+    configResolved(config) {
+      base = config.base;
+    },
+    transformIndexHtml: {
+      order: "post",
+      // the app's page; the legal pages don't use them
+      handler(_html, { path, bundle }) {
+        if (!bundle || path !== "/index.html") return;
+        return FONTS.map((font) => {
+          const asset = Object.values(bundle).find((f) => f.type === "asset" && f.names.includes(font) && f.fileName.startsWith("assets/"));
+          if (!asset) throw new Error(`the bundle has no ${font}`);
+          return { tag: "link", attrs: { rel: "preload", as: "font", type: "font/woff2", href: `${base}${asset.fileName}`, crossorigin: "" }, injectTo: "head" as const };
+        });
+      },
+    },
+  };
+}
+
 /** "5.0.0", from the core's patchlevel.h. */
 function nethackVersion(): string {
   const header = readFileSync(new URL("./nethack/include/patchlevel.h", import.meta.url), "utf8");
@@ -144,7 +176,7 @@ export default defineConfig({
     __CORE_COMMIT__: JSON.stringify(coreCommit()),
     __GUIDEBOOK_CHARACTERS__: JSON.stringify(guidebookCharacters()),
   },
-  plugins: [preact(), shareFonts(), serviceWorker(), appCopies()],
+  plugins: [preact(), shareFonts(), preloadFonts(), serviceWorker(), appCopies()],
   worker: { format: "es" },
   // in production the site's Pages Functions put the server's public data here; in development, the emulator's
   server: { proxy: { "/v1/": { target: "http://127.0.0.1:5299", rewrite: (path) => `/demo-nethack/europe-west1/publicData${path}` } } },

@@ -33,6 +33,9 @@ export function headOf(mode: GameMode, page: Page): Head {
   return { title: titles[page], description: `${PITCH} ${ABOUT[mode]}` };
 }
 
-/** Every page at an address of its own, by its directory, with its head: a profile is one address per player, so it takes the site's. */
-export const pageHeads = (): [string, Head][] =>
-  MODES.flatMap((mode) => MODE_PAGES[mode].filter((page) => page !== "players").map((page): [string, Head] => [pageDirectory(mode, page), headOf(mode, page)]));
+/**
+ * Every page at an address of its own, by its directory, with its head and whether it's a game page: a profile is one
+ * address per player, so it takes the site's.
+ */
+export const pageHeads = (): [string, Head, boolean][] =>
+  MODES.flatMap((mode) => MODE_PAGES[mode].filter((page) => page !== "players").map((page): [string, Head, boolean] => [pageDirectory(mode, page), headOf(mode, page), isGamePage(page)]));
