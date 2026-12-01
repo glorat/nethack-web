@@ -37,7 +37,7 @@ const { remembered, changing } = name;
 const editingOptions = ref(false);
 const choosingOnline = ref(false);
 // a reload would lose what's being typed
-usePageState(() => ({ busy: editingOptions.value || name.name.value !== remembered, dialogOpen: editingOptions.value || choosingOnline.value }));
+usePageState(() => ({ busy: editingOptions.value || name.name.value !== remembered.value, dialogOpen: editingOptions.value || choosingOnline.value }));
 const onlinePanels = computed(() => online && !account.refused);
 // each asks once, as it appears, which has to be as the signed-in player
 const accountPanels = computed(() => onlinePanels.value && !account.finishing);
@@ -63,10 +63,11 @@ const backFromOnline = () => {
   setTimeout(() => refs.playButton.value?.focus());
 };
 const continuing = computed(() => {
-  if (changing.value) return null;
   const latest = account.latestOnline;
+  // online, the game is the account's, whatever name is being typed
   if (online) return latest && { as: latest.name, go: () => location.assign(onlineAddress(latest.name, { game: latest.game })) };
-  return offlineGameUnder(remembered) ? { as: remembered, go: playOffline } : null;
+  if (changing.value) return null;
+  return offlineGameUnder(remembered.value) ? { as: remembered.value, go: playOffline } : null;
 });
 const settingsDone = (text: string | null) => {
   if (text !== null && !saveOptions(text)) return false;

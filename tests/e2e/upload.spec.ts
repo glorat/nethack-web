@@ -1074,8 +1074,9 @@ test("a handle someone else has is refused, and another can be chosen", async ({
     await page.getByRole("button", { name: "Request Handle" }).click();
     if (outcome === "granted") {
       await expect(page.locator(".landing-bar .account")).toHaveText(handle);
-      // with no name of their own yet, the handle is where the player's starts
-      await expect(page.getByLabel("Who are you?")).toHaveValue(handle);
+      // with no name of their own yet, the handle is theirs
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Hello ${handle}, welcome to NetHack!`);
+      await expect(page.getByLabel("Who are you?")).toHaveCount(0);
     } else {
       await expect(page.getByRole("alert")).toHaveText(`${handle} is taken. Choose another.`);
       await page.getByLabel("Handle").fill(`${handle}b`);
@@ -1110,8 +1111,11 @@ test("signing out comes home as a new player, and signing in again brings the ac
   await expect(page.getByRole("menuitem", { name: "Sign Out" })).toHaveCount(0);
   await expect(account).toBeFocused();
 
+  await page.evaluate(() => localStorage.setItem("nethack-web.name", "Sofia"));
   await account.click();
   await Promise.all([page.waitForEvent("load"), page.getByRole("menuitem", { name: "Sign Out" }).click()]);
+  // the next player here is someone new, so not greeted by the last one's name
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome to NetHack!");
   await expect(page.getByRole("status")).toHaveText("You're signed out. Your games and handle are kept for when you sign in again.");
   await expect(page.locator(".landing-bar .account")).toHaveText("Sign In");
   await expect.poll(() => new URL(page.url()).searchParams.has("signedout")).toBe(false);
@@ -1123,6 +1127,7 @@ test("signing out comes home as a new player, and signing in again brings the ac
 
   await signInWithGoogle(page, email, true);
   await expect(account).toHaveText(handle);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Hello ${handle}, welcome to NetHack!`);
 });
 
 test("signing in to an account that's already someone's shows that account's finished games, not this browser's", async ({ page }) => {

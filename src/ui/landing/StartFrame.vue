@@ -40,14 +40,15 @@ const { remembered, changing, change, name } = props.name;
 const valid = computed(() => playerName(name.value).length > 0);
 const as = computed(() => (online.value ? "Online" : "Offline"));
 // as the game greets the character, not the player's handle
-const greeting = computed(() => (remembered && !changing.value ? `Hello ${remembered}, welcome to NetHack!` : "Welcome to NetHack!"));
+const greeting = computed(() => (remembered.value && !changing.value ? `Hello ${remembered.value}, welcome to NetHack!` : "Welcome to NetHack!"));
 const sub = computed(() =>
   online.value ? `Finished games go on the public high scores.${props.signedIn ? "" : " Sign in, and your games follow you to any device."}` : "Your games stay in this browser, seen by no one else, and aren't backed up.",
 );
 
+// what Enter does, highlighted: a name being typed is one to play as
+const continueFirst = computed(() => props.continuing !== null && !changing.value);
 const submit = () => {
-  // Enter does what's highlighted
-  if (props.continuing) props.continuing.go();
+  if (continueFirst.value) props.continuing!.go();
   else emit("play");
 };
 const playAnywayNow = () => {
@@ -80,17 +81,24 @@ function useScreenAdvice() {
           <input id="name" v-model="name" autofocus maxlength="31" />
         </template>
         <div class="start-buttons">
-          <button v-if="continuing" type="submit" class="primary" :disabled="!online && !valid" :ref="(el) => (refs.continueButton.value = el as HTMLButtonElement | null)">
+          <button
+            v-if="continuing"
+            :type="continueFirst ? 'submit' : 'button'"
+            :class="continueFirst ? 'primary' : undefined"
+            :disabled="!online && !valid"
+            :ref="(el) => (refs.continueButton.value = el as HTMLButtonElement | null)"
+            @click="!continueFirst && continuing.go()"
+          >
             <Keyed label="Continue" :hidden="` ${as} as ${continuing.as}`" />
           </button>
           <!-- offline, the game here is the one to carry on, so there's no other to start -->
           <button
             v-if="online || !continuing"
-            :type="continuing ? 'button' : 'submit'"
-            :class="continuing ? undefined : 'primary'"
+            :type="continueFirst ? 'button' : 'submit'"
+            :class="continueFirst ? undefined : 'primary'"
             :disabled="!valid"
             :ref="(el) => (refs.playButton.value = el as HTMLButtonElement | null)"
-            @click="continuing && emit('play')"
+            @click="continueFirst && emit('play')"
           >
             <Keyed label="Play" :hidden="changing ? ` ${as}` : ` ${as} as ${remembered}`" />
           </button>
