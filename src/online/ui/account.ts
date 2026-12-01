@@ -6,7 +6,7 @@ import { finishSignIn, listOnlineGames, loadProfile, signOut } from "../server/a
 import { forgetOwnCopies } from "../last-copy";
 import { keepLastPlayer, lastPlayer } from "../last-player";
 import type { GameSummary } from "../session";
-import { useFinishedGames, useGameDeleted } from "./queries";
+import { useFinishedGames } from "./queries";
 import type { SignInStart } from "./sign-in";
 
 // how long the online home waits before saying it can't reach the server; reCAPTCHA blocked never answers at all
@@ -113,7 +113,6 @@ export const useAccount = defineStore("account", () => {
   const finished = computed(() => finishedGames.data.value ?? null);
   /** The games as the server says, for what depends on them. */
   const finishedKnown = computed(() => (finishedGames.isPlaceholderData.value ? null : finished.value));
-  const gameDeleted = useGameDeleted();
   const gamesHere = computed(() => inProgress.value.length + (finishedKnown.value?.length ?? 0));
   // a player with games here most likely wants to keep them, and one with none has nothing to lose by signing in
   const signIn = () => {
@@ -135,7 +134,6 @@ export const useAccount = defineStore("account", () => {
     inProgress,
     latestOnline: computed(() => inProgress.value.reduce<GameSummary | null>((a, g) => (a && a.lastPlayedAt >= g.lastPlayedAt ? a : g), null)),
     finished,
-    gameDeleted,
     gamesHere,
     /** The sign-in being made, for a player not signed in yet. */
     signingIn: computed(() => (signInStart.value !== null && profile.value !== null && !profile.value.signedIn ? { profile: profile.value, start: signInStart.value } : null)),

@@ -84,6 +84,8 @@ test("offline has no high scores page", async ({ page }) => {
 });
 
 test("a board that's slow to come says it's coming, and one that's quick doesn't flash a placeholder", async ({ page }) => {
+  // the page's timers run only as the test moves the clock on
+  await page.clock.install();
   let release!: () => void;
   const held = new Promise<void>((resolve) => (release = resolve));
   await page.route(/\/v1\/leaderboard\.json$/, async (route) => {
@@ -91,23 +93,21 @@ test("a board that's slow to come says it's coming, and one that's quick doesn't
     await route.fulfill({ json: { entries: BOARDS["leaderboard.json"] } });
   });
   await page.goto("/online/scores/");
+  await expect(page.getByRole("heading", { name: "High Scores" })).toBeVisible();
+  await expect(page.getByText("Loading…")).toHaveCount(0);
+  await page.clock.runFor(1000);
   await expect(page.getByRole("status").filter({ hasText: "Loading…" })).toBeVisible();
   release();
   await expect(page.locator(".scores tbody tr")).toHaveCount(2);
   await expect(page.getByText("Loading…")).toHaveCount(0);
 
+  // answered before any time has passed, and then a while later still nothing says it's coming
   await page.unroute(/\/v1\/leaderboard\.json$/);
   await boards(page);
-  const seen: string[] = [];
-  await page.exposeFunction("sawLoading", () => seen.push("Loading…"));
-  await page.addInitScript(() =>
-    new MutationObserver(() => {
-      if (document.body?.innerText.includes("Loading…")) (window as unknown as { sawLoading(): void }).sawLoading();
-    }).observe(document, { subtree: true, childList: true, characterData: true }),
-  );
   await page.goto("/online/scores/?when=month");
   await expect(page.locator(".scores tbody tr")).toHaveCount(1);
-  expect(seen).toEqual([]);
+  await page.clock.runFor(1000);
+  await expect(page.getByText("Loading…")).toHaveCount(0);
 });
 
 test("a board seen before shows at once on the next visit, while it's asked for again", async ({ page }) => {
@@ -124,5 +124,31 @@ test("a board seen before shows at once on the next visit, while it's asked for 
   await page.reload();
   await expect(page.locator(".scores tbody tr")).toHaveCount(2);
   await expect(page.locator(".scores tbody tr").first()).toContainText("Thrud");
-  expect(asked).toBe(true);
+  await expect.poll(() => asked).toBe(true);
+});
+
+test("a board that comes after its tab was left is kept as its own period's, not the tab shown", async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let allAnswered = false;
+  await page.route(/\/v1\/leaderboard(\/(month|today))?\.json$/, async (route) => {
+    const file = new URL(route.request().url()).pathname.replace("/v1/", "");
+    if (file === "leaderboard.json") {
+      await held;
+      allAnswered = true;
+    }
+    return route.fulfill({ json: { entries: BOARDS[file] } });
+  });
+  await page.goto("/online/scores/");
+  await page.getByRole("navigation", { name: "Period" }).getByRole("link", { name: "This Month" }).click();
+  await expect(page.locator(".scores tbody tr")).toHaveCount(1);
+  release();
+  await expect.poll(() => allAnswered).toBe(true);
+
+  // this month asked again and not answered: what shows is this month's last copy
+  await page.unroute(/\/v1\/leaderboard(\/(month|today))?\.json$/);
+  await page.route(/\/v1\/leaderboard\/month\.json$/, () => {});
+  await page.reload();
+  await expect(page.locator(".scores tbody tr")).toHaveCount(1);
+  await expect(page.locator(".scores tbody tr").first()).toContainText("kestrel");
 });

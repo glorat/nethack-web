@@ -1,4 +1,5 @@
-const PREFIX = "nethack-web.lastCopy.";
+// a new version when a kept list's shape changes, so a copy in the old shape is never shown
+const PREFIX = "nethack-web.lastCopy.1.";
 /** The lists that are the player's own, or mark their games: another player here mustn't see them. */
 const OWN = ["leaderboard", "achievements", "finished-games"];
 

@@ -111,7 +111,7 @@ const settingsDone = (text: string | null) => {
       <Leaderboard v-if="accountPanels" />
     </div>
     <!-- across both columns, as a row needs the width for its death and its actions -->
-    <OnlineGames v-if="accountPanels" :games="account.finished" @deleted="account.gameDeleted" />
+    <OnlineGames v-if="accountPanels" :games="account.finished" />
   </main>
   <GameSettingsDialog v-if="editingOptions" :text="savedOptions()" :on-done="settingsDone" />
 </template>

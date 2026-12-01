@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { ascended, type FinishedGame, gameWatchAddress, outcome } from "../results";
-import { deleteFinishedGame } from "../server/api";
 import { described, endedOn } from "./finished-games";
+import { useDeleteGame } from "./queries";
 import ShareButton from "./ShareButton.vue";
 
 type Asking = "no" | "sure?" | "deleting" | "unsaved" | "failed";
@@ -27,11 +27,16 @@ watch(
   { flush: "post" },
 );
 const deleting = computed(() => asking.value === "deleting");
+const { deleteGame, forget } = useDeleteGame();
 const remove = () => {
   if (deleting.value) return;
   asking.value = "deleting";
-  deleteFinishedGame(props.game.game).then(
-    (done) => (done === "deleted" ? emit("deleted") : (asking.value = "unsaved")),
+  deleteGame(props.game.game).then(
+    (done) => {
+      if (done !== "deleted") return void (asking.value = "unsaved");
+      emit("deleted");
+      forget(props.game.game);
+    },
     (e) => {
       console.warn("couldn't delete the game", e);
       asking.value = "failed";

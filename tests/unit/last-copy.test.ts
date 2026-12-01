@@ -12,9 +12,9 @@ test("a list reads back as kept, and anything but a list reads as none", () => {
   expect(lastCopy("leaderboard")).toBeUndefined();
   keepCopy("leaderboard", [{ points: 1 }]);
   expect(lastCopy("leaderboard")).toEqual([{ points: 1 }]);
-  stored.set("nethack-web.lastCopy.achievements", '{"not":"a list"}');
+  stored.set("nethack-web.lastCopy.1.achievements", '{"not":"a list"}');
   expect(lastCopy("achievements")).toBeUndefined();
-  stored.set("nethack-web.lastCopy.achievements", "not json");
+  stored.set("nethack-web.lastCopy.1.achievements", "not json");
   expect(lastCopy("achievements")).toBeUndefined();
 });
 
