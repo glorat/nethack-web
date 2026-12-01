@@ -1,6 +1,7 @@
 import { LogUploader, type LogPosition, type UploadDeps, type WriteResult } from "../upload";
 import type { Profile } from "../account";
 import type { Achievement } from "../achievements";
+import { forgetOwnCopies } from "../last-copy";
 import type { FinishedGame, LeaderboardEntry } from "../results";
 import { type GameSummary, loadGames, type OnlineDeps, OnlineSession } from "../session";
 
@@ -82,13 +83,25 @@ export type { SignInReturn } from "./firebase";
 
 export const createAccountWithGoogle = async (): Promise<void> => (await server()).createAccountWithGoogle();
 
-export const signInWithGoogle = async (): Promise<void> => (await server()).signInWithGoogle();
+// signing in to an account the player already has makes this page that account's, so what was kept for the player before isn't theirs
 
-export const finishSignIn = async () => (await server()).finishSignIn();
+export const signInWithGoogle = async (): Promise<void> => {
+  await (await server()).signInWithGoogle();
+  forgetOwnCopies();
+};
+
+export const finishSignIn = async () => {
+  const back = await (await server()).finishSignIn();
+  if (back.kind === "signed in") forgetOwnCopies();
+  return back;
+};
 
 export const createAccount = async (email: string, password: string): Promise<void> => (await server()).createAccount(email, password);
 
-export const signInWithPassword = async (email: string, password: string): Promise<void> => (await server()).signInWithPassword(email, password);
+export const signInWithPassword = async (email: string, password: string): Promise<void> => {
+  await (await server()).signInWithPassword(email, password);
+  forgetOwnCopies();
+};
 
 export const resendVerification = async (): Promise<void> => (await server()).resendVerification();
 
