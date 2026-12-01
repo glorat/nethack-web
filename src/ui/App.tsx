@@ -24,14 +24,15 @@ import { loadImportedSheet, loadTileSheet, type TileSheet } from "../tiles";
 import { forgetTileSet, importedTileSets, keepTileSet, keptThisVisitOnly, tileSetFile } from "./imported-tiles";
 import { beep, wakeBeep } from "./beep";
 import type { AsciiFont } from "./ascii";
-import { AboutDialog } from "./dialogs/AboutDialog";
+import AboutDialogView from "./dialogs/AboutDialog.vue";
+import { island } from "./island";
 import { DirectionDialog } from "./dialogs/DirectionDialog";
 import { ExtCommandDialog } from "./dialogs/ExtCommandDialog";
 import { FontDialog, SIZES } from "./dialogs/FontDialog";
 import { GameOverDialog } from "./dialogs/GameOverDialog";
 import { InputDialog } from "./dialogs/InputDialog";
 import { MenuDialog } from "./dialogs/MenuDialog";
-import { GameSettingsDialog } from "./dialogs/GameSettingsDialog";
+import GameSettingsDialogView from "./dialogs/GameSettingsDialog.vue";
 import { PlayerDialog } from "./dialogs/PlayerDialog";
 import { TextDialog } from "./dialogs/TextDialog";
 import { YesNoDialog } from "./dialogs/YesNoDialog";
@@ -50,6 +51,9 @@ import { ComingBackPanel } from "./ComingBackPanel";
 import { ReplayBar, REPLAY_SPEEDS } from "./ReplayBar";
 import { ShadowBar } from "./ShadowBar";
 import { StatsView } from "./StatsView";
+
+const AboutDialog = island(AboutDialogView);
+const GameSettingsDialog = island(GameSettingsDialogView);
 
 const TILE_SET_KEY = "nethack.tileSet";
 /** How long a game coming back can take before the page says so. */

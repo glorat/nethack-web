@@ -1,0 +1,88 @@
+<!--
+  A mode's pages other than the game: the same frame around each, kept as the page inside it changes, so the player
+  and their games load once. Only the online one reaches the network. `when` is the address's period for the high scores.
+-->
+<script setup lang="ts">
+import { computed, markRaw, provide, reactive, ref, watch, watchEffect } from "vue";
+import { type GameMode, homeAddress, type Page } from "../port/modes";
+import { periodOf } from "../port/high-scores";
+import { headOf } from "../port/site-pages";
+import AccountBar from "../online/ui/AccountBar.vue";
+import AccountNotes from "../online/ui/AccountNotes.vue";
+import HighScores from "../online/ui/HighScores.vue";
+import Profile from "../online/ui/Profile.vue";
+import SignInDialog from "../online/ui/SignInDialog.vue";
+import { useAccount } from "../online/ui/useAccount";
+import AboutDialog from "./dialogs/AboutDialog.vue";
+import Footer from "./landing/Footer.vue";
+import { FRAME } from "./landing/frame";
+import Home from "./landing/Home.vue";
+import Keyed from "./landing/Keyed.vue";
+import { usePageKeys } from "./landing/keys";
+import ModeSwitch from "./landing/ModeSwitch.vue";
+import { useOfflineReady } from "./landing/offline-ready";
+import "@fontsource/vt323/latin-400.css";
+import "@fontsource/ibm-plex-mono/latin-400.css";
+import "@fontsource/ibm-plex-mono/latin-600.css";
+
+const props = defineProps<{ mode: GameMode; page: Exclude<Page, "play" | "watch">; handle?: string; when?: string; returning: boolean }>();
+
+const online = props.mode === "online";
+const other: GameMode = online ? "offline" : "online";
+const account = useAccount(online);
+const about = ref(false);
+const pageState = markRaw({ busy: false, dialogOpen: false });
+const dialogOpen = () => about.value || account.signingIn !== null || pageState.dialogOpen;
+const offlineReady = useOfflineReady(() => pageState.busy);
+const otherLink = ref<HTMLElement | null>(null);
+const aboutButton = ref<HTMLButtonElement | null>(null);
+usePageKeys({ g: otherLink, a: aboutButton }, null, dialogOpen);
+provide(FRAME, reactive({ mode: props.mode, account, offlineReady, dialogOpen, pageState }));
+
+/** What's shown, a page or one player's profile, so the frame knows when it changes. */
+const view = computed(() => (props.handle ? `${props.page}/${props.handle}` : props.page));
+// the frame scrolls, and a page reached in place starts at its top
+const scroller = ref<HTMLDivElement | null>(null);
+watch(view, () => scroller.value?.scrollTo(0, 0), { flush: "post" });
+
+const yourHandle = computed(() => account.shown?.handle ?? null);
+watchEffect(() => {
+  if (props.page === "scores") document.title = headOf("online", "scores").title;
+});
+</script>
+
+<template>
+  <div ref="scroller" :class="`landing ${mode}`">
+    <header :class="`landing-bar ${mode}`">
+      <span class="landing-title">
+        <!-- a link back from the mode's other pages; on the home it would only add a step to Back -->
+        <template v-if="page === 'home'">nethack.app</template>
+        <a v-else class="home-link" :href="homeAddress(mode)">nethack.app</a>
+        <span :class="`mode-badge ${mode}`">{{ online ? "Online" : "Offline" }}</span>
+      </span>
+      <span class="landing-bar-end">
+        <AccountBar v-if="online && !account.refused" :profile="account.shown" :signing-in="account.finishing" @sign-in="account.signIn" @sign-out="account.signOut" />
+        <a v-if="page !== 'home'" class="bar-link" :href="homeAddress(mode)">Play</a>
+        <ModeSwitch :to="other" :label="online ? 'Go Offline' : 'Go Online'" :keyed="(el) => (otherLink = el)" />
+        <button ref="aboutButton" class="bar-link" @click="about = true"><Keyed label="About" /></button>
+      </span>
+    </header>
+    <AccountNotes :account="account">
+      <template #leave="{ label }"><ModeSwitch :to="other" :label="label" /></template>
+    </AccountNotes>
+    <HighScores v-if="page === 'scores'" :period="periodOf(when)" :your-handle="yourHandle" />
+    <!-- a profile of its own for each player, so nothing of the last one shows under the next one's address -->
+    <Profile v-else-if="page === 'players' && handle" :key="handle.toLowerCase()" :handle="handle" :your-handle="yourHandle" />
+    <Home v-else :returning="returning" />
+    <Footer />
+    <AboutDialog v-if="about" @close="about = false" />
+    <SignInDialog
+      v-if="account.signingIn"
+      :profile="account.signingIn.profile"
+      :games="account.gamesHere"
+      :start="account.signingIn.start"
+      @profile="account.setProfile"
+      @close="account.closeSignIn"
+    />
+  </div>
+</template>

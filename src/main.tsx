@@ -42,12 +42,13 @@ const RETURNING = lastMode() !== null;
 
 function ModePage({ path }: { path: string }) {
   const place = placeOf(path);
+  const { when } = useLocation().query;
   // kept at once, as the page may be left before its own code has loaded
   useLayoutEffect(() => {
     if (place) keepLastMode(place.mode);
   }, [place?.mode]);
   if (!place) return <NotFound />;
-  return isGamePage(place.page) ? <GamePage mode={place.mode} page={place.page} /> : <ModePages mode={place.mode} page={place.page} handle={place.handle} returning={RETURNING} />;
+  return isGamePage(place.page) ? <GamePage mode={place.mode} page={place.page} /> : <ModePages mode={place.mode} page={place.page} handle={place.handle} when={when} returning={RETURNING} />;
 }
 
 render(

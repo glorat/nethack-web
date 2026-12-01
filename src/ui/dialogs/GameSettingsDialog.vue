@@ -1,0 +1,100 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { checkOptionsFile, type ConfigProblem } from "../../config-check";
+import { choose, chosen, GAME_SETTINGS } from "../../port/game-settings";
+import { BASE_OPTIONS, configFile } from "../../port/options";
+
+const props = defineProps<{
+  text: string;
+  /** null to keep the file as it was; false back if the text couldn't be kept. */
+  onDone: (text: string | null) => boolean;
+}>();
+
+const value = ref(props.text);
+const failed = ref(false);
+const checking = ref(false);
+const problems = ref<ConfigProblem[]>([]);
+const area = ref<HTMLTextAreaElement | null>(null);
+const common = ref<HTMLDivElement | null>(null);
+const problemList = ref<HTMLDivElement | null>(null);
+const settings = computed(() =>
+  GAME_SETTINGS.map((setting) => {
+    const now = chosen(value.value, setting);
+    return { setting, written: "written" in now ? now.written : null, choice: "choice" in now ? now.choice : null };
+  }),
+);
+// keys typed here are text, not commands for the game, which listens on window
+const onKey = (e: KeyboardEvent) => {
+  e.stopPropagation();
+  if (e.key === "Escape" && !e.isComposing && !checking.value) props.onDone(null);
+};
+onMounted(() => {
+  common.value?.querySelector("select")?.focus();
+  window.addEventListener("keydown", onKey, true);
+});
+onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
+const edit = (next: string) => {
+  value.value = next;
+  problems.value = [];
+};
+// nothing can change or close the dialog while the core checks the file, so its answer is about what's shown
+const save = async () => {
+  checking.value = true;
+  const found = await checkOptionsFile(new URL(import.meta.env.BASE_URL, location.href).href, configFile(BASE_OPTIONS, value.value)).catch((e) => {
+    // kept unchecked, as the core will say what's wrong at the start of the next game
+    console.warn("couldn't check the options file", e);
+    return [];
+  });
+  checking.value = false;
+  if (found.length) {
+    problems.value = found;
+    requestAnimationFrame(() => problemList.value?.querySelector("button")?.focus());
+    return;
+  }
+  failed.value = !props.onDone(value.value);
+};
+const showLine = (line: number) => {
+  const el = area.value;
+  if (!el) return;
+  const lines = value.value.split("\n");
+  const start = lines.slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0);
+  el.focus();
+  el.setSelectionRange(start, start + (lines[line - 1]?.length ?? 0));
+};
+</script>
+
+<template>
+  <div class="dialog-backdrop">
+    <div class="dialog settings-dialog" role="dialog" aria-label="Game Settings">
+      <div class="dialog-title">Game Settings</div>
+      <div class="settings-body">
+        <div ref="common" class="settings-common">
+          <label v-for="{ setting, written, choice: now } in settings" :key="setting.name" class="setting">
+            <span class="setting-label">{{ setting.label }}</span>
+            <select :disabled="checking" @change="edit(choose(value, setting, setting.choices[Number(($event.target as HTMLSelectElement).value)]))">
+              <option v-if="written !== null" :value="-1" disabled :selected="now === null">As in the file: {{ written }}</option>
+              <option v-for="(choice, i) in setting.choices" :key="choice.label" :value="i" :selected="now === choice">{{ choice.label }}</option>
+            </select>
+          </label>
+        </div>
+        <label class="settings-file">
+          <span class="setting-label">Options file</span>
+          <textarea ref="area" class="options-text" spellcheck="false" wrap="off" :readonly="checking" :value="value" @input="edit(($event.target as HTMLTextAreaElement).value)" />
+        </label>
+      </div>
+      <div v-if="problems.length" ref="problemList" class="settings-problems" role="alert" aria-label="What's wrong with the options file">
+        <ul>
+          <template v-for="(p, i) in problems" :key="i">
+            <li v-if="p.line === null">{{ p.message }}</li>
+            <li v-else><button type="button" class="link-inline" @click="showLine(p.line)">Line {{ p.line }}</button>: {{ p.message }}</li>
+          </template>
+        </ul>
+      </div>
+      <div class="dialog-buttons">
+        <span class="hint">{{ failed ? "This browser won't keep the file; copy it somewhere safe." : problems.length ? "Fix these lines to save." : "Changes take effect when you start a new game." }}</span>
+        <button :disabled="checking" @click="onDone(null)">Cancel</button>
+        <button class="primary" :disabled="checking" @click="void save()">{{ checking ? "Checking…" : "OK" }}</button>
+      </div>
+    </div>
+  </div>
+</template>

@@ -1,0 +1,164 @@
+<!-- Making an account of the player here, which keeps their games, or signing in to one they have, which doesn't. -->
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { type Profile, signInFailure } from "../account";
+import { createAccount, createAccountWithGoogle, loadProfile, resetPassword, signInWithGoogle, signInWithPassword } from "../server/api";
+import type { SignInStart, SignInTab } from "./sign-in";
+import VerifyEmail from "./VerifyEmail.vue";
+
+const props = defineProps<{
+  profile: Profile;
+  /** The player's games here, which a new account keeps and signing in leaves behind. */
+  games: number;
+  start: SignInStart;
+}>();
+const emit = defineEmits<{ profile: [profile: Profile]; close: [] }>();
+
+const tab = ref<SignInTab>(props.start.tab);
+const email = ref(props.start.email ?? "");
+const password = ref("");
+const shown = ref(false);
+const busy = ref(false);
+const note = ref(props.start.note ?? "");
+const taken = ref(props.start.taken ?? false);
+const reset = ref<"" | "sent" | "needs email" | "failed">("");
+const dialog = ref<HTMLDivElement | null>(null);
+const verifying = computed(() => props.profile.email !== null && !props.profile.signedIn);
+
+const onKey = (e: KeyboardEvent) => {
+  if (e.key !== "Escape") return;
+  e.preventDefault();
+  emit("close");
+};
+onMounted(() => window.addEventListener("keydown", onKey, true));
+onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
+const focusFirst = () => dialog.value?.querySelector<HTMLElement>("[data-first]")?.focus();
+onMounted(focusFirst);
+watch(verifying, focusFirst, { flush: "post" });
+
+const fail = (e: unknown, withGoogle = false) => {
+  console.warn("couldn't sign in", e);
+  const code = (e as { code?: string }).code;
+  taken.value = code === "taken";
+  note.value = withGoogle ? "Couldn't sign in with Google. Try again." : signInFailure(code);
+  busy.value = false;
+};
+const choose = (next: SignInTab) => {
+  tab.value = next;
+  note.value = "";
+  taken.value = false;
+  reset.value = "";
+};
+const submit = async () => {
+  if (busy.value) return;
+  busy.value = true;
+  note.value = "";
+  reset.value = "";
+  try {
+    await (tab.value === "new" ? createAccount(email.value, password.value) : signInWithPassword(email.value, password.value));
+    const fresh = await loadProfile();
+    if (fresh.signedIn) location.reload();
+    else {
+      busy.value = false;
+      emit("profile", fresh);
+    }
+  } catch (e) {
+    fail(e);
+  }
+};
+const google = () => {
+  busy.value = true;
+  note.value = "";
+  // making an account leaves for Google; signing in to one Google has just found doesn't
+  (tab.value === "new" ? createAccountWithGoogle() : signInWithGoogle().then(() => location.reload())).catch((e) => fail(e, true));
+};
+const sendReset = () => {
+  note.value = "";
+  if (!email.value) return void (reset.value = "needs email");
+  resetPassword(email.value).then(
+    () => (reset.value = "sent"),
+    (e) => {
+      console.warn("couldn't send a password reset", e);
+      reset.value = "failed";
+    },
+  );
+};
+const arrow = (e: KeyboardEvent, t: SignInTab) => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  e.preventDefault();
+  choose(t === "new" ? "sign in" : "new");
+  ((e.currentTarget as HTMLElement).parentElement?.querySelector(`[aria-controls][tabindex]:not([aria-selected="true"])`) as HTMLElement | null)?.focus();
+};
+const signInInstead = () => {
+  choose("sign in");
+  // this button goes with the note it ends
+  document.getElementById("sign-in-tab-existing")?.focus();
+};
+const TABS = ["new", "sign in"] as const;
+const tabId = (t: SignInTab) => `sign-in-tab-${t === "new" ? "new" : "existing"}`;
+const gamesKept = (n: number) => (n === 1 ? "Your game comes with you." : `Your ${n} games come with you.`);
+const gamesSwapped = (n: number) =>
+  n === 1 ? "Signing in swaps your game here for that account's. New Account keeps it." : `Signing in swaps your ${n} games here for that account's. New Account keeps them.`;
+</script>
+
+<template>
+  <div class="dialog-backdrop sign-in-backdrop">
+    <div ref="dialog" class="frame sign-in-dialog" role="dialog" aria-modal="true" aria-labelledby="sign-in-title">
+      <h2 class="frame-label" id="sign-in-title">{{ verifying ? "Check your email" : "Account" }}</h2>
+      <button type="button" class="dialog-close" aria-label="Close" @click="emit('close')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+      <VerifyEmail v-if="verifying" :email="profile.email!" @profile="(p) => emit('profile', p)" />
+      <template v-else>
+        <div class="sign-in-tabs" role="tablist" aria-label="Account">
+          <button
+            v-for="t in TABS"
+            :key="t"
+            type="button"
+            role="tab"
+            :id="tabId(t)"
+            :aria-selected="tab === t"
+            aria-controls="sign-in-panel"
+            :tabindex="tab === t ? 0 : -1"
+            :data-first="tab === t ? '' : undefined"
+            @click="choose(t)"
+            @keydown="arrow($event, t)"
+          >{{ t === "new" ? "New Account" : "Sign In" }}</button>
+        </div>
+        <div id="sign-in-panel" role="tabpanel" :aria-labelledby="tabId(tab)">
+          <form class="sign-in-panel" @submit.prevent="submit">
+            <p v-if="games > 0">{{ tab === "new" ? gamesKept(games) : gamesSwapped(games) }}</p>
+            <button type="button" class="sign-in-google" :disabled="busy" @click="google">
+              <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z" />
+                <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+                <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+                <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z" />
+              </svg>{{ tab === "new" ? "Create Account with Google" : "Sign In with Google" }}</button>
+            <div class="sign-in-or" aria-hidden="true"><span />or<span /></div>
+            <p v-if="note" class="sign-in-note" role="alert">
+              {{ note }}
+              <button v-if="taken" type="button" class="link-inline" @click="signInInstead">Sign In Instead</button>
+            </p>
+            <label for="sign-in-email">Email</label>
+            <input id="sign-in-email" v-model="email" type="email" required autocomplete="username" />
+            <label for="sign-in-password">Password</label>
+            <div class="sign-in-password">
+              <input id="sign-in-password" v-model="password" :type="shown ? 'text' : 'password'" required minlength="6" :autocomplete="tab === 'new' ? 'new-password' : 'current-password'" />
+              <button type="button" :aria-pressed="shown" @click="shown = !shown">{{ shown ? "Hide" : "Show" }}</button>
+            </div>
+            <div class="sign-in-row">
+              <button type="submit" class="primary" :disabled="busy">{{ tab === "new" ? "Create Account" : "Sign In" }}</button>
+              <button v-if="tab === 'sign in'" type="button" class="link-inline" @click="sendReset">Reset Password</button>
+            </div>
+            <p v-if="reset === 'sent'" role="status">If {{ email }} has an account, an email to set a new password is on its way.</p>
+            <p v-if="reset === 'needs email'" role="alert">Enter your email, then choose Reset Password.</p>
+            <p v-if="reset === 'failed'" role="alert">Couldn't send it. Check the email, and try again.</p>
+          </form>
+        </div>
+      </template>
+    </div>
+  </div>
+</template>
