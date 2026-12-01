@@ -28,7 +28,7 @@ const signOut = () => {
 <template>
   <div class="account-menu">
     <button ref="button" type="button" class="account" aria-haspopup="menu" :popovertarget="id">{{ name }}</button>
-    <div :id="id" ref="popup" popover class="account-popup" @toggle="toggled">
+    <div :id="id" ref="popup" popover="auto" class="account-popup" @toggle="toggled">
       <div class="account-who">
         <strong>{{ name }}</strong>
         <span v-if="profile.email">{{ profile.email }}</span>
