@@ -78,7 +78,7 @@ export function onlineMode(notice: (text: ServerNotice) => void): PageMode {
       params.delete("new");
       // New Game reloads this address, and keeps to the zone chosen
       params.set("tz", String(opened.utcOffset));
-      history.replaceState(null, "", `${location.pathname}?${params}`);
+      history.replaceState(history.state, "", `${location.pathname}?${params}`);
       document.documentElement.dataset.serverGame = opened.game;
       gameId = opened.game;
       uploader = createUploader(opened.game, { generation: opened.generation, sent: linesIn(opened.recording) }, (n) => {

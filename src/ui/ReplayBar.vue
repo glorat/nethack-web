@@ -33,8 +33,8 @@ const go = (chapter: ReplayChapter) => {
   <div class="replay-bar" role="toolbar" aria-label="Replay">
     <button :disabled="progress.seeking" @click="control({ action: progress.playing ? 'pause' : 'play' })">{{ progress.playing ? "Pause" : progress.ended ? "Play Again" : "Play" }}</button>
     <button :disabled="progress.seeking || progress.playing || !!progress.ended" @click="control({ action: 'step' })">Step</button>
-    <select aria-label="Speed" @change="control({ action: 'speed', turnsPerSecond: Number(($event.target as HTMLSelectElement).value) })">
-      <option v-for="s in REPLAY_SPEEDS" :key="s.label" :value="String(s.turnsPerSecond)" :selected="s.turnsPerSecond === turnsPerSecond">{{ s.label }}</option>
+    <select aria-label="Speed" :value="String(turnsPerSecond)" @change="control({ action: 'speed', turnsPerSecond: Number(($event.target as HTMLSelectElement).value) })">
+      <option v-for="s in REPLAY_SPEEDS" :key="s.label" :value="String(s.turnsPerSecond)">{{ s.label }}</option>
     </select>
     <span class="replay-track">
       <input type="range" aria-label="Turn" min="0" :max="lastTurn" :value="progress.turn" :disabled="progress.seeking" @change="control({ action: 'seek', turn: Number(($event.target as HTMLInputElement).value) })" />

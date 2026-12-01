@@ -219,7 +219,7 @@ function movedTo(line: number | null): void {
   const address = new URL(location.href);
   for (const name of ["line", "turn", "play"]) address.searchParams.delete(name);
   if (line !== null) address.searchParams.set("line", String(line));
-  if (address.href !== location.href) history.replaceState(null, "", address);
+  if (address.href !== location.href) history.replaceState(history.state, "", address);
 }
 
 // the address asks for a replay, in place of playing: of the last finished game here, or of an online game from the server
@@ -521,7 +521,7 @@ const replayHere = (text: string) => {
   // what leaving the page would have done, and what it still has to do once the replay's page goes
   mode?.closing();
   window.addEventListener("pagehide", () => mode?.closing());
-  history.replaceState(null, "", mode!.replayAddress());
+  history.replaceState(history.state, "", mode!.replayAddress());
   emit("replay", text);
 };
 

@@ -37,7 +37,7 @@ watch(
 );
 const when = computed(() => {
   const value = route.query.when;
-  return typeof value === "string" ? value : undefined;
+  return (Array.isArray(value) ? value.at(-1) : value) ?? undefined;
 });
 </script>
 
