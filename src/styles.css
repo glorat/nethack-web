@@ -462,11 +462,13 @@ a.landing-title { text-decoration: none; }
 /* in the page's flow, unlike the game's toast, so it never covers the bar's way out */
 .landing-note { margin: 16px max(16px, calc((100% - 1088px) / 2)) 0; padding: 8px 12px; border: 1px solid var(--frame); }
 .landing-note .mode-switch { margin-left: 8px; }
-.account-menu { position: relative; }
+.account-menu > .account { anchor-name: --account; }
 .account-menu > .account::after { content: " ▾" / ""; }
 .account-popup {
-  position: absolute; top: 100%; right: 0; z-index: 12; margin-top: 4px; min-width: 220px; max-width: calc(100vw - 32px); padding: 4px;
-  background: var(--panel); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  /* below the handle, ending at its right edge, or starting at its left edge where that would run off the screen */
+  position-anchor: --account; position-area: bottom span-left; position-try-fallbacks: flip-inline;
+  margin: 4px 0 0; min-width: 220px; max-width: calc(100vw - 32px); padding: 4px;
+  color: inherit; background: var(--panel); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 .account-who { display: flex; flex-direction: column; gap: 2px; padding: 4px 10px; }
 .account-who span { color: var(--muted); overflow-wrap: anywhere; }
