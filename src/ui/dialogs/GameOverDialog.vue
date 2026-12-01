@@ -77,3 +77,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
     </div>
   </div>
 </template>
+
+<style scoped>
+.score-sign-in { margin-top: 6px; color: var(--muted); }
+</style>

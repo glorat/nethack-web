@@ -65,3 +65,10 @@ const label = computed(() => described(props.game));
     </div>
   </li>
 </template>
+
+<style scoped>
+.online-actions { display: flex; gap: 12px; align-items: baseline; }
+.row-delete:hover:not(:disabled) { color: var(--danger); }
+.row-confirm { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px; border: 1px solid var(--frame, var(--border)); }
+.row-confirm p { flex-basis: 100%; margin: 0; }
+</style>

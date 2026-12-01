@@ -59,3 +59,7 @@ const heading = computed(() => {
     </section>
   </main>
 </template>
+
+<style scoped>
+.period-note { color: var(--muted); font-size: 12.5px; }
+</style>

@@ -83,3 +83,8 @@ const onKey = (e: KeyboardEvent) => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.ext-name { font-family: var(--mono); min-width: 110px; }
+.ext-desc { color: var(--muted); }
+</style>

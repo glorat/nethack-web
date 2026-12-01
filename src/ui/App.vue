@@ -641,3 +641,20 @@ const textDone = (next?: KeyLike) => {
     />
   </div>
 </template>
+
+<style scoped>
+.main-area { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.fatal { color: var(--danger); white-space: pre-wrap; font-family: var(--mono); padding: 24px; }
+.overlay-note { position: fixed; bottom: 12px; left: 12px; color: var(--muted); }
+.server-waiting {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  padding: 4px 12px;
+  border-radius: 4px;
+  background: #000c;
+  color: #fff;
+}
+</style>

@@ -67,3 +67,7 @@ const lines = computed(() =>
     </table>
   </div>
 </template>
+
+<style scoped>
+.table-wrap { overflow-x: auto; margin-top: 6px; }
+</style>

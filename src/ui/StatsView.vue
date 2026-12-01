@@ -115,3 +115,20 @@ const shown = computed(() => {
     <TipPopover v-if="tipOpen" :open="tipOpen" @dismiss="toggletip.dismiss" @close="toggletip.close" />
   </div>
 </template>
+
+<style scoped>
+.stats-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stats-sub { color: var(--muted); font-size: calc(12px * var(--text-scale)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stats-sub + .meter { margin-top: 6px; }
+/* the level line clips its text, not the hint beside it */
+.stats-level { display: flex; align-items: center; overflow: visible; }
+.stats-level span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.meter { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+.meter-label { width: calc(20px * var(--text-scale)); color: var(--muted); font-size: calc(11px * var(--text-scale)); }
+.meter-text { position: absolute; inset: 0; font: calc(11px * var(--text-scale))/calc(14px * var(--text-scale)) var(--mono); padding-left: 4px; }
+.stat-grid { display: grid; grid-template-columns: repeat(4, auto); gap: 0 10px; margin-top: 6px; font-size: calc(12px * var(--text-scale)); }
+.stat-label { color: var(--muted); }
+.stat-value { font-family: var(--mono); position: relative; }
+/* in the gap after the value, so the grid's columns don't shift */
+.stat-change { position: absolute; left: 100%; margin-left: 1px; font-weight: 700; }
+</style>

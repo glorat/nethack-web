@@ -104,3 +104,8 @@ function useScreenAdvice() {
     </form>
   </section>
 </template>
+
+<style scoped>
+.start-card { display: flex; flex-direction: column; gap: 12px; overflow-wrap: anywhere; }
+.start-card h1 { margin: 0; font: 400 38px/1.05 var(--display); color: var(--bright); }
+</style>

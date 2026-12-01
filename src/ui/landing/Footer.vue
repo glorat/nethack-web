@@ -18,3 +18,9 @@ const base = import.meta.env.BASE_URL;
     <p><a :href="`${base}terms/`">Terms of Use</a> · <a :href="`${base}privacy/`">Privacy Policy</a></p>
   </footer>
 </template>
+
+<style scoped>
+.landing-footer { max-width: 1120px; margin: 0 auto; padding: 16px 16px 28px; border-top: 1px solid var(--rule-strong); color: var(--muted); font-size: 12px; }
+.landing-footer p { margin: 4px 0; }
+.landing-footer a { color: var(--link); }
+</style>

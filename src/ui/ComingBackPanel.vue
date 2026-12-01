@@ -19,3 +19,8 @@ const hint = computed(() => comingBackHint(props.progress, props.online));
     <p v-if="hint" class="hint">{{ hint }}</p>
   </div>
 </template>
+
+<style scoped>
+.coming-back { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(380px, 92vw); min-width: 0; z-index: 10; }
+.coming-back-turn { color: var(--muted); font-variant-numeric: tabular-nums; }
+</style>

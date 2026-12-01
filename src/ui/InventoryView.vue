@@ -46,3 +46,11 @@ const drag = (e: PointerEvent) => {
     </template>
   </aside>
 </template>
+
+<style scoped>
+/* over the sidebar's edge, clear of the map's scrollbar */
+.inv-resize { flex: none; width: 6px; margin-right: -6px; position: relative; z-index: 1; cursor: col-resize; touch-action: none; }
+.hide-inventory { font-size: calc(11px * var(--text-scale)); font-weight: 400; padding: 1px 8px; }
+.inv-heading { font-size: calc(11px * var(--text-scale)); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 10px 12px 2px; }
+.inv-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>

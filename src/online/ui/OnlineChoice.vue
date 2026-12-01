@@ -76,3 +76,27 @@ const start = () => location.assign(onlineAddress(props.name, { utcOffset: zone.
     <p v-if="signedIn === false" class="start-sub">Until you sign in, your games are kept for this browser only, and clearing this site's data loses them.</p>
   </div>
 </template>
+
+<style scoped>
+.online-notice a { color: var(--link); }
+.online-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.online-choice h2 {
+  margin: 8px 0 0;
+  font-size: 1em;
+}
+.online-games small {
+  display: block;
+  opacity: 0.7;
+}
+.online-choice:focus {
+  outline: none;
+}
+.online-choice select {
+  padding: 6px 8px;
+  font: inherit;
+}
+</style>

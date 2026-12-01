@@ -18,3 +18,12 @@ const emit = defineEmits<{ activate: []; change: [i: number] }>();
     ><span class="player-key" aria-hidden="true">{{ keys[i] }}</span> {{ name }}</button>
   </div>
 </template>
+
+<style scoped>
+.player-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-radius: 6px; align-self: flex-start; }
+.player-choice button:disabled { opacity: 0.35; }
+@media (max-width: 520px) {
+  .player-choice { gap: 4px; }
+  .player-choice-label { width: 70px; }
+}
+</style>

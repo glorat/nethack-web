@@ -92,3 +92,8 @@ const earnedGroups = computed(() => {
     </section>
   </main>
 </template>
+
+<style scoped>
+.ach-group h3 { margin: 4px 0 8px; color: var(--muted); font: 600 12px var(--type); }
+.ach-group + .ach-group { margin-top: 14px; }
+</style>

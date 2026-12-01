@@ -43,3 +43,9 @@ const submit = () => {
     <p v-if="state === 'failed'" role="alert">Can't reach the server. Try again.</p>
   </form>
 </template>
+
+<style scoped>
+.handle-prompt { display: flex; flex-direction: column; gap: 8px; }
+.handle-prompt small { color: var(--muted); }
+.handle-prompt button { align-self: flex-start; }
+</style>

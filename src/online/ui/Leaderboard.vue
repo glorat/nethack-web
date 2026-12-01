@@ -41,3 +41,9 @@ const classOf = (entry: LeaderboardEntry) => [ascended(entry.result) && "ascende
     <p v-else>No one is on the high scores yet. You hear the footsteps of a guard on patrol.</p>
   </section>
 </template>
+
+<style scoped>
+.leaderboard-head { color: var(--muted); font-size: 12.5px; padding: 2px 0; }
+.leaderboard-head small:nth-child(2) { text-align: right; padding-right: 8px; }
+.more-link { display: inline-block; margin-top: 10px; }
+</style>

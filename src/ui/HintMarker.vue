@@ -14,3 +14,11 @@ const shown = computed(() => hints.marker(props.id));
   <!-- mousedown kept from focusing it, so Enter after a click plays rather than pressing this again -->
   <button v-if="shown" type="button" class="hint-marker" :aria-label="`Hint: ${tipParts(shown.tip).map((p) => p.text).join('')}`" v-bind="shown.attrs" @mousedown.prevent>?</button>
 </template>
+
+<style scoped>
+/* a bigger target than it looks, for a finger */
+.hint-marker::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
+@media (prefers-reduced-motion: reduce) {
+  .hint-marker { animation: none; outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: 1px; }
+}
+</style>

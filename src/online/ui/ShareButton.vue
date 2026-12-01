@@ -23,3 +23,7 @@ const share = async () => {
 <template>
   <button type="button" class="row-share" :aria-label="`Share ${label}`" @click="void share()">Share</button>
 </template>
+
+<style scoped>
+.row-share { padding: 0; background: none; border: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+</style>

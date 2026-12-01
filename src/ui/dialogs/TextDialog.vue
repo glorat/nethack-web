@@ -39,3 +39,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
     </div>
   </div>
 </template>
+
+<style scoped>
+.text-body { font: calc(12px * var(--text-scale))/1.35 var(--mono); overflow: auto; margin: 0; user-select: text; }
+</style>

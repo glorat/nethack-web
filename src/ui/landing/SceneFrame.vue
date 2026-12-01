@@ -20,3 +20,9 @@ const messages = [...omens(new Date()), ...cookie(pick(rumors(RUMORS)))];
     <p class="scene-status" aria-hidden="true">{{ hero ? `${hero} the Evoker  ` : "" }}St:10 Dx:14 Co:12 In:18 Wi:11 Ch:9 Neutral<br />Dlvl:1 $:0 HP:12(12) Pw:7(7) AC:9 Xp:1</p>
   </section>
 </template>
+
+<style scoped>
+.scene-messages { padding: 24px 16px 10px; font-size: 13px; }
+.scene-messages p { margin: 0; }
+.scene-map { display: flex; justify-content: center; padding: 16px; border-top: 1px dashed var(--rule); border-bottom: 1px dashed var(--rule); overflow: hidden; }
+</style>

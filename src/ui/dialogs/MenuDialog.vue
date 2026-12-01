@@ -402,3 +402,26 @@ const clicked = (i: number) => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.sort-toggle { display: flex; align-items: center; gap: 4px; color: var(--muted); }
+.menu-heading.with-symbol { display: flex; align-items: baseline; gap: 8px; }
+.menu-heading-text { display: inline-block; flex: none; }
+.menu-heading-sym { flex: none; white-space: pre; }
+.menu-items .menu-heading { position: sticky; top: 0; z-index: 1; background: var(--panel); }
+/* a row scrolled into view from below stops under the pinned heading, not behind it */
+.menu-items { scroll-padding-top: calc(16px * var(--text-scale) + 10px); }
+.menu-line { white-space: pre-wrap; padding: 1px 14px; }
+.menu-items.tabbed > .menu-heading.with-symbol { display: flex; }
+.menu-item { padding: 3px 14px; }
+.menu-check { width: 14px; height: 14px; flex: none; box-sizing: border-box; border: 1px solid var(--muted); border-radius: 3px; display: grid; place-items: center; }
+.menu-text { white-space: pre; }
+.menu-dialog { max-width: 90vw; }
+.menu-count { color: var(--accent); font-weight: 600; }
+.menu-items.tabbed { display: grid; column-gap: 6px; }
+.menu-items.tabbed > * { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+.menu-field { white-space: pre; padding-right: 10px; }
+@media (pointer: coarse) {
+  .menu-items.tabbed > .menu-item { align-items: center; }
+}
+</style>
