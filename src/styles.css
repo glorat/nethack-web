@@ -101,7 +101,9 @@ input:focus { outline: 2px solid var(--focus); outline-offset: -1px; }
   height: calc(186px * var(--text-scale));
   flex: none;
 }
-.top > * { background: var(--panel); }
+.top > *,
+/* a Vue view inside the Preact game page, until the page is Vue too */
+.top > [data-v-app] > * { background: var(--panel); }
 
 .map-pane { position: relative; flex: 1; min-height: 0; display: flex; }
 .map {
