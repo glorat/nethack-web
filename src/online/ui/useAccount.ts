@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { homeAddress } from "../../port/modes";
 import type { Profile } from "../account";
 import { finishSignIn, listOnlineGames, loadProfile, signOut } from "../server/api";
+import { keepLastPlayer, lastPlayer } from "../last-player";
 import type { GameSummary } from "../session";
 import type { SignInStart } from "./Account";
 import { useFinishedGames } from "./OnlineGames";
@@ -24,6 +25,10 @@ export function useAccount(online: boolean) {
   const [refused] = useState(() => online && new URLSearchParams(location.search).has("refused"));
   const [inProgress, setInProgress] = useState<GameSummary[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [lastSeen] = useState(() => (online ? lastPlayer() : null));
+  useEffect(() => {
+    if (profile) keepLastPlayer(profile);
+  }, [profile]);
   const [unreachable, setUnreachable] = useState(() => online && navigator.onLine === false);
   const loaded = useRef(false);
   useEffect(() => {
@@ -91,7 +96,10 @@ export function useAccount(online: boolean) {
   const signOutHere = () => {
     setSignOutFailed(false);
     signOut().then(
-      () => location.assign(`${homeAddress("online")}?signedout`),
+      () => {
+        keepLastPlayer(null);
+        location.assign(`${homeAddress("online")}?signedout`);
+      },
       (e) => {
         console.warn("couldn't sign out", e);
         setSignOutFailed(true);
@@ -115,6 +123,8 @@ export function useAccount(online: boolean) {
     unreachable,
     finishing,
     profile,
+    /** Who to show as playing: the player once the server says, and until then whoever it last said. */
+    shown: profile ?? lastSeen,
     setProfile,
     inProgress,
     latestOnline,

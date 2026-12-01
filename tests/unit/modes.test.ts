@@ -49,4 +49,5 @@ test("online has a profile for each handle, and offline has none", () => {
   for (const path of ["/online/players/", "/online/players/ab/", "/online/players/9lives/", "/online/players/a-b/", "/online/players/Thrud/games/", "/offline/players/Thrud/"]) expect(placeOf(path), path).toBeNull();
   expect(routedLinks("/online/scores/").test("/online/players/Thrud/")).toBe(true);
   expect(pageHeads().map(([directory]) => directory)).not.toContain("online/players/");
+  expect(pageHeads().filter(([, , game]) => game).map(([directory]) => directory)).toEqual(["online/play/", "online/watch/", "offline/play/", "offline/watch/"]);
 });

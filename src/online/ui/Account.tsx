@@ -23,10 +23,12 @@ interface AccountBarProps {
 
 /** Who's signed in, in the landing bar, with their account's menu, or the way to sign in. */
 export function AccountBar({ profile, onSignIn, signingIn, onSignOut }: AccountBarProps) {
-  if (profile?.signedIn) return <AccountMenu profile={profile} onSignOut={onSignOut} />;
+  // not known yet, which is neither signed in nor out
+  if (!profile) return null;
+  if (profile.signedIn) return <AccountMenu profile={profile} onSignOut={onSignOut} />;
   return (
     <button type="button" class="account" onClick={onSignIn} disabled={signingIn}>
-      {profile?.email ? "Verify Email…" : "Sign In"}
+      {profile.email ? "Verify Email…" : "Sign In"}
     </button>
   );
 }
