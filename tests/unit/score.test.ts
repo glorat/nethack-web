@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { expectedScoringMs, scoreGame, type ScoreDeps } from "../../src/online/score";
-import { waitShown } from "../../src/ui/dialogs/GameOverDialog";
+import { waitShown } from "../../src/ui/dialogs/score-wait";
 
 const GAME = "00000000-0000-4000-8000-000000000001";
 

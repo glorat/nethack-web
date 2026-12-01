@@ -1,7 +1,7 @@
 import type { MenuItem } from "../protocol";
 import { tileBox, tileStyle, type TileSheet } from "../tiles";
 import { textStyle } from "./colors";
-import { headingStyle } from "./dialogs/MenuDialog";
+import { headingStyle } from "./menu-style";
 
 const ICON = 24;
 
