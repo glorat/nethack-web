@@ -59,3 +59,24 @@ const run = (entry: MenuEntry) => {
     </div>
   </nav>
 </template>
+
+<style scoped>
+/* over dialogs too, as Cocoa's menus are, though commands wait for the game to want one */
+.menubar { display: flex; flex: none; gap: 2px; padding: 2px 6px; background: var(--panel-2); border-bottom: 1px solid var(--border); position: relative; z-index: 11; }
+.menubar-backdrop { position: fixed; inset: 0; }
+.menubar-menu { position: relative; }
+.menubar-list {
+  position: absolute; top: 100%; left: 0; min-width: 220px; padding: 4px; display: flex; flex-direction: column;
+  max-height: calc(100vh - 40px); overflow-y: auto;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.menubar-list button { display: flex; justify-content: space-between; gap: 24px; background: none; border: none; padding: 4px 10px; border-radius: 4px; text-align: left; }
+.menubar-list button:hover:not(:disabled) { background: var(--menu-hover); color: var(--on-menu-hover); }
+.menubar-list hr { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
+.menubar-key { color: var(--muted); font-family: var(--mono); }
+.menubar-check { display: inline-block; width: 16px; }
+.menubar-list button:hover:not(:disabled) .menubar-key { color: inherit; }
+@media (pointer: coarse) {
+  .menubar-list { max-height: calc(100vh - 56px); }
+}
+</style>

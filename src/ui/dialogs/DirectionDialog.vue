@@ -97,3 +97,11 @@ const vertical = computed(() => [
     </div>
   </div>
 </template>
+
+<style scoped>
+.direction-dialog { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 0; width: calc(3 * 64px + 2 * 6px + 28px + 2px); }
+.direction-grid { display: grid; grid-template-columns: repeat(3, 64px); gap: 6px; }
+.direction-vertical { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.direction-key { font-family: var(--mono); color: var(--muted); }
+.direction-arrow { font-size: 18px; }
+</style>

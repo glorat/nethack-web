@@ -32,3 +32,15 @@ const slots = computed(() => {
     <button v-for="(s, i) in slots" :key="i" class="equip-slot" :title="s.title" :disabled="!s.letter" :style="s.style" @click="s.letter && emit('choose', s.letter)" />
   </div>
 </template>
+
+<style scoped>
+.equip-slot {
+  width: 32px; height: 32px; padding: 0; border: 0; border-radius: 3px;
+  background-color: var(--slot); background-repeat: no-repeat;
+  /* an actual border would shrink the background's painting area and shift the tile */
+  box-shadow: inset 0 0 0 1px var(--border);
+  image-rendering: auto;
+}
+.equip-slot:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--border-hover); }
+.equip-slot:disabled { opacity: 1; }
+</style>

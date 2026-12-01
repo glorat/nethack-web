@@ -81,3 +81,13 @@ const chart = computed(() => {
     </ul>
   </div>
 </template>
+
+<style scoped>
+/* each scored game a dot, the best so far a step line */
+.chart { display: block; width: 100%; height: auto; margin-top: 6px; }
+.chart .axis { fill: var(--muted); font: 11px var(--type); }
+.legend i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; vertical-align: 1px; }
+.legend .k-dot { border-radius: 50%; background: color-mix(in srgb, var(--text) 55%, transparent); }
+.legend .k-won { border-radius: 50%; background: var(--hp); }
+.legend .k-best { height: 2px; width: 14px; vertical-align: 4px; background: var(--mode); }
+</style>

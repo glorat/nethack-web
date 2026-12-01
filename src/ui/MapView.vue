@@ -363,3 +363,21 @@ const searchWiki = (term: string) => {
     <div v-if="tip" class="tooltip" role="tooltip" :style="{ left: `${tip.left}px`, top: `${tip.top}px` }">{{ tip.text }}</div>
   </div>
 </template>
+
+<style scoped>
+.map-pane { position: relative; flex: 1; min-height: 0; display: flex; }
+.map-zoom { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 4px; }
+.map-zoom button { width: 28px; padding: 2px 0; opacity: 0.8; }
+.map-zoom .ascii-toggle { width: auto; padding: 2px 8px; }
+.map-zoom .ascii-toggle[aria-pressed="true"] { background: var(--action); border-color: var(--action); color: var(--on-action); }
+/* over the menu bar, so a click there closes this menu first */
+.context-backdrop { position: fixed; inset: 0; z-index: 12; }
+.context-menu {
+  position: fixed; display: flex; flex-direction: column; padding: 4px; min-width: 160px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+.context-menu button { text-align: left; background: none; border: none; padding: 4px 10px; border-radius: 4px; }
+.context-menu button:hover { background: var(--border); }
+.show-inventory { position: absolute; top: 8px; right: 20px; font-size: 11px; padding: 2px 8px; opacity: 0.8; }
+</style>

@@ -41,3 +41,9 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
     </div>
   </div>
 </template>
+
+<style scoped>
+.about-dialog { width: min(480px, 92vw); }
+.about-dialog p { margin: 0; line-height: 1.45; }
+.about-dialog a { color: var(--link); }
+</style>

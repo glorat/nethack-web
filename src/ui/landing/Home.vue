@@ -115,3 +115,13 @@ const settingsDone = (text: string | null) => {
   </main>
   <GameSettingsDialog v-if="editingOptions" :text="savedOptions()" :on-done="settingsDone" />
 </template>
+
+<style scoped>
+.landing-main { display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); gap: 28px; align-items: start; max-width: 1120px; margin: 0 auto; padding: 32px 16px; }
+.landing-col { display: grid; gap: 28px; align-content: start; min-width: 0; }
+@media (max-width: 900px) {
+  /* one column: the way in, then the room, then the rest */
+  .landing-main { display: flex; flex-direction: column; align-items: stretch; gap: 28px; }
+  .landing-col { display: contents; }
+}
+</style>

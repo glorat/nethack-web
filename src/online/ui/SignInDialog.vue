@@ -162,3 +162,16 @@ const gamesSwapped = (n: number) =>
     </div>
   </div>
 </template>
+
+<style scoped>
+.sign-in-backdrop { align-items: flex-start; overflow-y: auto; padding: 12vh 16px 16px; user-select: auto; }
+.sign-in-dialog .dialog-close { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; padding: 0; background: none; border: none; color: var(--muted); }
+.sign-in-dialog .dialog-close:hover { color: var(--bright); }
+.sign-in-tabs { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid var(--rule); }
+.sign-in-google { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40px; color: var(--bright); font-weight: 600; }
+.sign-in-or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12.5px; }
+.sign-in-or span { flex: 1; height: 1px; background: var(--rule); }
+.sign-in-note { color: var(--danger); }
+.sign-in-password { display: flex; gap: 8px; }
+.sign-in-password input { flex: 1; min-width: 0; }
+</style>

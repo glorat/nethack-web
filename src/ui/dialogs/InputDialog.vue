@@ -31,3 +31,7 @@ const onKey = (e: KeyboardEvent) => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.input-dialog form { display: contents; }
+</style>

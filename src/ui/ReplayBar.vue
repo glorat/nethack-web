@@ -66,3 +66,13 @@ const go = (chapter: ReplayChapter) => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.replay-track { position: relative; display: flex; flex: 1 1 160px; min-width: 120px; }
+.replay-track input[type="range"] { flex: 1; min-width: 0; }
+.replay-mark:disabled { cursor: default; opacity: 0.6; }
+.replay-chapters { display: flex; gap: 6px; overflow-x: auto; flex: 1 0 100%; padding: 2px 0; }
+.replay-chapter { flex: none; padding: 2px 10px; border-radius: 999px; font-size: 12px; }
+.replay-chapter small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.replay-turn { font-variant-numeric: tabular-nums; white-space: nowrap; }
+</style>

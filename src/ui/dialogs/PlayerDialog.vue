@@ -218,3 +218,22 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
     </div>
   </div>
 </template>
+
+<style scoped>
+.player-dialog { width: min(720px, 92vw); }
+/* the lists stay side by side, and scroll with the text when it wraps below them on a small screen */
+.player-lists { display: flex; flex-wrap: wrap; gap: 10px; min-height: 0; overflow-y: auto; container-type: inline-size; padding: 4px; margin: -4px; }
+.player-list { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 6px; }
+.player-item:disabled { opacity: 0.35; }
+.player-about { flex: 1 1 240px; color: var(--muted); line-height: 1.45; }
+.player-about p { margin: 0 0 10px; }
+.player-portrait { display: block; width: 96px; height: 96px; margin-bottom: 8px; background-repeat: no-repeat; }
+/* where the text has wrapped below the lists, the portrait would only push the buttons down */
+@container (max-width: 539px) {
+  /* the guidebook wraps below the lists here and no longer fits without clipping */
+  .player-about { display: none; }
+  /* 13 roles at 32px each fit the phone's list; the icons already carry the row */
+  .player-item { padding-top: 0; padding-bottom: 0; }
+}
+.player-icon { width: 32px; height: 32px; flex: none; background-repeat: no-repeat; }
+</style>

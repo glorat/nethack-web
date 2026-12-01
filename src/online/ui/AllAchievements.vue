@@ -38,3 +38,10 @@ const count = computed(() => earned(props.list).length);
     </div>
   </div>
 </template>
+
+<style scoped>
+.achievements-dialog { width: min(720px, 92vw); }
+.achievements-groups { overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+.achievements-groups h3 { margin: 0 0 8px; font-size: 14px; }
+.achievements-groups h3 small { color: var(--muted); font-weight: normal; }
+</style>

@@ -4,8 +4,9 @@ import { createApp } from "vue";
 import { createRouter, createWebHistory, RouterView } from "vue-router";
 import { homeAddress, isGamePage, placeOf, rootMode, routedLinks } from "./port/modes";
 import { holdOffUpdates, registerServiceWorker } from "./sw/register";
-import SitePage from "./ui/SitePage.vue";
+// before any component, so the components' own styles come after the shared ones
 import "./styles.css";
+import SitePage from "./ui/SitePage.vue";
 
 // a game page is always a document of its own, and holds off a new version from its load, before its own code arrives
 const opened = placeOf(location.pathname);

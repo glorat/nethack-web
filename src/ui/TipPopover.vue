@@ -57,3 +57,16 @@ watch(() => props.open, place, { flush: "post" });
     </div>
   </div>
 </template>
+
+<style scoped>
+/* under dialogs, so a prompt that comes while it is open is seen */
+.tip-backdrop { position: fixed; inset: 0; z-index: 9; }
+.tip-popover {
+  position: fixed; max-width: 320px; padding: 6px 10px; font-size: calc(12px * var(--text-scale));
+  background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+.tip-popover p { margin: 0 0 6px; }
+.tip-popover p:last-child { margin: 0; }
+.tip-popover kbd { font-family: var(--mono); padding: 0 4px; border: 1px solid var(--border-hover); border-radius: 3px; }
+</style>

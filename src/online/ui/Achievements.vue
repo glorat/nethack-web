@@ -31,3 +31,8 @@ const close = () => {
     <AllAchievements v-if="all" :list="list" @close="close" />
   </section>
 </template>
+
+<style scoped>
+.achievement-progress { display: block; width: 100%; height: 6px; margin: 0 0 12px; accent-color: var(--hp); }
+.link-button { margin-top: 12px; padding: 0; background: none; border: none; color: var(--link); font: inherit; text-decoration: underline; cursor: pointer; }
+</style>

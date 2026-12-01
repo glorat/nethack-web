@@ -98,3 +98,16 @@ const showLine = (line: number) => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.settings-dialog { width: min(900px, 94vw); max-width: none; }
+.settings-body { display: grid; grid-template-columns: minmax(220px, 1fr) 2fr; gap: 14px; min-height: 0; }
+@media (max-width: 640px) {
+  .settings-body { grid-template-columns: 1fr; }
+}
+.settings-common { display: flex; flex-direction: column; gap: 12px; }
+.setting-label { font-size: 12px; color: var(--muted); }
+.options-text { font: 12px/1.4 var(--mono); height: 50vh; resize: vertical; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px; user-select: text; }
+.settings-problems ul { margin: 0; padding-left: 18px; }
+.settings-problems { color: var(--danger); font-size: 13px; max-height: 20vh; overflow: auto; }
+</style>

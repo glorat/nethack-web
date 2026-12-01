@@ -68,3 +68,7 @@ const another = () => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.sign-in-aside { color: var(--muted); font-size: 12.5px; }
+</style>
