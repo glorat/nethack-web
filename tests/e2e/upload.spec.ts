@@ -705,11 +705,14 @@ test("the landing page says when it can't reach the server, and offline still pl
   await online(page);
   await page.route(EMULATORS, (route) => route.abort());
   await page.goto("/online/");
-  await page.getByLabel("Who are you?").fill(`No${Date.now() % 100000}`);
+  const name = `No${Date.now() % 100000}`;
+  await page.getByLabel("Who are you?").fill(name);
   await page.getByRole("button", { name: "Play Online" }).click();
   await expect(page.getByRole("alert")).toContainText(/can't reach the server/i, { timeout: 15_000 });
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("link", { name: "Play Offline Instead" }).click();
+  // the offline home keeps its own name, not one given online
+  await page.getByLabel("Who are you?").fill(name);
   await page.getByRole("button", { name: /^Play Offline/ }).click();
   await page.getByRole("dialog", { name: "Choose your character" }).waitFor({ timeout: 15_000 });
 });
@@ -757,7 +760,7 @@ test("an online game in another tab doesn't hold up an offline game coming back"
 
   const onlineTab = await context.newPage();
   await online(onlineTab);
-  await onlineTab.addInitScript(() => localStorage.removeItem("nethack-web.name"));
+  await onlineTab.addInitScript(() => localStorage.removeItem("nethack-web.onlineName"));
   await untilPlaying(onlineTab, `${name}x`);
 
   const offline = await context.newPage();
@@ -1098,12 +1101,16 @@ test("signing out comes home as a new player, and signing in again brings the ac
   const account = page.locator(".landing-bar .account");
   await expect(account).toHaveText(handle);
 
-  // a reload shows them at once, before the server has said who they are
+  // a reload shows them at once, before the server has said who they are, but nothing to play until it has
   await page.route(/\/europe-west1\/user$/, () => {});
   await page.reload();
   await expect(account).toHaveText(handle);
+  await expect(page.locator(".start-card").getByRole("status")).toHaveText("Loading…");
+  await expect(page.getByLabel("Who are you?")).toHaveCount(0);
+  await expect(page.locator(".start-buttons")).toHaveCount(0);
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Hello ${handle}, welcome to NetHack!`);
 
   await account.click();
   await expect(page.locator(".account-who")).toContainText(email);
@@ -1111,11 +1118,16 @@ test("signing out comes home as a new player, and signing in again brings the ac
   await expect(page.getByRole("menuitem", { name: "Sign Out" })).toHaveCount(0);
   await expect(account).toBeFocused();
 
-  await page.evaluate(() => localStorage.setItem("nethack-web.name", "Sofia"));
+  await page.evaluate(() => {
+    localStorage.setItem("nethack-web.onlineName", "Sofia");
+    localStorage.setItem("nethack-web.name", "Offy");
+  });
   await account.click();
   await Promise.all([page.waitForEvent("load"), page.getByRole("menuitem", { name: "Sign Out" }).click()]);
   // the next player here is someone new, so not greeted by the last one's name
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome to NetHack!");
+  // the offline home's name is its own
+  expect(await page.evaluate(() => localStorage.getItem("nethack-web.name"))).toBe("Offy");
   await expect(page.getByRole("status")).toHaveText("You're signed out. Your games and handle are kept for when you sign in again.");
   await expect(page.locator(".landing-bar .account")).toHaveText("Sign In");
   await expect.poll(() => new URL(page.url()).searchParams.has("signedout")).toBe(false);
@@ -1219,7 +1231,7 @@ test("the landing page lists every online game in progress, latest first, once t
   await online(page);
   await page.addInitScript(() => {
     localStorage.setItem("nethack-web.lastMode", "online");
-    localStorage.setItem("nethack-web.name", "Someone");
+    localStorage.setItem("nethack-web.onlineName", "Someone");
   });
   const game = (n: number, name: string) => ({ game: `${n}${n}${n}${n}${n}${n}${n}${n}-${n}${n}${n}${n}-4${n}${n}${n}-8${n}${n}${n}-${`${n}`.repeat(12)}`, name, startedAt: Date.UTC(2026, 10, n), lastPlayedAt: Date.UTC(2026, 10, n, 12) });
   let games = [game(1, "Older")];

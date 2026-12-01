@@ -24,6 +24,9 @@ const props = defineProps<{
   continuing: { as: string; go: () => void } | null;
   /** The player is choosing how to play, in the `choice` slot in place of the buttons. */
   choosing: boolean;
+  /** Whether who's playing is known, without which there's nothing to offer yet. */
+  ready: boolean;
+  slowToReady: boolean;
   offlineReady: boolean;
   refs: StartRefs;
 }>();
@@ -75,6 +78,7 @@ function useScreenAdvice() {
       <p class="start-sub">{{ continuing ? "" : `${PITCH} ` }}{{ sub }}</p>
       <SmallScreen v-if="advice !== 'none' && !playAnyway && !choosing" :advice="advice" @play-anyway="playAnywayNow" />
       <slot v-else-if="choosing" name="choice" />
+      <p v-else-if="!ready" class="start-loading"><span v-if="slowToReady" role="status">Loading…</span></p>
       <template v-else>
         <template v-if="changing">
           <label for="name">Who are you?</label>
@@ -116,4 +120,6 @@ function useScreenAdvice() {
 <style scoped>
 .start-card { display: flex; flex-direction: column; gap: 12px; overflow-wrap: anywhere; }
 .start-card h1 { margin: 0; font: 400 38px/1.05 var(--display); color: var(--bright); }
+/* about the buttons' height, so they come in without moving what's below */
+.start-loading { min-height: 40px; color: var(--muted); }
 </style>

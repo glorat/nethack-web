@@ -38,6 +38,8 @@ export const useAccount = defineStore("account", () => {
 
   const inProgress = ref<GameSummary[]>([]);
   const profile = ref<Profile | null>(null);
+  /** Whether the server has said who's playing and what they have going, or failed to. */
+  const known = ref(!online || refused);
   const lastSeen = online ? lastPlayer() : null;
   watch(profile, (p, before) => {
     if (!p) return;
@@ -88,6 +90,7 @@ export const useAccount = defineStore("account", () => {
         loadProfile().then((p) => (profile.value = p), lost("read the profile")),
       ]).then(() => {
         loaded = true;
+        known.value = true;
         // answered after all, if slowly
         if (!failed) unreachable.value = false;
       });
@@ -101,7 +104,7 @@ export const useAccount = defineStore("account", () => {
       () => {
         keepLastPlayer(null);
         forgetOwnCopies();
-        forgetName();
+        forgetName("online");
         location.assign(`${homeAddress("online")}?signedout`);
       },
       (e) => {
@@ -129,6 +132,7 @@ export const useAccount = defineStore("account", () => {
     refused,
     unreachable,
     finishing,
+    known,
     profile,
     /** Who to show as playing: the player once the server says, and until then whoever it last said. */
     shown: computed(() => profile.value ?? lastSeen),

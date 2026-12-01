@@ -450,7 +450,7 @@ watch(
       }
       return;
     }
-    const name = playerName(new URLSearchParams(location.search).get("name") ?? savedName());
+    const name = playerName(new URLSearchParams(location.search).get("name") ?? savedName(PLACE.mode));
     if (!name) location.replace(LANDING_PATH);
     else if (loaded && !playing.value) {
       if (shadowing) shadow = new ShadowClient(new URL(import.meta.env.BASE_URL, location.href).href, (s) => (shadowStatus.value = s));

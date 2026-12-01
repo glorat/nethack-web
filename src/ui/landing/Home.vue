@@ -13,6 +13,7 @@ import Leaderboard from "../../online/ui/Leaderboard.vue";
 import OnlineChoice from "../../online/ui/OnlineChoice.vue";
 import OnlineGames from "../../online/ui/OnlineGames.vue";
 import { useAccount } from "../../online/ui/account";
+import { useSlow } from "../../online/ui/slow";
 import { onlineAddress } from "../../online/session";
 import { offlineGameUnder } from "../../offline/progress";
 import DeviceGames from "../../offline/ui/DeviceGames.vue";
@@ -32,13 +33,16 @@ const frame = useFrame();
 const account = useAccount();
 const online = frame.mode === "online";
 useTitle(headOf(frame.mode, "home").title);
-const name = useName(() => account.profile?.handle);
+const name = useName(frame.mode, () => account.profile?.handle);
 const { remembered, changing } = name;
 const editingOptions = ref(false);
 const choosingOnline = ref(false);
 // a reload would lose what's being typed
 usePageState(() => ({ busy: editingOptions.value || name.name.value !== remembered.value, dialogOpen: editingOptions.value || choosingOnline.value }));
 const onlinePanels = computed(() => online && !account.refused);
+// who's playing decides the greeting, the name and the game to continue, so none shows before it's known
+const ready = computed(() => account.known || account.unreachable);
+const slowToKnow = useSlow(() => !ready.value);
 // each asks once, as it appears, which has to be as the signed-in player
 const accountPanels = computed(() => onlinePanels.value && !account.finishing);
 
@@ -50,12 +54,12 @@ const playOffline = () => {
   if (!n) return;
   // where the browser won't keep the name, the address carries it to the game
   const path = playAddress("offline");
-  location.assign(saveName(n) ? path : `${path}?name=${encodeURIComponent(n)}`);
+  location.assign(saveName("offline", n) ? path : `${path}?name=${encodeURIComponent(n)}`);
 };
 const chooseOnline = () => {
   const n = playerName(name.name.value);
   if (!n) return;
-  saveName(n);
+  saveName("online", n);
   choosingOnline.value = true;
 };
 const backFromOnline = () => {
@@ -86,6 +90,8 @@ const settingsDone = (text: string | null) => {
         :signed-in="!!account.shown?.signedIn"
         :continuing="continuing"
         :choosing="choosingOnline"
+        :ready="ready"
+        :slow-to-ready="slowToKnow"
         :offline-ready="frame.offlineReady"
         :refs="refs"
         @play="online ? chooseOnline() : playOffline()"
