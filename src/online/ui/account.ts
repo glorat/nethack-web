@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref, watch } from "vue";
 import { homeAddress, placeOf } from "../../port/modes";
+import { forgetName } from "../../port/name";
 import type { Profile } from "../account";
 import { finishSignIn, listOnlineGames, loadProfile, signOut } from "../server/api";
 import { forgetOwnCopies } from "../last-copy";
@@ -100,6 +101,7 @@ export const useAccount = defineStore("account", () => {
       () => {
         keepLastPlayer(null);
         forgetOwnCopies();
+        forgetName();
         location.assign(`${homeAddress("online")}?signedout`);
       },
       (e) => {

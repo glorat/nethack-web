@@ -29,3 +29,11 @@ export function saveName(name: string): boolean {
     return false;
   }
 }
+
+export function forgetName(): void {
+  try {
+    localStorage.removeItem(NAME_KEY);
+  } catch {
+    // nothing kept, so nothing to forget
+  }
+}

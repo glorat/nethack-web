@@ -3,15 +3,17 @@ import { savedName } from "../../port/name";
 
 export type NameState = ReturnType<typeof useName>;
 
-/** The character's name: the one kept here, and the one being typed. A player's handle is a good start for one. */
-export function useName(handle: () => string | null | undefined): { remembered: string; changing: Ref<boolean>; change: () => void; name: Ref<string> } {
-  const remembered = savedName();
-  const changing = ref(!remembered);
-  const name = ref(remembered);
+/** The character's name: the one kept here, or else the player's handle, and the one being typed. */
+export function useName(handle: () => string | null | undefined): { remembered: Ref<string>; changing: Ref<boolean>; change: () => void; name: Ref<string> } {
+  const remembered = ref(savedName());
+  const changing = ref(!remembered.value);
+  const name = ref(remembered.value);
   watch(
     handle,
     (h) => {
-      if (h && !name.value) name.value = h;
+      if (!h || remembered.value || name.value) return;
+      remembered.value = name.value = h;
+      changing.value = false;
     },
     { immediate: true },
   );
