@@ -5,6 +5,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "n
 import { join, relative, resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import preact from "@preact/preset-vite";
+import vue from "@vitejs/plugin-vue";
 import { type Head, pageHeads } from "./src/port/site-pages";
 import { DEFAULT_TILE_SET, TILE_SETS } from "./src/port/tilesets";
 
@@ -176,7 +177,7 @@ export default defineConfig({
     __CORE_COMMIT__: JSON.stringify(coreCommit()),
     __GUIDEBOOK_CHARACTERS__: JSON.stringify(guidebookCharacters()),
   },
-  plugins: [preact(), shareFonts(), preloadFonts(), serviceWorker(), appCopies()],
+  plugins: [preact(), vue(), shareFonts(), preloadFonts(), serviceWorker(), appCopies()],
   worker: { format: "es" },
   // in production the site's Pages Functions put the server's public data here; in development, the emulator's
   server: { proxy: { "/v1/": { target: "http://127.0.0.1:5299", rewrite: (path) => `/demo-nethack/europe-west1/publicData${path}` } } },

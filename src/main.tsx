@@ -3,9 +3,13 @@ import { useLayoutEffect } from "preact/hooks";
 import { LocationProvider, Route, Router, lazy, useLocation } from "preact-iso";
 import { homeAddress, isGamePage, keepLastMode, lastMode, placeOf, rootMode, routedLinks } from "./port/modes";
 import { holdOffUpdates, registerServiceWorker } from "./sw/register";
-import { LoadFailed } from "./ui/LoadFailed";
-import { NotFound } from "./ui/NotFound";
+import { island } from "./ui/island";
+import VueLoadFailed from "./ui/LoadFailed.vue";
+import VueNotFound from "./ui/NotFound.vue";
 import "./styles.css";
+
+const LoadFailed = island(VueLoadFailed);
+const NotFound = island(VueNotFound);
 
 // a game page is always a document of its own, and holds off a new version from its load, before its own code arrives
 const opened = placeOf(location.pathname);
@@ -19,7 +23,7 @@ const onDemand = <P,>(load: () => Promise<ComponentType<P>>) =>
   lazy(() =>
     load().catch((e: unknown): ComponentType<P> => {
       console.warn("couldn't load the page", e);
-      return LoadFailed;
+      return () => <LoadFailed />;
     }),
   );
 
