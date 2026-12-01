@@ -1101,13 +1101,21 @@ test("signing out comes home as a new player, and signing in again brings the ac
   const account = page.locator(".landing-bar .account");
   await expect(account).toHaveText(handle);
 
-  // a reload shows them at once, before the server has said who they are, but nothing to play until it has
+  // a reload shows them at once, before the server has said who they are, but nothing to play or greet by until it has
   await page.route(/\/europe-west1\/user$/, () => {});
+  await page.evaluate(() => localStorage.setItem("nethack-web.onlineName", "Early"));
   await page.reload();
   await expect(account).toHaveText(handle);
-  await expect(page.locator(".start-card").getByRole("status")).toHaveText("Loading…");
+  const loading = page.locator(".start-card").getByRole("status");
+  await expect(loading).toHaveText("Loading…");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome to NetHack!");
   await expect(page.getByLabel("Who are you?")).toHaveCount(0);
   await expect(page.locator(".start-buttons")).toHaveCount(0);
+  // Enter with nothing focused waits too, rather than starting a game
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "New game" })).toHaveCount(0);
+  await expect(loading).toHaveText("Loading…");
+  await page.evaluate(() => localStorage.removeItem("nethack-web.onlineName"));
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Hello ${handle}, welcome to NetHack!`);
