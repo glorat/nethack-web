@@ -1,3 +1,5 @@
+import { PiniaColada } from "@pinia/colada";
+import { createPinia } from "pinia";
 import { createApp } from "vue";
 import { createRouter, createWebHistory, RouterView } from "vue-router";
 import { homeAddress, isGamePage, placeOf, rootMode, routedLinks } from "./port/modes";
@@ -32,4 +34,9 @@ addEventListener("click", (e: MouseEvent) => {
   void router.push(link.href.replace(location.origin, ""));
 });
 
-createApp(RouterView).use(router).mount("#app");
+createApp(RouterView)
+  .use(router)
+  .use(createPinia())
+  // what's shown is asked for again when it's shown again, not when the window is focused or the connection comes back
+  .use(PiniaColada, { queryOptions: { refetchOnWindowFocus: false, refetchOnReconnect: false } })
+  .mount("#app");

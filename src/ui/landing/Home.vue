@@ -12,7 +12,7 @@ import LastOnlineGame from "../../online/ui/LastOnlineGame.vue";
 import Leaderboard from "../../online/ui/Leaderboard.vue";
 import OnlineChoice from "../../online/ui/OnlineChoice.vue";
 import OnlineGames from "../../online/ui/OnlineGames.vue";
-import type { FinishedGame } from "../../online/results";
+import { useAccount } from "../../online/ui/account";
 import { onlineAddress } from "../../online/session";
 import { offlineGameUnder } from "../../offline/progress";
 import DeviceGames from "../../offline/ui/DeviceGames.vue";
@@ -29,13 +29,12 @@ import StartFrame, { type StartRefs } from "./StartFrame.vue";
 defineProps<{ returning: boolean }>();
 
 const frame = useFrame();
-const { account } = frame;
+const account = useAccount();
 const online = frame.mode === "online";
 useTitle(headOf(frame.mode, "home").title);
 const name = useName(() => account.profile?.handle);
 const { remembered, changing } = name;
 const editingOptions = ref(false);
-const deletions = ref(0);
 const choosingOnline = ref(false);
 // a reload would lose what's being typed
 usePageState(() => ({ busy: editingOptions.value || name.name.value !== remembered, dialogOpen: editingOptions.value || choosingOnline.value }));
@@ -69,11 +68,6 @@ const continuing = computed(() => {
   if (online) return latest && { as: latest.name, go: () => location.assign(onlineAddress(latest.name, { game: latest.game })) };
   return offlineGameUnder(remembered) ? { as: remembered, go: playOffline } : null;
 });
-const deleted = (game: FinishedGame) => {
-  account.finished = account.finished!.filter((g) => g.game !== game.game);
-  // a deletion can change both
-  deletions.value++;
-};
 const settingsDone = (text: string | null) => {
   if (text !== null && !saveOptions(text)) return false;
   editingOptions.value = false;
@@ -102,7 +96,7 @@ const settingsDone = (text: string | null) => {
         <!-- one is already the Continue button -->
         <GamesInProgress v-if="account.inProgress.length > 1" :games="account.inProgress" />
         <LastOnlineGame :games="account.finished" :can-sign-in="!!account.profile && !account.profile.signedIn" @sign-in="account.signIn" />
-        <Achievements :reload="deletions" />
+        <Achievements />
       </template>
       <DeviceGames v-if="!online" />
       <Help :open="!returning" />
@@ -114,10 +108,10 @@ const settingsDone = (text: string | null) => {
     </div>
     <div class="landing-col">
       <SceneFrame :hero="remembered && !changing ? remembered : null" :notes="!returning" />
-      <Leaderboard v-if="accountPanels" :reload="deletions" />
+      <Leaderboard v-if="accountPanels" />
     </div>
     <!-- across both columns, as a row needs the width for its death and its actions -->
-    <OnlineGames v-if="accountPanels" :games="account.finished" @deleted="deleted" />
+    <OnlineGames v-if="accountPanels" :games="account.finished" @deleted="account.gameDeleted" />
   </main>
   <GameSettingsDialog v-if="editingOptions" :text="savedOptions()" :on-done="settingsDone" />
 </template>
