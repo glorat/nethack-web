@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { keepLastPlayer, lastPlayer } from "../../src/online/last-player";
+import { keepLastPlayer, lastPlayer, samePlayer } from "../../src/online/last-player";
 
 let stored: Map<string, string>;
 beforeEach(() => {
@@ -28,4 +28,17 @@ test("a browser that keeps nothing has no last player, and keeping one doesn't t
   vi.stubGlobal("localStorage", { getItem: () => { throw new Error("denied"); }, setItem: () => { throw new Error("denied"); }, removeItem: () => { throw new Error("denied"); } });
   expect(lastPlayer()).toBeNull();
   expect(() => keepLastPlayer({ signedIn: false, handle: null, email: null, request: null })).not.toThrow();
+});
+
+test("a player is the same one as before while signed in or out alike, and when granted a handle they hadn't", () => {
+  const anonymous = { signedIn: false, handle: null };
+  const unnamed = { signedIn: true, handle: null };
+  const named = { signedIn: true, handle: "Lf" };
+  expect(samePlayer(anonymous, anonymous)).toBe(true);
+  expect(samePlayer(unnamed, named)).toBe(true);
+  expect(samePlayer(named, named)).toBe(true);
+  expect(samePlayer(null, named)).toBe(false);
+  expect(samePlayer(anonymous, named)).toBe(false);
+  expect(samePlayer(named, { signedIn: true, handle: "Lg" })).toBe(false);
+  expect(samePlayer(named, unnamed)).toBe(false);
 });
