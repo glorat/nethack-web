@@ -8,12 +8,10 @@ import OnlineGameRow from "./OnlineGameRow.vue";
 const SHOWN = 10;
 
 defineProps<{ games: FinishedGame[] | null }>();
-const emit = defineEmits<{ deleted: [game: FinishedGame] }>();
 
 const note = ref("");
 const heading = ref<HTMLHeadingElement | null>(null);
 const gone = (deleted: FinishedGame) => {
-  emit("deleted", deleted);
   note.value = `Deleted ${described(deleted)}. You have a sad feeling for a moment, then it passes.`;
   // the row that held focus has gone
   heading.value?.focus();

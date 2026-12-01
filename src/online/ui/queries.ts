@@ -1,9 +1,9 @@
-import { useQuery, useQueryCache } from "@pinia/colada";
+import { useMutation, useQuery, useQueryCache } from "@pinia/colada";
 import { toValue, type MaybeRefOrGetter } from "vue";
 import type { Period } from "../../port/high-scores";
 import { keepCopy, lastCopy } from "../last-copy";
 import type { FinishedGame } from "../results";
-import { listFinishedGames, loadAchievements, loadLeaderboard } from "../server/api";
+import { deleteFinishedGame, listFinishedGames, loadAchievements, loadLeaderboard } from "../server/api";
 import { loadBoard, loadPlayer } from "../server/public-data";
 
 /** A server read that says in the console when it fails; what to show then is the page's. */
@@ -17,11 +17,14 @@ const logged =
 
 /** A list read that keeps its last copy, which shows while it's asked for again. */
 const remembered = <T>(name: () => string, what: string, read: () => Promise<T[]>) => ({
-  query: () =>
-    logged(what, read)().then((list) => {
-      keepCopy(name(), list);
+  query: () => {
+    // kept under what was asked for, whatever's shown by the time it comes
+    const asked = name();
+    return logged(what, read)().then((list) => {
+      keepCopy(asked, list);
       return list;
-    }),
+    });
+  },
   placeholderData: () => lastCopy<T>(name()),
 });
 
@@ -43,16 +46,24 @@ export const useBoard = (period: MaybeRefOrGetter<Period>) =>
 export const usePlayer = (handle: MaybeRefOrGetter<string>) =>
   useQuery({ key: () => ["player", toValue(handle).toLowerCase()], query: () => logged("load a player's record", () => loadPlayer(toValue(handle)))() });
 
-/** After a game is deleted: it goes from the player's list, and what it counted towards is asked for again. */
-export function useGameDeleted() {
+/** Deletes one of the player's finished games; what it counted towards is asked for again. `forget` takes it off their list. */
+export function useDeleteGame() {
   const cache = useQueryCache();
-  return (game: FinishedGame) => {
-    cache.setQueryData<FinishedGame[]>(["finished-games"], (games) => {
-      const left = (games ?? []).filter((g) => g.game !== game.game);
-      keepCopy("finished-games", left);
-      return left;
-    });
-    void cache.invalidateQueries({ key: ["leaderboard"] });
-    void cache.invalidateQueries({ key: ["achievements"] });
+  const { mutateAsync } = useMutation({
+    mutation: (game: string) => deleteFinishedGame(game),
+    onSuccess: (done) => {
+      if (done !== "deleted") return;
+      for (const key of [["leaderboard"], ["achievements"], ["board"], ["player"]]) void cache.invalidateQueries({ key });
+    },
+  });
+  const forget = (game: string) => {
+    const games = cache.getQueryData<FinishedGame[]>(["finished-games"]);
+    // a list shown from its last copy is asked for again, as what the server sends next may predate the deletion
+    if (!games) return void cache.invalidateQueries({ key: ["finished-games"] });
+    cache.setQueryData(
+      ["finished-games"],
+      games.filter((g) => g.game !== game),
+    );
   };
+  return { deleteGame: mutateAsync, forget };
 }
