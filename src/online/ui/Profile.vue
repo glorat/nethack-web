@@ -4,6 +4,7 @@ import { computed } from "vue";
 import { scoresAddress } from "../../port/modes";
 import type { PlayerRecord } from "../server/public-data";
 import { usePlayer } from "./queries";
+import { useSlow } from "./slow";
 import { shareAddress } from "../share";
 import ProgressChart from "./ProgressChart.vue";
 import ScoreTable from "./ScoreTable.vue";
@@ -12,8 +13,9 @@ import { day } from "./profile-dates";
 
 const props = defineProps<{ handle: string; yourHandle: string | null }>();
 
-const { data, error } = usePlayer(() => props.handle);
+const { data, error, isLoading } = usePlayer(() => props.handle);
 const record = computed((): PlayerRecord | null | "failed" | undefined => (data.value !== undefined ? data.value : error.value ? "failed" : undefined));
+const slow = useSlow(() => record.value === undefined && isLoading.value);
 const found = computed(() => (record.value && record.value !== "failed" ? record.value : null));
 // as the player chose it, whatever case the address has
 useTitle(() => `${found.value ? found.value.handle : props.handle} · nethack.app · Online`);
@@ -27,7 +29,12 @@ const earnedGroups = computed(() => {
 </script>
 
 <template>
-  <main v-if="record === undefined" class="page-main" />
+  <main v-if="record === undefined" class="page-main">
+    <section v-if="slow" class="frame" aria-labelledby="player-loading">
+      <h1 class="frame-label" id="player-loading">{{ handle }}</h1>
+      <p class="empty" role="status">Loading…</p>
+    </section>
+  </main>
   <main v-else-if="!found" class="page-main">
     <section class="frame" aria-labelledby="player-missing">
       <h1 class="frame-label" id="player-missing">{{ handle }}</h1>

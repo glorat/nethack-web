@@ -5,6 +5,7 @@ import { type Period, PERIODS, periodStart } from "../../port/high-scores";
 import { scoresAddress } from "../../port/modes";
 import type { BoardEntry } from "../server/public-data";
 import { useBoard } from "./queries";
+import { useSlow } from "./slow";
 import ScoreTable from "./ScoreTable.vue";
 
 const TABS: Record<Period, string> = { all: "All Time", month: "This Month", today: "Today" };
@@ -17,8 +18,9 @@ const EMPTY: Record<Period, string> = {
 
 const props = defineProps<{ period: Period; yourHandle: string | null }>();
 
-const { data, error } = useBoard(() => props.period);
+const { data, error, isLoading } = useBoard(() => props.period);
 const board = computed((): BoardEntry[] | "failed" | undefined => data.value ?? (error.value ? "failed" : undefined));
+const slow = useSlow(() => board.value === undefined && isLoading.value);
 const heading = computed(() => {
   const { period } = props;
   const now = new Date();
@@ -53,6 +55,7 @@ const heading = computed(() => {
         <ScoreTable v-else-if="board.length" :rows="board" player :your-handle="yourHandle" />
         <p v-else class="empty">{{ EMPTY[period] }}</p>
       </template>
+      <p v-else-if="slow" class="empty" role="status">Loading…</p>
     </section>
   </main>
 </template>

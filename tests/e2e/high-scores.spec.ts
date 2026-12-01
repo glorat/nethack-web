@@ -82,3 +82,47 @@ test("offline has no high scores page", async ({ page }) => {
   await page.goto("/offline/scores/");
   await expect(page.getByText("There's nothing at this address.")).toBeVisible();
 });
+
+test("a board that's slow to come says it's coming, and one that's quick doesn't flash a placeholder", async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/v1\/leaderboard\.json$/, async (route) => {
+    await held;
+    await route.fulfill({ json: { entries: BOARDS["leaderboard.json"] } });
+  });
+  await page.goto("/online/scores/");
+  await expect(page.getByRole("status").filter({ hasText: "Loading…" })).toBeVisible();
+  release();
+  await expect(page.locator(".scores tbody tr")).toHaveCount(2);
+  await expect(page.getByText("Loading…")).toHaveCount(0);
+
+  await page.unroute(/\/v1\/leaderboard\.json$/);
+  await boards(page);
+  const seen: string[] = [];
+  await page.exposeFunction("sawLoading", () => seen.push("Loading…"));
+  await page.addInitScript(() =>
+    new MutationObserver(() => {
+      if (document.body?.innerText.includes("Loading…")) (window as unknown as { sawLoading(): void }).sawLoading();
+    }).observe(document, { subtree: true, childList: true, characterData: true }),
+  );
+  await page.goto("/online/scores/?when=month");
+  await expect(page.locator(".scores tbody tr")).toHaveCount(1);
+  expect(seen).toEqual([]);
+});
+
+test("a board seen before shows at once on the next visit, while it's asked for again", async ({ page }) => {
+  await boards(page);
+  await page.goto("/online/scores/");
+  await expect(page.locator(".scores tbody tr")).toHaveCount(2);
+
+  await page.unroute(/\/v1\/leaderboard(\/(month|today))?\.json$/);
+  let asked = false;
+  await page.route(/\/v1\/leaderboard\.json$/, () => {
+    asked = true;
+    // never answered, as if the server were slow
+  });
+  await page.reload();
+  await expect(page.locator(".scores tbody tr")).toHaveCount(2);
+  await expect(page.locator(".scores tbody tr").first()).toContainText("Thrud");
+  expect(asked).toBe(true);
+});
