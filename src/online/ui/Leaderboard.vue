@@ -3,6 +3,7 @@
 import { computed } from "vue";
 import { afterPlayer, ascended, type LeaderboardEntry } from "../results";
 import { useLeaderboard } from "./queries";
+import { useSlow } from "./slow";
 import { shareAddress } from "../share";
 import { playerAddress, scoresAddress } from "../../port/modes";
 
@@ -10,15 +11,17 @@ import { playerAddress, scoresAddress } from "../../port/modes";
 const SHOWN = 10;
 
 const endedOn = (at: number) => new Date(at).toLocaleDateString(undefined, { dateStyle: "medium" });
-const { data } = useLeaderboard();
+const { data, isLoading } = useLeaderboard();
 const entries = computed(() => data.value ?? null);
+const slow = useSlow(() => !entries.value && isLoading.value);
 const classOf = (entry: LeaderboardEntry) => [ascended(entry.result) && "ascended", entry.yours && "yours"].filter(Boolean).join(" ") || undefined;
 </script>
 
 <template>
-  <section v-if="entries" class="frame landing-device" aria-labelledby="high-scores">
+  <section v-if="entries || slow" class="frame landing-device" aria-labelledby="high-scores">
     <h2 class="frame-label" id="high-scores">High scores</h2>
-    <template v-if="entries.length">
+    <p v-if="!entries" class="empty" role="status">Loading…</p>
+    <template v-else-if="entries.length">
       <div class="leaderboard-head" aria-hidden="true">
         <small>No</small>
         <small>Points</small>

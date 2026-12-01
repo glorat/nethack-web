@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import { homeAddress, placeOf } from "../../port/modes";
 import type { Profile } from "../account";
 import { finishSignIn, listOnlineGames, loadProfile, signOut } from "../server/api";
+import { forgetOwnCopies } from "../last-copy";
 import { keepLastPlayer, lastPlayer } from "../last-player";
 import type { GameSummary } from "../session";
 import { useFinishedGames, useGameDeleted } from "./queries";
@@ -38,7 +39,10 @@ export const useAccount = defineStore("account", () => {
   const profile = ref<Profile | null>(null);
   const lastSeen = online ? lastPlayer() : null;
   watch(profile, (p) => {
-    if (p) keepLastPlayer(p);
+    if (!p) return;
+    // the lists kept from last time were another player's
+    if (p.signedIn !== lastSeen?.signedIn || p.handle !== lastSeen?.handle) forgetOwnCopies();
+    keepLastPlayer(p);
   });
   const unreachable = ref(online && navigator.onLine === false);
   let loaded = false;
@@ -95,6 +99,7 @@ export const useAccount = defineStore("account", () => {
     signOut().then(
       () => {
         keepLastPlayer(null);
+        forgetOwnCopies();
         location.assign(`${homeAddress("online")}?signedout`);
       },
       (e) => {
@@ -104,17 +109,20 @@ export const useAccount = defineStore("account", () => {
     );
   };
   const finishedGames = useFinishedGames(() => online && !refused && !finishing.value);
+  /** The games to show, which may be the last copy while the server is asked. */
   const finished = computed(() => finishedGames.data.value ?? null);
+  /** The games as the server says, for what depends on them. */
+  const finishedKnown = computed(() => (finishedGames.isPlaceholderData.value ? null : finished.value));
   const gameDeleted = useGameDeleted();
-  const gamesHere = computed(() => inProgress.value.length + (finished.value?.length ?? 0));
+  const gamesHere = computed(() => inProgress.value.length + (finishedKnown.value?.length ?? 0));
   // a player with games here most likely wants to keep them, and one with none has nothing to lose by signing in
   const signIn = () => {
     signInFailed.value = false;
     signInStart.value = { tab: gamesHere.value > 0 ? "new" : "sign in" };
   };
-  watch([() => profile.value !== null, () => finished.value !== null], () => {
+  watch([() => profile.value !== null, () => finishedKnown.value !== null], () => {
     // the games here choose the tab it opens on
-    if (askedToSignIn && profile.value && !profile.value.signedIn && finished.value !== null) signIn();
+    if (askedToSignIn && profile.value && !profile.value.signedIn && finishedKnown.value !== null) signIn();
   });
   return {
     refused,
