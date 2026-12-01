@@ -12,5 +12,6 @@
     "isolatedModules": true,
     "types": ["vite/client"]
   },
-  "include": ["src", "tests/unit", "tools/bot"]
+  "include": ["src", "tests/unit", "tools/bot"],
+  "vueCompilerOptions": { "strictTemplates": true }
 }
