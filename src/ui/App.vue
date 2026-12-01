@@ -68,7 +68,6 @@ const LANDING_PATH = homeAddress(PLACE.mode);
 // online, the core's list holds only this browser's games, while the site's high scores hold everyone's
 const unshown = (request: GameRequest) => PLACE.mode === "online" && request.kind === "text" && isHighScoreList(request.lines);
 
-
 interface Pending {
   id: number;
   request: Exclude<GameRequest, { kind: "key" } | { kind: "poskey" }>;
@@ -370,7 +369,6 @@ watch(
     if (on !== null && !replay.value) saveAscii(on);
   },
 );
-
 
 // keys typed before a dialog opened are its first keys, once its listeners are attached
 watch(pending, (p) =>
