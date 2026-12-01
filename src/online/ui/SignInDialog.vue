@@ -174,4 +174,8 @@ const gamesSwapped = (n: number) =>
 .sign-in-note { color: var(--danger); }
 .sign-in-password { display: flex; gap: 8px; }
 .sign-in-password input { flex: 1; min-width: 0; }
+/* a finger's target, as for every other button on a touch screen */
+@media (pointer: coarse) {
+  .sign-in-google { min-height: 44px; }
+}
 </style>
