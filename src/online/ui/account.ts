@@ -4,7 +4,7 @@ import { homeAddress, placeOf } from "../../port/modes";
 import type { Profile } from "../account";
 import { finishSignIn, listOnlineGames, loadProfile, signOut } from "../server/api";
 import { forgetOwnCopies } from "../last-copy";
-import { keepLastPlayer, lastPlayer } from "../last-player";
+import { keepLastPlayer, lastPlayer, samePlayer } from "../last-player";
 import type { GameSummary } from "../session";
 import { useFinishedGames } from "./queries";
 import type { SignInStart } from "./sign-in";
@@ -38,10 +38,10 @@ export const useAccount = defineStore("account", () => {
   const inProgress = ref<GameSummary[]>([]);
   const profile = ref<Profile | null>(null);
   const lastSeen = online ? lastPlayer() : null;
-  watch(profile, (p) => {
+  watch(profile, (p, before) => {
     if (!p) return;
-    // the lists kept from last time were another player's
-    if (p.signedIn !== lastSeen?.signedIn || p.handle !== lastSeen?.handle) forgetOwnCopies();
+    // the lists kept from before were another player's
+    if (!samePlayer(before ?? lastSeen, p)) forgetOwnCopies();
     keepLastPlayer(p);
   });
   const unreachable = ref(online && navigator.onLine === false);

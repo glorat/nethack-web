@@ -26,3 +26,8 @@ export function keepLastPlayer(profile: Profile | null): void {
     // a browser that keeps nothing shows the player once they're known
   }
 }
+
+/** Whether `now` can be the player `before` was: signed in or not alike, and a handle granted to one without counts as them. */
+export function samePlayer(before: Pick<Profile, "signedIn" | "handle"> | null, now: Pick<Profile, "signedIn" | "handle">): boolean {
+  return before !== null && now.signedIn === before.signedIn && (before.handle === null || now.handle === before.handle);
+}
