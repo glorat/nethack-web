@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { NH_COLORS, textStyle } from "../../src/ui/colors";
-import { headingStyle } from "../../src/ui/dialogs/MenuDialog";
+import { headingStyle } from "../../src/ui/menu-style";
 
 test("a menu line keeps its color, and no color is the default text color", () => {
   expect(textStyle(2, 0)).toEqual({ color: NH_COLORS[2] });
