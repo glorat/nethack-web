@@ -1,0 +1,365 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
+import { cursorColor } from "../port/cursor";
+import { tooltipText, wikiTerm, wikiUrl } from "../port/describe";
+import { useTooltip } from "./tooltip";
+import { COLNO, ROWNO, type GameState } from "../port/state";
+import { drawTile, sheetForCell, type TileSheet } from "../tiles";
+import { asciiCell, type AsciiFont, drawSymbol, MAP_BACKGROUND } from "./ascii";
+import { drawMarks } from "./marks";
+import { centerOn, clipAround } from "./scroll";
+import petMarkUrl from "./petmark.png";
+
+const props = defineProps<{
+  state: GameState;
+  sheet: TileSheet;
+  cell: number;
+  /** How far the map is zoomed from its starting size. */
+  scale: number;
+  ascii: boolean;
+  /** Whether the map follows the hero, centering it wherever it overflows. */
+  centerHero: boolean;
+  /** The player's choice for the ASCII map, else the default. */
+  asciiFont: AsciiFont | null;
+  /** Absent until the core has read its options, which would overrule a switch made before. */
+  onAscii?: (on: boolean) => void;
+  onClick: (x: number, y: number, button: number) => void;
+  describe: (x: number, y: number) => Promise<string | null>;
+  /** 0 goes back to the starting size. */
+  onZoom: (step: -1 | 0 | 1) => void;
+  /** Present while the inventory sidebar is hidden. */
+  onShowInventory?: () => void;
+}>();
+/** `toolbar`: buttons over the map's bottom-left corner. */
+defineSlots<{ toolbar(): unknown }>();
+
+interface ContextMenu {
+  x: number;
+  y: number;
+  left: number;
+  top: number;
+  /** What to search the wiki for; null while farlook is asked, or when it has nothing to say. */
+  term: string | null;
+}
+
+// how far a pinch goes for one zoom step, near Cocoa's 0.15 magnification (Safari's scale is times 100)
+const PINCH_STEP = 15;
+
+// CLICK_1 / CLICK_2 in the core
+const CLICK_PRIMARY = 1;
+const CLICK_SECONDARY = 2;
+
+const canvas = ref<HTMLCanvasElement | null>(null);
+const scroller = ref<HTMLDivElement | null>(null);
+const pane = ref<HTMLDivElement | null>(null);
+const { show: showTip, hide: hideTip, shown: tip } = useTooltip();
+let hover: { x: number; y: number } | null = null;
+const petMark = shallowRef<HTMLImageElement | null>(null);
+const menu = shallowRef<ContextMenu | null>(null);
+const menuEl = ref<HTMLDivElement | null>(null);
+
+const image = new Image();
+image.onload = () => (petMark.value = image);
+image.src = petMarkUrl;
+
+const cancelTooltip = () => {
+  hover = null;
+  hideTip();
+};
+
+// what was under the mouse may have moved or gone
+watch(() => props.state.map, cancelTooltip);
+
+const text = computed(() => (props.ascii ? asciiCell(props.cell, props.asciiFont, props.scale) : null));
+// the map's columns are always `cell` wide; a non-square sheet makes its rows taller
+const tileHeight = computed(() => Math.max(1, Math.round((props.cell * props.sheet.height) / props.sheet.width)));
+// the Rogue level is drawn as text even with tiles on, in squares the size of the tiles, as Cocoa does
+const symbols = computed(() => text.value ?? (props.state.status.rogue_level ? { ...asciiCell(props.cell, null, props.scale), width: props.cell } : null));
+const width = computed(() => text.value?.width ?? props.cell);
+const height = computed(() => text.value?.height ?? (symbols.value ? props.cell : tileHeight.value));
+const tiles = computed(() => (text.value ? null : sheetForCell(props.sheet, width.value, height.value)));
+// BL_HP is the polymorphed form's while polymorphed, as Cocoa's u.mh
+const cursorStroke = computed(() => cursorColor(Number(props.state.status.BL_HP?.text), Number(props.state.status.BL_HPMAX?.text)));
+
+// a font the canvas asked for draws only once it has come
+const fontsLoaded = ref(0);
+const loaded = () => fontsLoaded.value++;
+onMounted(() => document.fonts.addEventListener("loadingdone", loaded));
+onBeforeUnmount(() => document.fonts.removeEventListener("loadingdone", loaded));
+
+const draw = () => {
+  const ctx = canvas.value?.getContext("2d");
+  if (!ctx) return;
+  const w = width.value;
+  const h = height.value;
+  const { state, sheet } = props;
+  const sym = symbols.value;
+  const sheetTiles = tiles.value;
+  ctx.imageSmoothingEnabled = w < sheet.width || h < sheet.height;
+  ctx.fillStyle = MAP_BACKGROUND;
+  ctx.fillRect(0, 0, COLNO * w, ROWNO * h);
+  for (let y = 0; y < ROWNO; y++) {
+    for (let x = 0; x < COLNO; x++) {
+      const c = state.map[y * COLNO + x];
+      if (!c) continue;
+      if (sym) {
+        drawSymbol(ctx, sym, c.symbol, c.color, x * w, y * h, c.customColor);
+      } else if (sheetTiles) {
+        drawTile(ctx, sheetTiles, c.bgTile, x * w, y * h, w, h);
+        drawTile(ctx, sheetTiles, c.tile, x * w, y * h, w, h);
+      }
+      if (c.marks) drawMarks(ctx, c.marks, x * w, y * h, w, h, petMark.value);
+    }
+  }
+  if (state.cursor) {
+    ctx.strokeStyle = cursorStroke.value;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(state.cursor.x * w + 0.5, state.cursor.y * h + 0.5, w - 1, h - 1);
+  }
+};
+// before paint: resizing the canvas has cleared it
+onMounted(draw);
+watch(
+  [
+    () => props.state.map,
+    () => props.state.cursor,
+    cursorStroke,
+    () => props.sheet,
+    tiles,
+    () => props.cell,
+    width,
+    height,
+    () => symbols.value?.font,
+    () => symbols.value?.width,
+    petMark,
+    fontsLoaded,
+  ],
+  draw,
+  { flush: "post" },
+);
+
+// the middle of the view in squares, kept as it scrolls: once the canvas has been resized, the browser
+// has already clamped the scroll position to it
+let shownSize = { width: width.value, height: height.value };
+let middle: { x: number; y: number } | null = null;
+const recordMiddle = () => {
+  const el = scroller.value;
+  if (el)
+    middle = {
+      x: (el.scrollLeft + el.clientWidth / 2) / shownSize.width,
+      y: (el.scrollTop + el.clientHeight / 2) / shownSize.height,
+    };
+};
+
+// a zoom keeps what was in the middle of the view there, then keeps the hero in view, as Cocoa's does
+watch(
+  [width, height],
+  ([w, h]) => {
+    const el = scroller.value;
+    if (shownSize.width === w && shownSize.height === h) return;
+    if (!middle) recordMiddle();
+    shownSize = { width: w, height: h };
+    if (!el || !middle) return;
+    el.scrollLeft = middle.x * w - el.clientWidth / 2;
+    el.scrollTop = middle.y * h - el.clientHeight / 2;
+    const { cursor } = props.state;
+    if (cursor) {
+      if (props.centerHero) centerOn(el, cursor.x, cursor.y, w, h);
+      else clipAround(el, cursor.x, cursor.y, w, h);
+    }
+    recordMiddle();
+  },
+  { flush: "post" },
+);
+
+// a trackpad pinch arrives as a wheel with ctrlKey in most browsers and as gesture events in Safari;
+// either would otherwise zoom the page
+let pinched = 0;
+let idle = 0;
+let gestureScale = 1;
+const pinch = (by: number) => {
+  pinched += by;
+  clearTimeout(idle);
+  idle = window.setTimeout(() => (pinched = 0), 200);
+  if (Math.abs(pinched) < PINCH_STEP) return;
+  props.onZoom(pinched > 0 ? 1 : -1);
+  pinched = 0;
+};
+const onWheel = (e: WheelEvent) => {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  pinch(-e.deltaY);
+};
+const onGestureStart = (e: Event) => {
+  e.preventDefault();
+  gestureScale = 1;
+};
+const onGestureChange = (e: Event) => {
+  e.preventDefault();
+  const next = (e as Event & { scale: number }).scale;
+  pinch((next - gestureScale) * 100);
+  gestureScale = next;
+};
+onMounted(() => {
+  const el = pane.value!;
+  el.addEventListener("wheel", onWheel, { passive: false });
+  el.addEventListener("gesturestart", onGestureStart);
+  el.addEventListener("gesturechange", onGestureChange);
+});
+onBeforeUnmount(() => {
+  const el = pane.value!;
+  el.removeEventListener("wheel", onWheel);
+  el.removeEventListener("gesturestart", onGestureStart);
+  el.removeEventListener("gesturechange", onGestureChange);
+  clearTimeout(idle);
+});
+
+// follow the hero, centering it whenever the map overflows and the setting asks for it
+const follow = () => {
+  const el = scroller.value;
+  const { cursor } = props.state;
+  if (!el || !cursor) return;
+  if (props.centerHero) centerOn(el, cursor.x, cursor.y, shownSize.width, shownSize.height);
+  else clipAround(el, cursor.x, cursor.y, shownSize.width, shownSize.height);
+};
+// after the next paint, once the panels above have taken their size, and once for changes that come together
+let following = 0;
+const followSoon = () => {
+  if (following) return;
+  following = requestAnimationFrame(() =>
+    setTimeout(() => {
+      following = 0;
+      follow();
+    }),
+  );
+};
+onMounted(followSoon);
+watch([() => props.state.cursor, () => props.centerHero], followSoon);
+onBeforeUnmount(() => cancelAnimationFrame(following));
+
+const square = (e: MouseEvent) => {
+  const rect = (e.currentTarget as HTMLCanvasElement).getBoundingClientRect();
+  const x = Math.floor((e.clientX - rect.left) / width.value);
+  const y = Math.floor((e.clientY - rect.top) / height.value);
+  return x >= 1 && x < COLNO && y >= 0 && y < ROWNO ? { x, y } : null;
+};
+
+const click = (e: MouseEvent) => {
+  e.preventDefault();
+  cancelTooltip();
+  const at = square(e);
+  if (at) props.onClick(at.x, at.y, CLICK_PRIMARY);
+};
+
+const openMenu = (e: MouseEvent) => {
+  e.preventDefault();
+  cancelTooltip();
+  const at = square(e);
+  if (!at) return;
+  const opened = { ...at, left: e.clientX, top: e.clientY, term: null };
+  menu.value = opened;
+  props.describe(at.x, at.y).then((text) => {
+    const term = text ? wikiTerm(text) : "";
+    if (term && menu.value === opened) menu.value = { ...opened, term };
+  });
+};
+
+// flip the menu above or left of the pointer where it would run off the window, as a native menu does
+watch(
+  menu,
+  (m) => {
+    const el = menuEl.value;
+    if (!m || !el) return;
+    const { width, height } = el.getBoundingClientRect();
+    const left = m.left + width > window.innerWidth ? m.left - width : m.left;
+    const top = m.top + height > window.innerHeight ? m.top - height : m.top;
+    el.style.left = `${Math.max(0, left)}px`;
+    el.style.top = `${Math.max(0, top)}px`;
+  },
+  { flush: "post" },
+);
+
+const closeMenu = () => (menu.value = null);
+// any other key closes the menu and still plays
+const onMenuKey = (e: KeyboardEvent) => {
+  if (e.key === "Escape") {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  closeMenu();
+};
+watch(menu, (m, before) => {
+  if (!m === !before) return;
+  if (m) {
+    window.addEventListener("keydown", onMenuKey, true);
+    window.addEventListener("blur", closeMenu);
+  } else {
+    window.removeEventListener("keydown", onMenuKey, true);
+    window.removeEventListener("blur", closeMenu);
+  }
+});
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", onMenuKey, true);
+  window.removeEventListener("blur", closeMenu);
+});
+
+const move = (e: MouseEvent) => {
+  const at = square(e);
+  if (at && hover?.x === at.x && hover.y === at.y) return;
+  cancelTooltip();
+  if (!at) return;
+  showTip(
+    async () => {
+      const text = await props.describe(at.x, at.y);
+      return text && tooltipText(text);
+    },
+    e.clientX + 12,
+    e.clientY + 16,
+  );
+  hover = at;
+};
+const scrolled = () => {
+  cancelTooltip();
+  menu.value = null;
+  recordMiddle();
+};
+const lookHere = (m: ContextMenu) => {
+  menu.value = null;
+  props.onClick(m.x, m.y, CLICK_SECONDARY);
+};
+const searchWiki = (term: string) => {
+  menu.value = null;
+  window.open(wikiUrl(term), "_blank", "noopener");
+};
+</script>
+
+<template>
+  <div ref="pane" class="map-pane">
+    <div ref="scroller" class="map" @scroll="scrolled">
+      <canvas
+        ref="canvas"
+        :data-cursor="state.cursor ? `${state.cursor.x},${state.cursor.y}` : undefined"
+        :width="COLNO * width"
+        :height="ROWNO * height"
+        @click="click"
+        @contextmenu="openMenu"
+        @mousemove="move"
+        @mouseleave="cancelTooltip"
+      />
+    </div>
+    <button v-if="onShowInventory" class="show-inventory" @click="onShowInventory">Show Inventory</button>
+    <slot name="toolbar" />
+    <div class="map-zoom">
+      <button class="ascii-toggle" :aria-pressed="ascii" :disabled="!onAscii" @click="onAscii?.(!ascii)">ASCII</button>
+      <button aria-label="Zoom out" @click="onZoom(-1)">−</button>
+      <button aria-label="Zoom in" @click="onZoom(1)">+</button>
+    </div>
+    <div v-if="menu" class="context-backdrop" @mousedown="menu = null" @contextmenu.prevent>
+      <div ref="menuEl" class="context-menu" role="menu" @mousedown.stop>
+        <button role="menuitem" @click="lookHere(menu)">Look here</button>
+        <button v-if="menu.term" role="menuitem" @click="searchWiki(menu.term)">Search the NetHack Wiki for ‘{{ menu.term }}’</button>
+      </div>
+    </div>
+    <div v-if="tip" class="tooltip" role="tooltip" :style="{ left: `${tip.left}px`, top: `${tip.top}px` }">{{ tip.text }}</div>
+  </div>
+</template>
