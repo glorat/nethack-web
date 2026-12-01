@@ -335,7 +335,8 @@
   /* a frame with its label set into the top line */
   .frame { position: relative; margin: 0; padding: 22px 16px 16px; border: 1px solid var(--frame); min-width: 0; }
   .frame-label { position: absolute; top: 0; left: 12px; transform: translateY(-50%); margin: 0; padding: 0 6px; background: var(--bg); color: var(--label); font: 400 20px/1 var(--display); letter-spacing: 0.04em; }
-  .frame p { margin: 8px 0 0; }
+  /* flush, so the frame's padding and its layout's own gap do the spacing */
+  :where(.frame) p { margin: 0; }
   .frame ul { margin: 0; padding-left: 18px; }
   .frame li + li { margin-top: 4px; }
   details.frame > summary { list-style: none; cursor: pointer; min-height: 4px; }
@@ -391,8 +392,6 @@
   .periods a { display: block; padding: 6px 14px; color: var(--text); text-decoration: none; }
   .periods a:hover { color: var(--bright); }
   .periods a[aria-current="page"] { background: var(--mode); color: var(--on-action); font-weight: 600; }
-  .frame p.period-note { margin: 0 0 4px; }
-  .empty { margin: 8px 0 4px; }
   .page-head h1 small { font: 16px var(--type); color: var(--muted); letter-spacing: 0; }
 
   /* a player's record: label over value, as the game's own status lines */

@@ -17,3 +17,7 @@ defineProps<{ open: boolean }>();
     <p>The <a :href="WIKI_URL" target="_blank" rel="noopener">NetHack Wiki</a> covers everything.</p>
   </details>
 </template>
+
+<style scoped>
+ul + p { margin-top: 8px; }
+</style>
