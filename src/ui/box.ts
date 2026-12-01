@@ -2,7 +2,7 @@
  * Box-drawing glyph geometry, U+2500-U+257F, ported from Ghostty's sprite face.
  *
  * Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors. MIT licensed;
- * see public/third-party-licenses.txt.
+ * see licenses/not-from-npm.txt.
  *
  * Derived from ghostty src/font/sprite/draw/box.zig. Ghostty draws solid box
  * characters as filled cell-aligned rectangles rather than xterm's strokes, so

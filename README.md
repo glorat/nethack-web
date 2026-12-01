@@ -6,7 +6,7 @@ the [NetHack Cocoa](https://github.com/glorat/nethack-cocoa) front end.
 
 ## Licence
 
-NetHack and this web port are under the NetHack General Public License ([LICENSE](LICENSE)). The site also includes the software listed in `public/third-party-licenses.txt`.
+NetHack and this web port are under the NetHack General Public License ([LICENSE](LICENSE)). The site also includes the software listed in its `third-party-licenses.txt`, which the build writes from `licenses/not-from-npm.txt` and the npm packages it bundles.
 
 ## Layout
 
