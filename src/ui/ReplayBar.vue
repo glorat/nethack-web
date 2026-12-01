@@ -1,0 +1,68 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import type { ReplayControl, ReplayProgress } from "../protocol";
+import { REPLAY_SPEEDS, type ReplayChapter } from "./replay-bar";
+
+const props = defineProps<{
+  progress: ReplayProgress;
+  lastTurn: number;
+  turnsPerSecond: number;
+  control: (control: ReplayControl) => void;
+  chapters?: ReplayChapter[];
+}>();
+const emit = defineEmits<{
+  /** A chapter chosen, after the replay is told to go there. */
+  chapter: [chapter: ReplayChapter];
+  download: [];
+  exit: [];
+}>();
+
+const chapters = computed(() => props.chapters ?? []);
+// the last one the replay has gone past
+const current = computed(() => {
+  const { line, ended } = props.progress;
+  return chapters.value.reduce((at, c, i) => (c.line < line || (ended && !ended.error) ? i : at), -1);
+});
+const go = (chapter: ReplayChapter) => {
+  props.control({ action: "seek", line: chapter.line });
+  emit("chapter", chapter);
+};
+</script>
+
+<template>
+  <div class="replay-bar" role="toolbar" aria-label="Replay">
+    <button :disabled="progress.seeking" @click="control({ action: progress.playing ? 'pause' : 'play' })">{{ progress.playing ? "Pause" : progress.ended ? "Play Again" : "Play" }}</button>
+    <button :disabled="progress.seeking || progress.playing || !!progress.ended" @click="control({ action: 'step' })">Step</button>
+    <select aria-label="Speed" @change="control({ action: 'speed', turnsPerSecond: Number(($event.target as HTMLSelectElement).value) })">
+      <option v-for="s in REPLAY_SPEEDS" :key="s.label" :value="String(s.turnsPerSecond)" :selected="s.turnsPerSecond === turnsPerSecond">{{ s.label }}</option>
+    </select>
+    <span class="replay-track">
+      <input type="range" aria-label="Turn" min="0" :max="lastTurn" :value="progress.turn" :disabled="progress.seeking" @change="control({ action: 'seek', turn: Number(($event.target as HTMLInputElement).value) })" />
+      <template v-if="lastTurn > 0">
+        <!-- the chapter row below offers the same, for keyboards and screen readers -->
+        <button
+          v-for="(c, i) in chapters"
+          :key="i"
+          type="button"
+          :class="`replay-mark ${c.kind}`"
+          :style="{ left: `${Math.min(100, (c.turn / lastTurn) * 100)}%` }"
+          :title="`Turn ${c.turn}: ${c.text}`"
+          :aria-label="`Go to turn ${c.turn}: ${c.text}`"
+          tabindex="-1"
+          aria-hidden="true"
+          :disabled="progress.seeking"
+          @click="go(c)"
+        />
+      </template>
+    </span>
+    <span class="replay-turn">{{ progress.seeking ? "Going to turn…" : `Turn ${progress.turn} of ${lastTurn}` }}</span>
+    <span v-if="progress.ended?.error" class="replay-error">This replay is no longer available.</span>
+    <span v-if="progress.ended && !progress.ended.error" class="replay-done">End of the recording</span>
+    <span class="replay-spacer" />
+    <button @click="emit('download')">Download</button>
+    <button @click="emit('exit')">Exit Replay</button>
+    <div v-if="chapters.length" class="replay-chapters" role="group" aria-label="Chapters">
+      <button v-for="(c, i) in chapters" :key="i" type="button" :class="`replay-chapter ${c.kind}`" :aria-current="i === current ? 'step' : undefined" :disabled="progress.seeking" @click="go(c)"><small>T{{ c.turn }}</small> {{ c.text }}</button>
+    </div>
+  </div>
+</template>
