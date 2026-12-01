@@ -36,7 +36,12 @@ export const useAchievements = () => useQuery({ key: ["achievements"], ...rememb
 
 /** The player's finished online games, once `enabled`: until a sign-in is finished they're still the anonymous player's. */
 export const useFinishedGames = (enabled: MaybeRefOrGetter<boolean>) =>
-  useQuery({ key: ["finished-games"], ...remembered(() => "finished-games", "list finished online games", listFinishedGames), enabled: () => toValue(enabled) });
+  useQuery({
+    // made only once enabled, so the copy it shows is read after a sign-in has forgotten the one before
+    key: () => (toValue(enabled) ? ["finished-games"] : ["finished-games", "not yet"]),
+    ...remembered(() => "finished-games", "list finished online games", listFinishedGames),
+    enabled: () => toValue(enabled),
+  });
 
 /** One of the high score boards. */
 export const useBoard = (period: MaybeRefOrGetter<Period>) =>

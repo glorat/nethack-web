@@ -1144,10 +1144,17 @@ test("signing in to an account that's already someone's shows that account's fin
   const theirs = page.locator(".online-scores li", { hasText: name });
   await expect(theirs).toBeVisible({ timeout: 20_000 });
 
+  // not even for a moment, as this browser's last copy of its games
+  await page.addInitScript((name) => {
+    new MutationObserver(() => {
+      if ([...document.querySelectorAll(".online-scores li")].some((li) => li.textContent?.includes(name))) sessionStorage.setItem("sawTheirs", "1");
+    }).observe(document, { subtree: true, childList: true });
+  }, name);
   await signInWithGoogle(page, email, true);
   await expect(page.locator(".landing-bar .account")).toHaveText("Signed In", { timeout: 20_000 });
   await page.waitForTimeout(2000);
   await expect(theirs).toHaveCount(0);
+  expect(await page.evaluate(() => sessionStorage.getItem("sawTheirs"))).toBeNull();
 });
 
 test("the leaderboard ranks a game under its player's handle, never the character's name", async ({ page }) => {
