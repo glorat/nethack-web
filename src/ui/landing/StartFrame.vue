@@ -1,0 +1,106 @@
+<!-- The Play frame: who's playing, and the game to start or carry on. What each does is the mode's, from the page. -->
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, type Ref } from "vue";
+import type { GameMode } from "../../port/modes";
+import { playerName } from "../../port/name";
+import { PITCH } from "../../port/pitch";
+import { PLAY_ANYWAY_KEY, screenAdvice } from "../../port/screen-fit";
+import Keyed from "./Keyed.vue";
+import type { NameState } from "./name";
+import SmallScreen from "./SmallScreen.vue";
+
+export interface StartRefs {
+  form: Ref<HTMLFormElement | null>;
+  playButton: Ref<HTMLButtonElement | null>;
+  continueButton: Ref<HTMLButtonElement | null>;
+  settingsButton: Ref<HTMLButtonElement | null>;
+}
+
+const props = defineProps<{
+  mode: GameMode;
+  name: NameState;
+  signedIn: boolean;
+  /** The game to carry on, and its character's name. */
+  continuing: { as: string; go: () => void } | null;
+  /** The player is choosing how to play, in the `choice` slot in place of the buttons. */
+  choosing: boolean;
+  offlineReady: boolean;
+  refs: StartRefs;
+}>();
+const emit = defineEmits<{
+  /** Plays as the name given. */
+  play: [];
+  settings: [];
+}>();
+
+const online = computed(() => props.mode === "online");
+const advice = useScreenAdvice();
+const playAnyway = ref(localStorage.getItem(PLAY_ANYWAY_KEY) === "1");
+const { remembered, changing, change, name } = props.name;
+const valid = computed(() => playerName(name.value).length > 0);
+const as = computed(() => (online.value ? "Online" : "Offline"));
+// as the game greets the character, not the player's handle
+const greeting = computed(() => (remembered && !changing.value ? `Hello ${remembered}, welcome to NetHack!` : "Welcome to NetHack!"));
+const sub = computed(() =>
+  online.value ? `Finished games go on the public high scores.${props.signedIn ? "" : " Sign in, and your games follow you to any device."}` : "Your games stay in this browser, seen by no one else, and aren't backed up.",
+);
+
+const submit = () => {
+  // Enter does what's highlighted
+  if (props.continuing) props.continuing.go();
+  else emit("play");
+};
+const playAnywayNow = () => {
+  localStorage.setItem(PLAY_ANYWAY_KEY, "1");
+  playAnyway.value = true;
+};
+
+/** Whether this screen is too narrow for a game, and what would fit, kept up to date as a tablet turns. */
+function useScreenAdvice() {
+  const read = () => screenAdvice(innerWidth, Math.max(screen.width, screen.height), matchMedia("(pointer: coarse)").matches);
+  const advice = ref(read());
+  const changed = () => (advice.value = read());
+  onMounted(() => addEventListener("resize", changed));
+  onBeforeUnmount(() => removeEventListener("resize", changed));
+  return advice;
+}
+</script>
+
+<template>
+  <section class="frame start-frame" aria-labelledby="start-title">
+    <div class="frame-label" aria-hidden="true">Play</div>
+    <form class="start-card" :ref="(el) => (refs.form.value = el as HTMLFormElement | null)" @submit.prevent="submit">
+      <h1 id="start-title">{{ greeting }}</h1>
+      <p class="start-sub">{{ continuing ? "" : `${PITCH} ` }}{{ sub }}</p>
+      <SmallScreen v-if="advice !== 'none' && !playAnyway && !choosing" :advice="advice" @play-anyway="playAnywayNow" />
+      <slot v-else-if="choosing" name="choice" />
+      <template v-else>
+        <template v-if="changing">
+          <label for="name">Who are you?</label>
+          <input id="name" v-model="name" autofocus maxlength="31" />
+        </template>
+        <div class="start-buttons">
+          <button v-if="continuing" type="submit" class="primary" :disabled="!online && !valid" :ref="(el) => (refs.continueButton.value = el as HTMLButtonElement | null)">
+            <Keyed label="Continue" :hidden="` ${as} as ${continuing.as}`" />
+          </button>
+          <!-- offline, the game here is the one to carry on, so there's no other to start -->
+          <button
+            v-if="online || !continuing"
+            :type="continuing ? 'button' : 'submit'"
+            :class="continuing ? undefined : 'primary'"
+            :disabled="!valid"
+            :ref="(el) => (refs.playButton.value = el as HTMLButtonElement | null)"
+            @click="continuing && emit('play')"
+          >
+            <Keyed label="Play" :hidden="changing ? ` ${as}` : ` ${as} as ${remembered}`" />
+          </button>
+        </div>
+        <div class="start-links">
+          <button v-if="!changing" type="button" @click="change">Change Name</button>
+          <button type="button" :ref="(el) => (refs.settingsButton.value = el as HTMLButtonElement | null)" @click="emit('settings')">Game <Keyed label="Settings…" /></button>
+        </div>
+      </template>
+      <p v-if="!online && offlineReady" class="landing-ready">✓ Ready to play offline</p>
+    </form>
+  </section>
+</template>

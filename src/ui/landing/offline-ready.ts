@@ -1,12 +1,14 @@
-import { useEffect, useState } from "preact/hooks";
+import { onBeforeUnmount, onMounted, ref, type Ref } from "vue";
 import { updateWhenIdle } from "../../sw/register";
 
 /** Whether the site is kept for offline play; meanwhile moves to a new version whenever `busy()` is false. */
-export function useOfflineReady(busy: () => boolean): boolean {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    if (import.meta.env.PROD) navigator.serviceWorker?.ready.then(() => setReady(true));
-    return updateWhenIdle(busy);
-  }, []);
+export function useOfflineReady(busy: () => boolean): Ref<boolean> {
+  const ready = ref(false);
+  let stop = () => {};
+  onMounted(() => {
+    if (import.meta.env.PROD) navigator.serviceWorker?.ready.then(() => (ready.value = true));
+    stop = updateWhenIdle(busy);
+  });
+  onBeforeUnmount(() => stop());
   return ready;
 }
