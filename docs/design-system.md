@@ -48,7 +48,7 @@ Text on amber or cyan is near-black (`--on-accent`), as white doesn't read on ei
 - **VT323,** from a DEC VT terminal's font: the wordmark, headlines and frame labels.
 - **IBM Plex Mono:** all other landing-page text. Monospace, for the terminal feel.
 
-Both are bundled from `@fontsource` (Latin only), which `src/ui/Landing.tsx` imports, so the service worker precaches them and offline pages need no outside service. The build preloads them from the app's page, so they're ready before its text is drawn.
+Both are bundled from `@fontsource` (Latin only), which `src/ui/ModePages.vue` imports, so the service worker precaches them and offline pages need no outside service. The build preloads them from the app's page, so they're ready before its text is drawn.
 
 The game uses the system font, as Cocoa does, and keeps its own monospace for keys and stats.
 
@@ -63,7 +63,7 @@ The game uses the system font, as Cocoa does, and keeps its own monospace for ke
   - Offline, from the last line of the core's `xlogfile`.
   - Online, from the latest finished online game.
 - **The high score list:** laid out like the core's own list: No, Points, Name.
-- **Hotkeys:** a label's first letter is underlined and works as a key (`Keyed` in `Landing.tsx`). Visible labels stay short ("Play"), and a visually hidden span carries the full name ("Play Offline as Kevin").
+- **Hotkeys:** a label's first letter is underlined and works as a key (`src/ui/landing/Keyed.vue`). Visible labels stay short ("Play"), and a visually hidden span carries the full name ("Play Offline as Kevin").
 
 ## Layout
 
