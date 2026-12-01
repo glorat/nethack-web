@@ -28,7 +28,7 @@ export function unshippable(packages: BundledPackage[]): string[] {
 /** The whole file: the hand-written notices, each bundled package's, and Apache's licence once for those without their own copy. */
 export function thirdPartyNotices(handWritten: string, packages: BundledPackage[], apache: string): string {
   const notices = packages.map(({ name, version, text }) =>
-    text ? `${name} ${version}, bundled into the site\n\n${text.trim()}` : `${name} ${version}, bundled into the site\n\nLicensed under the Apache License 2.0, at the end of this file.`,
+    text ? `${name} ${version}, included in the site\n\n${text.trim()}` : `${name} ${version}, included in the site\n\nLicensed under the Apache License 2.0, at the end of this file.`,
   );
   const apacheShown = packages.some((p) => !p.text && p.identifier === "Apache-2.0") ? [`The Apache License 2.0, for the packages above that don't carry their own copy\n\n${apache.trim()}`] : [];
   return `${[handWritten.trim(), ...notices, ...apacheShown].join(`\n\n${RULE}\n\n`)}\n`;

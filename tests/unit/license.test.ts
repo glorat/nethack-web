@@ -24,7 +24,7 @@ test("a bundled package ships only under a licence on the list, with its text or
 
 test("the notices hold the hand-written ones, then each package's, then Apache's once for those without their own", () => {
   const text = thirdPartyNotices("Hand-written.", [{ name: "a", version: "1", identifier: "MIT", text: "Copyright A" }, { name: "b", version: "2", identifier: "Apache-2.0" }], apache);
-  const order = ["Hand-written.", "a 1, bundled into the site", "Copyright A", "b 2, bundled into the site", "TERMS AND CONDITIONS FOR USE"].map((t) => text.indexOf(t));
+  const order = ["Hand-written.", "a 1, included in the site", "Copyright A", "b 2, included in the site", "TERMS AND CONDITIONS FOR USE"].map((t) => text.indexOf(t));
   expect(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1]))).toBe(true);
   expect(text.split("TERMS AND CONDITIONS FOR USE").length - 1).toBe(1);
   expect(thirdPartyNotices("Hand-written.", [{ name: "a", version: "1", identifier: "MIT", text: "Copyright A" }], apache)).not.toContain("TERMS AND CONDITIONS FOR USE");

@@ -193,7 +193,7 @@ function thirdPartyLicenses(): Plugin {
       order: "post",
       handler(_options, bundle) {
         const data = bundle[BUNDLED];
-        if (!data || data.type !== "asset") return;
+        if (!data || data.type !== "asset") return this.error(`Vite wrote no ${BUNDLED}, so the notices can't be written`);
         delete bundle[BUNDLED];
         const packages = JSON.parse(String(data.source)) as BundledPackage[];
         const problems = unshippable(packages);
