@@ -55,11 +55,11 @@ The game uses the system font, as Cocoa does, and keeps its own monospace for ke
 ## Landing-page parts
 
 - **Frame:** `.frame` with a `.frame-label` set into its top line. Every panel on a landing page is one. Give a frame's heading the `frame-label` class. Where the label only repeats something, as "Play" does above the greeting, make it a `div` with `aria-hidden`.
-- **The room** (`src/ui/landing/Scene.tsx`, layout in `src/port/scene.ts`): a fixed room drawn from `tiles64.png`, the same on every visit.
+- **The room** (`src/ui/landing/Scene.vue`, layout in `src/port/scene.ts`): a fixed room drawn from `tiles64.png`, the same on every visit.
   - On a first visit it carries notes for a newcomer. Below 640px the notes are hidden, and the room's description reads them to screen readers.
   - Tile indexes are checked against the core's `win/share` names in `tests/headless/scene.test.ts`.
 - **Messages above the room** (`src/port/omens.ts`): the full moon, new moon and Friday the 13th lines, worked out from the date as `allmain.c` does, then a fortune cookie from the core's `dat/rumors.tru`.
-- **Tombstone** (`src/ui/landing/Grave.tsx`, from `src/port/tombstone.ts`): the latest finished game.
+- **Tombstone** (`src/ui/landing/Grave.vue`, from `src/port/tombstone.ts`): the latest finished game.
   - Offline, from the last line of the core's `xlogfile`.
   - Online, from the latest finished online game.
 - **The high score list:** laid out like the core's own list: No, Points, Name.

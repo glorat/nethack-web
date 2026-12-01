@@ -8,8 +8,12 @@ export function useName(handle: () => string | null | undefined): { remembered: 
   const remembered = savedName();
   const changing = ref(!remembered);
   const name = ref(remembered);
-  watch(handle, (h) => {
-    if (h && !name.value) name.value = h;
-  });
+  watch(
+    handle,
+    (h) => {
+      if (h && !name.value) name.value = h;
+    },
+    { immediate: true },
+  );
   return { remembered, changing, change: () => (changing.value = true), name };
 }

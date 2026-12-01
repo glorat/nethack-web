@@ -71,9 +71,9 @@ const showLine = (line: number) => {
         <div ref="common" class="settings-common">
           <label v-for="{ setting, written, choice: now } in settings" :key="setting.name" class="setting">
             <span class="setting-label">{{ setting.label }}</span>
-            <select :disabled="checking" @change="edit(choose(value, setting, setting.choices[Number(($event.target as HTMLSelectElement).value)]))">
-              <option v-if="written !== null" :value="-1" disabled :selected="now === null">As in the file: {{ written }}</option>
-              <option v-for="(choice, i) in setting.choices" :key="choice.label" :value="i" :selected="now === choice">{{ choice.label }}</option>
+            <select :disabled="checking" :value="now === null ? -1 : setting.choices.indexOf(now)" @change="edit(choose(value, setting, setting.choices[Number(($event.target as HTMLSelectElement).value)]))">
+              <option v-if="written !== null" :value="-1" disabled>As in the file: {{ written }}</option>
+              <option v-for="(choice, i) in setting.choices" :key="choice.label" :value="i">{{ choice.label }}</option>
             </select>
           </label>
         </div>

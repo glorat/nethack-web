@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from "vue";
+import { computed, shallowRef, watch } from "vue";
 import { quietBadges, STAT_TIPS, STAT_WIKI, type StatName, statusBadges } from "../port/badges";
 import { meterLevel } from "../port/meter";
 import { dungeonHint } from "../port/hints";
@@ -33,20 +33,29 @@ const stat = (label: string, name: StatName) => {
   return { label, name, on: toggletip.on(STAT_TIPS[name], STAT_WIKI[name]), color: nhColor(props.fields[name]?.color ?? 8), value: value(name), change, tip: STAT_TIPS[name] };
 };
 
-let quiet: Set<string> | null = null;
+const badges = computed(() => {
+  const { fields } = props;
+  if (!fields.BL_TITLE) return null;
+  const conditions = (fields.BL_CONDITION?.text ?? "").split(" ").filter(Boolean);
+  return statusBadges(conditions, value("BL_HUNGER"), value("BL_CAP"));
+});
+const quieted = shallowRef<Set<string> | null>(null);
+watch(
+  badges,
+  (now) => {
+    quieted.value = now
+      ? quietBadges(
+          quieted.value,
+          now.map((b) => b.label),
+        )
+      : null;
+  },
+  { immediate: true },
+);
 const shown = computed(() => {
   const { fields } = props;
-  if (!fields.BL_TITLE) {
-    quiet = null;
-    return null;
-  }
-  const conditions = (fields.BL_CONDITION?.text ?? "").split(" ").filter(Boolean);
-  const badges = statusBadges(conditions, value("BL_HUNGER"), value("BL_CAP"));
-  const quieted = quietBadges(
-    quiet,
-    badges.map((b) => b.label),
-  );
-  quiet = quieted;
+  if (!badges.value || !quieted.value) return null;
+  const quiet = quieted.value;
   const stats = [
     stat("St", "BL_STR"),
     stat("Dx", "BL_DX"),
@@ -68,7 +77,7 @@ const shown = computed(() => {
     hint: dungeonHint(value("dungeon_name"), Number(value("dungeon_level"))),
     meters: [meter("HP", "BL_HP", "BL_HPMAX", "hp", STAT_TIPS.BL_HP, STAT_WIKI.BL_HP), meter("Pw", "BL_ENE", "BL_ENEMAX", "pw", STAT_TIPS.BL_ENE, STAT_WIKI.BL_ENE)],
     stats,
-    badges: badges.map((b) => ({ ...b, quiet: quieted.has(b.label), on: toggletip.on(b.tip, b.wiki) })),
+    badges: badges.value.map((b) => ({ ...b, quiet: quiet.has(b.label), on: toggletip.on(b.tip, b.wiki) })),
   };
 });
 </script>
