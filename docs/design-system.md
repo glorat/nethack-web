@@ -111,6 +111,7 @@ This covers all text we write, on the landing pages and in the game's interface.
 | handle | Your public name online | username, public name |
 | name | Your character's name | |
 | high scores | The public list of online games | leaderboard |
+| firsts | The public list of who first earned each achievement online | first board, records |
 | games on this device | Offline games | local games |
 | sign in | The verb. "Sign In" on buttons | log in |
 | game | One run, from start to death or ascension | session, run |
