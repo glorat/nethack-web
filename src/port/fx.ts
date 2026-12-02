@@ -5,8 +5,8 @@
 export const FX_EVENTS = {
   /** A to-hit roll against the creature at `x`, `y`: it hits when `roll` < `tohit`, or regardless when engulfed, so `hit` is the outcome. */
   attack: { attacker: "mon", defender: "mon", x: "coord", y: "coord", roll: "int", sides: "int", tohit: "int", hit: "bool" },
-  /** The creature at `x`, `y` lost `amount` hit points. */
-  damage: { target: "mon", x: "coord", y: "coord", amount: "int" },
+  /** The creature at `x`, `y` lost `amount` hit points; `seen` if the hero could spot it. */
+  damage: { target: "mon", x: "coord", y: "coord", amount: "int", seen: "bool" },
   /** A monster died, after any life-saving; `seen` if the hero could spot it. */
   death: { mon: "mon", species: "species", x: "coord", y: "coord", seen: "bool" },
 } as const;

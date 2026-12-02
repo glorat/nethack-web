@@ -233,7 +233,7 @@ const client = new GameClient({
     mode?.events(events);
     for (const e of events) {
       if (e.type === "bell") beep();
-      if (e.type === "fx") showFloaters(floatersFor(e.events, nextFloater));
+      if (e.type === "fx") showFloaters(floatersFor(e.events, nextFloater, floaters.value, performance.now(), Math.random));
       // on another level, or seen afresh, the squares they rose from are gone
       if (e.type === "map_clear") floaters.value = [];
       if (e.type === "game_lost") gameLost.value = true;

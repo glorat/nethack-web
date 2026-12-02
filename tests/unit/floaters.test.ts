@@ -1,12 +1,14 @@
 import { expect, test } from "vitest";
-import { floatersFor } from "../../src/port/floaters";
+import { type Floater, floatersFor } from "../../src/port/floaters";
 
 const attack = (hit: boolean, x: number, y: number) =>
   ({ kind: "attack", turn: 1, attacker: 0, defender: 7, x, y, roll: 12, sides: 20, tohit: 10, hit }) as const;
-const damage = (target: number, amount: number, x: number, y: number) => ({ kind: "damage", turn: 1, target, x, y, amount }) as const;
+const damage = (target: number, amount: number, x: number, y: number, seen = true) =>
+  ({ kind: "damage", turn: 1, target, x, y, amount, seen }) as const;
+const middle = () => 0.5;
 
 test("a miss shows as a word, and damage as its amount, coloured by who took it", () => {
-  const floaters = floatersFor([attack(false, 5, 6), attack(true, 5, 6), damage(7, 4, 5, 6), damage(0, 3, 4, 6)], 10);
+  const floaters = floatersFor([attack(false, 5, 6), attack(true, 5, 6), damage(7, 4, 5, 6), damage(0, 3, 4, 6)], 10, [], 0, middle);
   expect(floaters.map(({ id, text, kind, x, y }) => ({ id, text, kind, x, y }))).toEqual([
     { id: 10, text: "miss", kind: "miss", x: 5, y: 6 },
     { id: 11, text: "4", kind: "dealt", x: 5, y: 6 },
@@ -14,11 +16,29 @@ test("a miss shows as a word, and damage as its amount, coloured by who took it"
   ]);
 });
 
-test("floaters on the same square stack above one another", () => {
-  const floaters = floatersFor([damage(7, 2, 5, 6), damage(7, 3, 5, 6), damage(0, 1, 4, 6)], 1);
-  expect(floaters.map((f) => f.stack)).toEqual([0, 1, 0]);
+test("a floater goes above one that has just risen from its square, whichever update brought it", () => {
+  const first = floatersFor([damage(0, 2, 5, 6)], 1, [], 1000, middle);
+  const second = floatersFor([damage(0, 3, 5, 6), damage(0, 1, 4, 6)], 2, first, 1100, middle);
+  expect([...first, ...second].map((f) => f.stack)).toEqual([0, 1, 0]);
+  // by then the first has risen out of the way
+  expect(floatersFor([damage(0, 3, 5, 6)], 4, first, 1500, middle)[0].stack).toBe(0);
+});
+
+test("stacking stops at a few steps above the square", () => {
+  let live: Floater[] = [];
+  for (let i = 0; i < 8; i++) live = [...live, ...floatersFor([damage(0, 1, 5, 6)], i, live, 1000, middle)];
+  expect(Math.max(...live.map((f) => f.stack))).toBe(4);
+});
+
+test("floaters shift a little sideways, by the random number given", () => {
+  expect(floatersFor([damage(0, 1, 5, 6)], 1, [], 0, () => 0)[0].shift).toBeCloseTo(-0.3);
+  expect(floatersFor([damage(0, 1, 5, 6)], 1, [], 0, middle)[0].shift).toBeCloseTo(0);
+});
+
+test("damage to a monster the hero can't spot shows nothing, nor does a square off the map", () => {
+  expect(floatersFor([damage(7, 4, 5, 6, false), damage(7, 4, 0, 0)], 1, [], 0, middle)).toEqual([]);
 });
 
 test("a death or an attack that hit shows nothing of its own", () => {
-  expect(floatersFor([attack(true, 1, 1), { kind: "death", turn: 1, mon: 7, species: 3, x: 1, y: 1, seen: true }], 1)).toEqual([]);
+  expect(floatersFor([attack(true, 1, 1), { kind: "death", turn: 1, mon: 7, species: 3, x: 1, y: 1, seen: true }], 1, [], 0, middle)).toEqual([]);
 });
