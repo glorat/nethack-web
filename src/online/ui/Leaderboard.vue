@@ -5,7 +5,7 @@ import { afterPlayer, ascended, type LeaderboardEntry } from "../results";
 import { useLeaderboard } from "./queries";
 import { useSlow } from "./slow";
 import { shareAddress } from "../share";
-import { playerAddress, scoresAddress } from "../../port/modes";
+import { firstsAddress, playerAddress, scoresAddress } from "../../port/modes";
 
 /** The home shows the top of the list; the rest is on the high scores page. */
 const SHOWN = 10;
@@ -36,7 +36,7 @@ const classOf = (entry: LeaderboardEntry) => [ascended(entry.result) && "ascende
           <small>{{ entry.endedAt !== undefined ? endedOn(entry.endedAt) : null }}</small>
         </li>
       </ol>
-      <a class="more-link" :href="scoresAddress()">All High Scores</a>
+      <p class="more-links"><a :href="scoresAddress()">All High Scores</a><a :href="firstsAddress()">Firsts</a></p>
     </template>
     <p v-else>No one is on the high scores yet. You hear the footsteps of a guard on patrol.</p>
   </section>
@@ -45,5 +45,5 @@ const classOf = (entry: LeaderboardEntry) => [ascended(entry.result) && "ascende
 <style scoped>
 .leaderboard-head { color: var(--muted); font-size: 12.5px; padding: 2px 0; }
 .leaderboard-head small:nth-child(2) { text-align: right; padding-right: 8px; }
-.more-link { display: inline-block; margin-top: 10px; }
+.more-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 0; }
 </style>
