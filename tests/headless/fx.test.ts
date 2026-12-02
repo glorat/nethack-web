@@ -90,7 +90,7 @@ test("throwing a dagger reports its to-hit roll against the monster in its way",
   ]);
 });
 
-test("a monster killed by a ray fades as it looked, not as the ray over it", async () => {
+test("a monster killed by a ray is reported hurt by it, and fades as it looked, not as the ray over it", async () => {
   const g = await (await Session.start({ wizard: true })).skipText();
   await g.send("\x17");
   await g.getlin("wand of death");
@@ -105,5 +105,6 @@ test("a monster killed by a ray fades as it looked, not as the ray over it", asy
   await g.yn(key);
   while (g.prompt?.kind === "text") await g.dismiss();
 
+  expect(g.fx).toContainEqual(expect.objectContaining({ kind: "damage", x: x + dx, y: y + dy, amount: expect.any(Number), seen: true }));
   expect(g.dying).toEqual([expect.objectContaining({ x: x + dx, y: y + dy, cell: expect.objectContaining({ ch: lichen }) })]);
 });
