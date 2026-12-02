@@ -33,6 +33,7 @@ test("fighting a monster to its death reports each to-hit roll and the death", a
     expect(swing.roll).toBeGreaterThanOrEqual(1);
     expect(swing.roll).toBeLessThanOrEqual(20);
     expect(swing.hit).toBe(swing.roll < swing.tohit);
+    expect([swing.ax, swing.ay, swing.ranged]).toEqual([x, y, false]);
   }
   const target = (swings[0] as { defender: number }).defender;
   expect(target).toBeGreaterThan(0);
@@ -41,6 +42,13 @@ test("fighting a monster to its death reports each to-hit roll and the death", a
   expect(dealt.length).toBeGreaterThan(0);
   expect(dealt.every((e) => e.kind === "damage" && e.amount > 0 && e.x === x + dx && e.y === y + dy && e.seen)).toBe(true);
   expect(g.fx).toContainEqual({ kind: "death", turn: expect.any(Number), mon: target, species: expect.any(Number), x: x + dx, y: y + dy, seen: true });
+  // the hero lunges at it, and it shakes when hit, the killing blow too if it's still drawn when that lands
+  const hero = expect.objectContaining({ ch: "@".charCodeAt(0), creature: true });
+  expect(g.motions.filter((m) => m.kind === "lunge")).toEqual(swings.map(() => expect.objectContaining({ x, y, dx, dy, cell: hero })));
+  const shakes = g.motions.filter((m) => m.kind === "shake");
+  expect(shakes.length).toBeGreaterThanOrEqual(dealt.length - 1);
+  expect(shakes.length).toBeLessThanOrEqual(dealt.length);
+  expect(shakes).toEqual(shakes.map(() => expect.objectContaining({ x: x + dx, y: y + dy, dx, dy, cell: expect.objectContaining({ ch: lichen }) })));
   // the map still shows it when its death comes, so the page has its picture to fade
   expect(g.dying).toEqual([expect.objectContaining({ x: x + dx, y: y + dy, cell: expect.objectContaining({ ch: lichen }) })]);
   expect(g.fx.every((e) => e.turn >= 1)).toBe(true);

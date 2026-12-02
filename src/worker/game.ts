@@ -461,6 +461,7 @@ export class Game {
     };
     const beneath = this.cells.get(y * COLNO + x);
     if (beneath && this.passingEffect(gi.glyph)) cell.under = beneath.under ?? beneath;
+    if (this.creature(gi.glyph)) cell.creature = true;
     this.cells.set(y * COLNO + x, cell);
     if (this.canBePeaceful(gi.glyph)) this.monsters.set(y * COLNO + x, cell);
     else this.monsters.delete(y * COLNO + x);
@@ -506,6 +507,11 @@ export class Game {
       this.monsters.set(at, redrawn);
       this.mapBatch.push(redrawn);
     }
+  }
+
+  private creature(glyph: number): boolean {
+    const between = (from: string, to: string) => glyph >= this.glyphConstant(from) && glyph < this.glyphConstant(to);
+    return between("GLYPH_MON_OFF", "GLYPH_INVIS_OFF") || between("GLYPH_DETECT_OFF", "GLYPH_BODY_OFF") || between("GLYPH_RIDDEN_OFF", "GLYPH_OBJ_OFF");
   }
 
   /** Beams, sparkles and explosions, drawn over a square only while they pass. */

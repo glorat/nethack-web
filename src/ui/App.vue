@@ -8,6 +8,7 @@ import { BASE_OPTIONS, configFile, keptOption, OPTIONS_KEY, savedOptions, savedO
 import { applyEvents, initialState, nextBatch } from "../port/state";
 import { type Floater, floatersFor } from "../port/floaters";
 import { type Dying, dyingFor } from "../port/dying";
+import { LUNGE_MS, type Motion, motionsFor, SHAKE_MS } from "../port/motion";
 import type { Answer, GameRequest, ReplayProgress, ShadowStatus } from "../protocol";
 import { buildDebugPackage, debugPackageName, namedBones } from "../port/debug-package";
 import { isHighScoreList } from "../port/high-score-list";
@@ -239,9 +240,40 @@ const showDying = (added: Dying[]) => {
   setTimeout(() => (dying.value = dying.value.filter((d) => !added.includes(d))), DYING_MS);
 };
 
+const motions = shallowRef<Motion[]>([]);
+let nextMotion = 1;
+// when the lunges already started have all ended
+let lungesEnd = 0;
+const motionTimers = new Set<ReturnType<typeof setTimeout>>();
+const later = (ms: number, then: () => void) => {
+  const timer = setTimeout(() => {
+    motionTimers.delete(timer);
+    then();
+  }, ms);
+  motionTimers.add(timer);
+};
+const showMotions = (added: Motion[]) => {
+  if (!added.length) return;
+  nextMotion += added.length;
+  const now = performance.now();
+  for (const m of added) {
+    const ms = m.kind === "lunge" ? LUNGE_MS : SHAKE_MS;
+    if (m.kind === "lunge") lungesEnd = Math.max(lungesEnd, now + m.delay + ms);
+    later(m.delay, () => (motions.value = [...motions.value, m]));
+    later(m.delay + ms, () => (motions.value = motions.value.filter((n) => n !== m)));
+  }
+};
+const stopMotions = () => {
+  for (const timer of motionTimers) clearTimeout(timer);
+  motionTimers.clear();
+  motions.value = [];
+  lungesEnd = 0;
+};
+
 const client = new GameClient({
   events: (events) => {
     const died = dyingFor(events, state.value.map, nextDying);
+    const moved = motionsFor(events, state.value.map, nextMotion, lungesEnd - performance.now());
     state.value = applyEvents(state.value, events);
     mode?.events(events);
     for (const e of events) {
@@ -251,6 +283,7 @@ const client = new GameClient({
       if (e.type === "map_clear") {
         floaters.value = [];
         dying.value = [];
+        stopMotions();
       }
       if (e.type === "game_lost") gameLost.value = true;
       if (e.type === "text_size") view.optionsTextSize(e.size, e.atStart);
@@ -286,6 +319,7 @@ const client = new GameClient({
     }
     // after any clear of the map above, which would take them with it
     showDying(died);
+    showMotions(moved);
   },
   seedWanted: (id, turn) => {
     void mode?.seed(turn).then((answer) => answer && client.seedReply(id, answer));
@@ -596,6 +630,7 @@ const textDone = (next?: KeyLike) => {
           :state="state"
           :floaters="floaters"
           :dying="dying"
+          :motions="motions"
           :sheet="sheet"
           :cell="cell"
           :scale="cell / DEFAULT_CELL"
