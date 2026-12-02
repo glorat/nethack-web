@@ -3457,16 +3457,22 @@ for (const ascii of [false, true])
     if (ascii) await page.getByRole("button", { name: "ASCII" }).click();
     // each lasts a fraction of a second, so count them as they come rather than look for them after
     await page.evaluate(() => {
-      const w = window as unknown as { moved: string[] };
+      const w = window as unknown as { moved: string[]; floated: number };
       w.moved = [];
+      w.floated = 0;
       new MutationObserver((changes) => {
         for (const change of changes)
-          for (const node of change.addedNodes) if (node instanceof HTMLCanvasElement && node.classList.contains("motion")) w.moved.push(node.className);
+          for (const node of change.addedNodes) {
+            if (node instanceof HTMLCanvasElement && node.classList.contains("motion")) w.moved.push(node.className);
+            if (node instanceof HTMLElement && node.classList.contains("floater")) w.floated++;
+          }
       }).observe(document.body, { childList: true, subtree: true });
     });
     const moved = () => page.evaluate(() => (window as unknown as { moved: string[] }).moved);
-    // the pet is somewhere beside the hero: fight each way round until it's been hit
-    for (let i = 0; i < 40 && !(await moved()).some((c) => /shake/.test(c)) && !(ascii && i >= 16); i++) {
+    const floated = () => page.evaluate(() => (window as unknown as { floated: number }).floated);
+    // the pet is somewhere beside the hero: fight each way round until it's been hit, or in ASCII, until a hit or miss
+    // has shown
+    for (let i = 0; i < 40 && !(await moved()).some((c) => /shake/.test(c)) && !(ascii && (await floated())); i++) {
       await untilCommand(page);
       await page.keyboard.press("F");
       await page.keyboard.press("hjklyubn"[i % 8]);
@@ -3474,7 +3480,10 @@ for (const ascii of [false, true])
       if (await really.isVisible()) await page.keyboard.press("y");
     }
     const kinds = await moved();
-    if (ascii) expect(kinds).toEqual([]);
+    if (ascii) {
+      expect(await floated()).toBeGreaterThan(0);
+      expect(kinds).toEqual([]);
+    }
     else expect(kinds.some((c) => /lunge/.test(c)) && kinds.some((c) => /shake/.test(c))).toBe(true);
   });
 

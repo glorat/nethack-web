@@ -77,3 +77,17 @@ test("one turn's lunges play one after another, after any still to come, and one
   const twice = motionsFor([fx(damage(6, 6), damage(6, 6))], squares, 1);
   expect(twice.map((m) => m.delay)).toEqual([0, 220]);
 });
+
+test("lunges far behind are dropped, so they don't play on after the fight", () => {
+  const squares = board(cell(5, 6, JACKAL), cell(6, 6, HERO));
+  const attacks = Array.from({ length: 8 }, () => attack(5, 6, 6, 6));
+  expect(motionsFor([fx(...attacks)], squares, 1).map((m) => m.delay)).toEqual([0, 150, 300, 450]);
+  expect(motionsFor([fx(attack(5, 6, 6, 6))], squares, 1, 1000)).toEqual([]);
+});
+
+test("nothing lunges at a target the hero couldn't see, and a clear of the map drops what moved before it", () => {
+  const squares = board(cell(5, 6, JACKAL), cell(6, 6, KITTEN));
+  expect(motionsFor([fx({ ...attack(5, 6, 6, 6), seen: false })], squares, 1)).toEqual([]);
+  const cleared = motionsFor([fx(attack(5, 6, 6, 6)), map(cell(5, 6, JACKAL)), { type: "map_clear" }, map(cell(5, 6, JACKAL))], squares, 1);
+  expect(cleared).toEqual([]);
+});
