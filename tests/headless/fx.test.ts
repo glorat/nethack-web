@@ -41,6 +41,8 @@ test("fighting a monster to its death reports each to-hit roll and the death", a
   expect(dealt.length).toBeGreaterThan(0);
   expect(dealt.every((e) => e.kind === "damage" && e.amount > 0 && e.x === x + dx && e.y === y + dy && e.seen)).toBe(true);
   expect(g.fx).toContainEqual({ kind: "death", turn: expect.any(Number), mon: target, species: expect.any(Number), x: x + dx, y: y + dy, seen: true });
+  // the map still shows it when its death comes, so the page has its picture to fade
+  expect(g.dying).toEqual([expect.objectContaining({ x: x + dx, y: y + dy, cell: expect.objectContaining({ ch: lichen }) })]);
   expect(g.fx.every((e) => e.turn >= 1)).toBe(true);
 });
 

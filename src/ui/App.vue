@@ -7,6 +7,7 @@ import { playerName, savedName } from "../port/name";
 import { BASE_OPTIONS, configFile, keptOption, OPTIONS_KEY, savedOptions, savedOptionsFile, saveOptions as keepOptions } from "../port/options";
 import { applyEvents, initialState, nextBatch } from "../port/state";
 import { type Floater, floatersFor } from "../port/floaters";
+import { type Dying, dyingFor } from "../port/dying";
 import type { Answer, GameRequest, ReplayProgress, ShadowStatus } from "../protocol";
 import { buildDebugPackage, debugPackageName, namedBones } from "../port/debug-package";
 import { isHighScoreList } from "../port/high-score-list";
@@ -227,15 +228,30 @@ const showFloaters = (added: Floater[]) => {
   setTimeout(() => (floaters.value = floaters.value.filter((f) => !added.includes(f))), FLOATER_MS);
 };
 
+// as long as the fade in MapView.vue
+const DYING_MS = 600;
+const dying = shallowRef<Dying[]>([]);
+let nextDying = 1;
+const showDying = (added: Dying[]) => {
+  if (!added.length) return;
+  nextDying += added.length;
+  dying.value = [...dying.value, ...added];
+  setTimeout(() => (dying.value = dying.value.filter((d) => !added.includes(d))), DYING_MS);
+};
+
 const client = new GameClient({
   events: (events) => {
+    showDying(dyingFor(events, state.value.map, nextDying));
     state.value = applyEvents(state.value, events);
     mode?.events(events);
     for (const e of events) {
       if (e.type === "bell") beep();
       if (e.type === "fx") showFloaters(floatersFor(e.events, nextFloater, floaters.value, performance.now(), Math.random));
       // on another level, or seen afresh, the squares they rose from are gone
-      if (e.type === "map_clear") floaters.value = [];
+      if (e.type === "map_clear") {
+        floaters.value = [];
+        dying.value = [];
+      }
       if (e.type === "game_lost") gameLost.value = true;
       if (e.type === "text_size") view.optionsTextSize(e.size, e.atStart);
       // a replayed game's options are its player's, not to be kept as this one's
@@ -577,6 +593,7 @@ const textDone = (next?: KeyLike) => {
         <MapView
           :state="state"
           :floaters="floaters"
+          :dying="dying"
           :sheet="sheet"
           :cell="cell"
           :scale="cell / DEFAULT_CELL"
