@@ -5,6 +5,8 @@ import { tooltipText, wikiTerm, wikiUrl } from "../port/describe";
 import { useTooltip } from "./tooltip";
 import { COLNO, ROWNO, type GameState } from "../port/state";
 import type { Floater } from "../port/floaters";
+import type { Dying } from "../port/dying";
+import type { MapCell } from "../protocol";
 import { drawTile, sheetForCell, type TileSheet } from "../tiles";
 import { asciiCell, type AsciiFont, drawSymbol, MAP_BACKGROUND } from "./ascii";
 import { drawMarks } from "./marks";
@@ -13,8 +15,10 @@ import petMarkUrl from "./petmark.png";
 
 const props = defineProps<{
   state: GameState;
-  /** Damage and misses rising from their squares. */
+  /** Hits, misses and the hero's damage rising from their squares. */
   floaters: Floater[];
+  /** Monsters just killed, fading from their squares. */
+  dying: Dying[];
   sheet: TileSheet;
   cell: number;
   /** How far the map is zoomed from its starting size. */
@@ -91,28 +95,33 @@ const loaded = () => fontsLoaded.value++;
 onMounted(() => document.fonts.addEventListener("loadingdone", loaded));
 onBeforeUnmount(() => document.fonts.removeEventListener("loadingdone", loaded));
 
+const drawCell = (ctx: CanvasRenderingContext2D, c: MapCell, left: number, top: number) => {
+  const w = width.value;
+  const h = height.value;
+  const sym = symbols.value;
+  const sheetTiles = tiles.value;
+  if (sym) {
+    drawSymbol(ctx, sym, c.symbol, c.color, left, top, c.customColor);
+  } else if (sheetTiles) {
+    drawTile(ctx, sheetTiles, c.bgTile, left, top, w, h);
+    drawTile(ctx, sheetTiles, c.tile, left, top, w, h);
+  }
+  if (c.marks) drawMarks(ctx, c.marks, left, top, w, h, petMark.value);
+};
+
 const draw = () => {
   const ctx = canvas.value?.getContext("2d");
   if (!ctx) return;
   const w = width.value;
   const h = height.value;
   const { state, sheet } = props;
-  const sym = symbols.value;
-  const sheetTiles = tiles.value;
   ctx.imageSmoothingEnabled = w < sheet.width || h < sheet.height;
   ctx.fillStyle = MAP_BACKGROUND;
   ctx.fillRect(0, 0, COLNO * w, ROWNO * h);
   for (let y = 0; y < ROWNO; y++) {
     for (let x = 0; x < COLNO; x++) {
       const c = state.map[y * COLNO + x];
-      if (!c) continue;
-      if (sym) {
-        drawSymbol(ctx, sym, c.symbol, c.color, x * w, y * h, c.customColor);
-      } else if (sheetTiles) {
-        drawTile(ctx, sheetTiles, c.bgTile, x * w, y * h, w, h);
-        drawTile(ctx, sheetTiles, c.tile, x * w, y * h, w, h);
-      }
-      if (c.marks) drawMarks(ctx, c.marks, x * w, y * h, w, h, petMark.value);
+      if (c) drawCell(ctx, c, x * w, y * h);
     }
   }
   if (state.cursor) {
@@ -121,6 +130,16 @@ const draw = () => {
     ctx.strokeRect(state.cursor.x * w + 0.5, state.cursor.y * h + 0.5, w - 1, h - 1);
   }
 };
+// whole, so the square beneath shows only as it fades
+const drawDying = (el: unknown, d: Dying) => {
+  const ctx = el instanceof HTMLCanvasElement ? el.getContext("2d") : null;
+  if (!ctx) return;
+  ctx.imageSmoothingEnabled = width.value < props.sheet.width || height.value < props.sheet.height;
+  ctx.fillStyle = MAP_BACKGROUND;
+  ctx.fillRect(0, 0, width.value, height.value);
+  drawCell(ctx, d.cell, 0, 0);
+};
+
 // before paint: resizing the canvas has cleared it
 onMounted(draw);
 watch(
@@ -351,6 +370,15 @@ const searchWiki = (term: string) => {
           @mousemove="move"
           @mouseleave="cancelTooltip"
         />
+        <canvas
+          v-for="d in dying"
+          :key="d.id"
+          :ref="(el) => drawDying(el, d)"
+          class="dying"
+          :width="width"
+          :height="height"
+          :style="{ left: `${d.x * width}px`, top: `${d.y * height}px` }"
+        />
         <span
           v-for="f in floaters"
           :key="f.id"
@@ -401,6 +429,14 @@ const searchWiki = (term: string) => {
   color: var(--text); text-shadow: 0 0 2px #000, 0 0 2px #000, 0 1px 3px #000;
   animation: floater-rise 0.9s ease-out forwards;
 }
+/* a flash, then a fade to what's left on the square */
+.dying { position: absolute; pointer-events: none; animation: dying 0.6s ease-in forwards; }
+@keyframes dying {
+  from { filter: brightness(1); opacity: 1; }
+  12% { filter: brightness(2.2); opacity: 1; }
+  30% { filter: brightness(1); opacity: 1; }
+  to { filter: brightness(1); opacity: 0; }
+}
 /* the meters' warning amber, as the hero's HP drops */
 .floater.taken { color: #d29922; }
 .floater.miss { color: var(--muted); font-weight: 400; }
@@ -411,6 +447,11 @@ const searchWiki = (term: string) => {
   to { transform: translate(-50%, -250%); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .dying { animation-name: dying-fade; }
+  @keyframes dying-fade {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
   .floater { animation-name: floater-fade; }
   @keyframes floater-fade {
     from { transform: translate(-50%, -100%); opacity: 1; }

@@ -3451,6 +3451,29 @@ test("a narrow desktop window still offers Play", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Play Offline/ })).toBeVisible();
 });
 
+test("a monster killed flashes and fades from its square", async ({ page }) => {
+  await startGame(page, `Kill${Date.now() % 100000}`);
+  // each lasts under a second, so count them as they come rather than look for them after
+  await page.evaluate(() => {
+    const w = window as unknown as { fades: number };
+    w.fades = 0;
+    new MutationObserver((changes) => {
+      for (const change of changes)
+        for (const node of change.addedNodes) if (node instanceof HTMLCanvasElement && node.classList.contains("dying")) w.fades++;
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  const fades = () => page.evaluate(() => (window as unknown as { fades: number }).fades);
+  // the pet is somewhere beside the hero: fight each way round until it dies
+  for (let i = 0; i < 120 && !(await fades()); i++) {
+    await untilCommand(page);
+    await page.keyboard.press("F");
+    await page.keyboard.press("hjklyubn"[i % 8]);
+    const really = page.getByRole("dialog").filter({ hasText: /Really attack/ });
+    if (await really.isVisible()) await page.keyboard.press("y");
+  }
+  expect(await fades()).toBe(1);
+});
+
 test("fighting shows each miss and each hit rising from its square, with no number for a monster's damage", async ({ page }) => {
   await startGame(page, `Fight${Date.now() % 100000}`);
   // each lasts under a second, so note them as they come rather than look for them after
