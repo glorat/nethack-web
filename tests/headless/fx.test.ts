@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { FX_EVENTS, parseFxSchema } from "../../src/worker/fx";
+import { FX_EVENTS, parseFxSchema } from "../../src/port/fx";
 import { Session } from "./harness";
 
 const DIRS: Record<string, [number, number]> = { h: [-1, 0], l: [1, 0], k: [0, -1], j: [0, 1], y: [-1, -1], u: [1, -1], b: [-1, 1], n: [1, 1] };
@@ -36,6 +36,10 @@ test("fighting a monster to its death reports each to-hit roll and the death", a
   }
   const target = (swings[0] as { defender: number }).defender;
   expect(target).toBeGreaterThan(0);
+  expect(swings.every((e) => e.kind === "attack" && e.defender === target && e.x === x + dx && e.y === y + dy)).toBe(true);
+  const dealt = g.fx.filter((e) => e.kind === "damage" && e.target === target);
+  expect(dealt.length).toBeGreaterThan(0);
+  expect(dealt.every((e) => e.kind === "damage" && e.amount > 0 && e.x === x + dx && e.y === y + dy)).toBe(true);
   expect(g.fx).toContainEqual({ kind: "death", turn: expect.any(Number), mon: target, species: expect.any(Number), x: x + dx, y: y + dy, seen: true });
   expect(g.fx.every((e) => e.turn >= 1)).toBe(true);
 });

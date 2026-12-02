@@ -3,7 +3,6 @@
 import { HeldEvents } from "../port/held-events";
 import type { Answer, GameEvent, GameRequest } from "../protocol";
 import { Game, type GameHost, type Input, RESUMING } from "./game";
-import type { FxEvent } from "./fx";
 import type { NetHackModule } from "./memory";
 import type { Recorder } from "./recorder";
 import {
@@ -45,10 +44,6 @@ export class ResumedHost implements GameHost {
 
   post(events: GameEvent[]): void {
     (this.live ?? this.replayed).post(events);
-  }
-
-  fx(events: FxEvent[]): void {
-    this.live?.fx?.(events);
   }
 
   async request(request: GameRequest): Promise<Answer | null> {
