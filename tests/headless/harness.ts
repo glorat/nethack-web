@@ -6,6 +6,7 @@ import type { Answer, GameEvent, GameRequest, MapCell } from "../../src/protocol
 import { applyEvents, cellAt, initialState, type GameState } from "../../src/port/state";
 import type { Authority } from "../../src/worker/authority";
 import { CONFIG_FILE, Game, type Input } from "../../src/worker/game";
+import type { FxEvent } from "../../src/worker/fx";
 import { BonesDb } from "../../src/offline/bones";
 import { Recorder } from "../../src/worker/recorder";
 import { type BootCore, never, replay, ReplayError, type ReplayedEvent, saveFiles, writeSaveFiles } from "../../src/worker/replayer";
@@ -113,6 +114,8 @@ export class Session {
   hereActions = "";
   /** The options the game asked the page to keep in the options file. */
   keptOptions: string[] = [];
+  /** The core's events, in order. */
+  fx: FxEvent[] = [];
   /** What the core printed outside its windows, such as errors before the game starts. */
   output: string[] = [];
   /** The recording's lines, as the recorder streamed them out. */
@@ -345,6 +348,11 @@ export class Session {
     return cellAt(this.state, x, y);
   }
 
+  /** The core's list of its events, as nhweb_fx_schema() gives it. */
+  fxSchema(): string {
+    return this.m.UTF8ToString(this.m._nhweb_fx_schema());
+  }
+
   /** What hovering over a square says, as the map's tooltip asks while the core waits. */
   describe(x: number, y: number): string | null {
     return describeSquare(this.m, x, y);
@@ -431,6 +439,7 @@ export class Session {
       },
       // nobody watches a headless game's animations
       delayOutput: () => Promise.resolve(),
+      fx: (events: FxEvent[]) => this.fx.push(...events),
       alone: !options.otherTab,
       now: () => now,
       utcOffset: () => options.utcOffset ?? 0,

@@ -26,6 +26,7 @@ import {
   writePosition,
 } from "./memory";
 import { keyText, ynAnswer, ynQuestion } from "../port/yn";
+import { type FxEvent, fxDecoder } from "./fx";
 
 // window types from include/wintype.h
 const NHW_MESSAGE = 1;
@@ -100,6 +101,8 @@ export interface GameHost extends Authority {
   delayOutput?(): Promise<void>;
   /** Something the core reports of the game, which needs no answer. */
   gameEvent?(event: CoreEvent): void;
+  /** The core's events since its last screen update, in order; see fx.ts. */
+  fx?(events: FxEvent[]): void;
 }
 
 /** "FOODPOIS" style names of the bits set in a BL_CONDITION mask, in `order`. */
@@ -143,6 +146,7 @@ export class Game {
   private cells = new Map<number, MapCell>();
   private monsters = new Map<number, MapCell>();
   private mapCursor = { x: 0, y: 0 };
+  private decodeFx: ((words: Int32Array) => FxEvent[]) | undefined;
 
   constructor(
     private readonly m: NetHackModule,
@@ -350,6 +354,13 @@ export class Game {
         }
         const event = coreEvent(args);
         if (event) this.host.gameEvent?.(event);
+        return 0;
+      }
+      case "shim_fx_events": {
+        if (!this.host.fx) return 0;
+        this.decodeFx ??= fxDecoder(this.m.UTF8ToString(this.m._nhweb_fx_schema()));
+        const [ptr, length] = args as number[];
+        this.host.fx(this.decodeFx(this.m.HEAP32.subarray(ptr >> 2, (ptr >> 2) + length)));
         return 0;
       }
       case "shim_doprev_message":
