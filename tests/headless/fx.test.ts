@@ -39,7 +39,7 @@ test("fighting a monster to its death reports each to-hit roll and the death", a
   expect(swings.every((e) => e.kind === "attack" && e.defender === target && e.x === x + dx && e.y === y + dy)).toBe(true);
   const dealt = g.fx.filter((e) => e.kind === "damage" && e.target === target);
   expect(dealt.length).toBeGreaterThan(0);
-  expect(dealt.every((e) => e.kind === "damage" && e.amount > 0 && e.x === x + dx && e.y === y + dy)).toBe(true);
+  expect(dealt.every((e) => e.kind === "damage" && e.amount > 0 && e.x === x + dx && e.y === y + dy && e.seen)).toBe(true);
   expect(g.fx).toContainEqual({ kind: "death", turn: expect.any(Number), mon: target, species: expect.any(Number), x: x + dx, y: y + dy, seen: true });
   expect(g.fx.every((e) => e.turn >= 1)).toBe(true);
 });
