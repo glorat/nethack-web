@@ -69,7 +69,7 @@ const backFromOnline = () => {
 const continuing = computed(() => {
   const latest = account.latestOnline;
   // online, the game is the account's, whatever name is being typed
-  if (online) return latest && { as: latest.name, go: () => location.assign(onlineAddress(latest.name, { game: latest.game })) };
+  if (online) return latest && { as: latest.name, go: () => location.assign(onlineAddress(latest.name, latest.game)) };
   if (changing.value) return null;
   return offlineGameUnder(remembered.value) ? { as: remembered.value, go: playOffline } : null;
 });
@@ -97,7 +97,7 @@ const settingsDone = (text: string | null) => {
         @play="online ? chooseOnline() : playOffline()"
         @settings="editingOptions = true"
       >
-        <template #choice><OnlineChoice :name="playerName(name.name.value)" @back="backFromOnline" /></template>
+        <template #choice><OnlineChoice :name="playerName(name.name.value)" @back="backFromOnline" @sign-in="account.signIn" /></template>
       </StartFrame>
       <template v-if="accountPanels">
         <!-- one is already the Continue button -->
