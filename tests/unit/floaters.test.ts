@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 import { type Floater, floatersFor } from "../../src/port/floaters";
 
-const attack = (hit: boolean, x: number, y: number) =>
-  ({ kind: "attack", turn: 1, attacker: 0, defender: 7, x, y, roll: 12, sides: 20, tohit: 10, hit }) as const;
+const attack = (hit: boolean, x: number, y: number, seen = true) =>
+  ({ kind: "attack", turn: 1, attacker: 0, defender: 7, x, y, roll: 12, sides: 20, tohit: 10, hit, seen }) as const;
 const damage = (target: number, amount: number, x: number, y: number, seen = true) =>
   ({ kind: "damage", turn: 1, target, x, y, amount, seen }) as const;
 const middle = () => 0.5;
@@ -35,8 +35,8 @@ test("floaters shift a little sideways, by the random number given", () => {
   expect(floatersFor([damage(0, 1, 5, 6)], 1, [], 0, middle)[0].shift).toBeCloseTo(0);
 });
 
-test("damage to a monster the hero can't spot shows nothing, nor does a square off the map", () => {
-  expect(floatersFor([damage(7, 4, 5, 6, false), damage(7, 4, 0, 0)], 1, [], 0, middle)).toEqual([]);
+test("a miss or damage the hero can't spot shows nothing, nor does a square off the map", () => {
+  expect(floatersFor([attack(false, 5, 6, false), damage(7, 4, 5, 6, false), damage(7, 4, 0, 0)], 1, [], 0, middle)).toEqual([]);
 });
 
 test("a death or an attack that hit shows nothing of its own", () => {
