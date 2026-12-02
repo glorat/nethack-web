@@ -3451,7 +3451,7 @@ test("a narrow desktop window still offers Play", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Play Offline/ })).toBeVisible();
 });
 
-test("fighting shows each miss and each hit's damage rising from its square", async ({ page }) => {
+test("fighting shows each miss and each hit rising from its square, with no number for a monster's damage", async ({ page }) => {
   await startGame(page, `Fight${Date.now() % 100000}`);
   // each lasts under a second, so note them as they come rather than look for them after
   await page.evaluate(() => {
@@ -3472,5 +3472,5 @@ test("fighting shows each miss and each hit's damage rising from its square", as
   }
   const texts = await seen();
   expect(texts.length).toBeGreaterThan(0);
-  expect(texts.every((t) => t === "miss" || /^\d+$/.test(t))).toBe(true);
+  expect(texts.every((t) => t === "miss" || t === "hit")).toBe(true);
 });
