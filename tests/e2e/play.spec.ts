@@ -942,11 +942,11 @@ test("clicking a stat explains it, with a link to the wiki, until a click elsewh
   await expect(popover).toContainText("Lower is better");
   await expect(popover.getByRole("link")).toHaveAttribute("href", /search=Armor%20class/);
   // the click that closes it doesn't reach the map
-  const cursor = await page.locator("canvas").getAttribute("data-cursor");
+  const cursor = await page.locator("canvas[data-cursor]").getAttribute("data-cursor");
   const map = (await page.locator(".map").boundingBox())!;
   await page.mouse.click(map.x + map.width / 2 + 40, map.y + map.height / 2);
   await expect(popover).toBeHidden();
-  await expect(page.locator("canvas")).toHaveAttribute("data-cursor", cursor!);
+  await expect(page.locator("canvas[data-cursor]")).toHaveAttribute("data-cursor", cursor!);
   await stat(page, "AC").click();
   await expect(popover).toBeVisible();
   await page.keyboard.press("Escape");
@@ -3534,4 +3534,19 @@ test("fighting shows each miss and each hit rising from its square, with no numb
   expect(texts.some((t) => t === "miss miss" || t === "hit hit")).toBe(true);
   // a pet attacked may bite back, and only the hero's own damage shows as a number
   expect(texts.every((t) => t === "miss miss" || t === "hit hit" || /^taken \d+$/.test(t))).toBe(true);
+});
+
+test("the minimap outlines what's in view, and a click on it brings that part of the map into view", async ({ page }) => {
+  await startGame(page, "Minimap");
+  const zoomIn = page.getByRole("button", { name: "Zoom in" });
+  for (let i = 0; i < 4; i++) await zoomIn.click();
+  const minimap = page.getByLabel("Map overview");
+  await expect(minimap).toBeVisible();
+  const map = page.locator(".map");
+  const box = (await minimap.boundingBox())!;
+  await minimap.click({ position: { x: 2, y: box.height / 2 } });
+  await expect.poll(() => map.evaluate((el) => el.scrollLeft)).toBe(0);
+  await minimap.click({ position: { x: box.width - 2, y: box.height / 2 } });
+  await expect.poll(() => map.evaluate((el) => el.scrollLeft + el.clientWidth)).toBeGreaterThanOrEqual(await map.evaluate((el) => el.scrollWidth - 1));
+  await page.screenshot({ path: process.env.MINIMAP_SHOT ?? "test-results/minimap.png" });
 });
