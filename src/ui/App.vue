@@ -377,7 +377,10 @@ const client = new GameClient({
     if (message.type === "replay_prompt") {
       const r = message.request;
       show(r && r.kind !== "key" && r.kind !== "poskey" && !unshown(r) ? { id: 0, request: r } : null);
-    } else if (message.type === "replay_state") state.value = message.state;
+    } else if (message.type === "replay_state") {
+      state.value = message.state;
+      stopMotions();
+    }
     else replayProgress.value = message.progress;
   },
 });
