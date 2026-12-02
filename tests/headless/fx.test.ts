@@ -81,3 +81,21 @@ test("throwing a dagger reports its to-hit roll against the monster in its way",
     expect.objectContaining({ defender: expect.any(Number), x: x + dx, y: y + dy, sides: 20, seen: true }),
   ]);
 });
+
+test("a monster killed by a ray fades as it looked, not as the ray over it", async () => {
+  const g = await (await Session.start({ wizard: true })).skipText();
+  await g.send("\x17");
+  await g.getlin("wand of death");
+  while (g.prompt && g.prompt.kind !== "poskey") await (g.prompt.kind === "text" ? g.dismiss() : g.yn("n"));
+  await g.send("\x07");
+  await g.getlin("lichen");
+  const { x, y } = g.hero;
+  const lichen = "F".charCodeAt(0);
+  const [key, [dx, dy]] = Object.entries(DIRS).find(([, [dx, dy]]) => g.cell(x + dx, y + dy)?.ch === lichen)!;
+  await g.send("z");
+  await g.yn(g.state.inventory.find((i) => /wand/.test(i.text))!.accelerator);
+  await g.yn(key);
+  while (g.prompt?.kind === "text") await g.dismiss();
+
+  expect(g.dying).toEqual([expect.objectContaining({ x: x + dx, y: y + dy, cell: expect.objectContaining({ ch: lichen }) })]);
+});

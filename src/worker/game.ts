@@ -459,6 +459,8 @@ export class Game {
       marks: this.m._nhweb_map_marks(x, y, gi.glyph, gi.glyphFlags),
       symbol: symbolText(gi.ch, !!this.m._nhweb_dec_graphics(), !!this.m._nhweb_utf8_graphics()),
     };
+    const beneath = this.cells.get(y * COLNO + x);
+    if (beneath && this.passingEffect(gi.glyph)) cell.under = beneath.under ?? beneath;
     this.cells.set(y * COLNO + x, cell);
     if (this.canBePeaceful(gi.glyph)) this.monsters.set(y * COLNO + x, cell);
     else this.monsters.delete(y * COLNO + x);
@@ -504,6 +506,12 @@ export class Game {
       this.monsters.set(at, redrawn);
       this.mapBatch.push(redrawn);
     }
+  }
+
+  /** Beams, sparkles and explosions, drawn over a square only while they pass. */
+  private passingEffect(glyph: number): boolean {
+    return (glyph >= this.glyphConstant("GLYPH_ZAP_OFF") && glyph < this.glyphConstant("GLYPH_SWALLOW_OFF"))
+      || (glyph >= this.glyphConstant("GLYPH_EXPLODE_OFF") && glyph < this.glyphConstant("GLYPH_WARNING_OFF"));
   }
 
   /** The only glyphs nhweb_map_marks() can call peaceful. */
