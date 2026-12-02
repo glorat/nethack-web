@@ -13,6 +13,7 @@ import { asciiCell, type AsciiFont, drawSymbol, MAP_BACKGROUND } from "./ascii";
 import { drawMarks } from "./marks";
 import { centerOn, clipAround } from "./scroll";
 import petMarkUrl from "./petmark.png";
+import Minimap from "./Minimap.vue";
 
 const props = defineProps<{
   state: GameState;
@@ -373,6 +374,33 @@ const scrolled = () => {
   cancelTooltip();
   menu.value = null;
   recordMiddle();
+  measureView();
+};
+
+// what the minimap outlines, in squares
+const view = shallowRef({ x: 0, y: 0, width: COLNO, height: ROWNO });
+const measureView = () => {
+  const el = scroller.value;
+  if (!el) return;
+  view.value = {
+    x: el.scrollLeft / width.value,
+    y: el.scrollTop / height.value,
+    width: Math.min(COLNO, el.clientWidth / width.value),
+    height: Math.min(ROWNO, el.clientHeight / height.value),
+  };
+};
+let resizes: ResizeObserver | null = null;
+onMounted(() => {
+  resizes = new ResizeObserver(measureView);
+  resizes.observe(scroller.value!);
+});
+onBeforeUnmount(() => resizes?.disconnect());
+watch([width, height], measureView, { flush: "post" });
+const goTo = (x: number, y: number) => {
+  const el = scroller.value;
+  if (!el) return;
+  el.scrollLeft = x * width.value - el.clientWidth / 2;
+  el.scrollTop = y * height.value - el.clientHeight / 2;
 };
 const lookHere = (m: ContextMenu) => {
   menu.value = null;
@@ -429,6 +457,7 @@ const searchWiki = (term: string) => {
     </div>
     <button v-if="onShowInventory" class="show-inventory" @click="onShowInventory">Show Inventory</button>
     <slot name="toolbar" />
+    <Minimap :state="state" :view="view" :on-go="goTo" />
     <div class="map-zoom">
       <button class="ascii-toggle" :aria-pressed="ascii" :disabled="!onAscii" @click="onAscii?.(!ascii)">ASCII</button>
       <button aria-label="Zoom out" @click="onZoom(-1)">−</button>
