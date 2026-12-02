@@ -3450,3 +3450,21 @@ test("a narrow desktop window still offers Play", async ({ page }) => {
   await page.goto("/offline/");
   await expect(page.getByRole("button", { name: /^Play Offline/ })).toBeVisible();
 });
+
+test("fighting shows each miss and each hit's damage rising from its square", async ({ page }) => {
+  await startGame(page, `Fight${Date.now() % 100000}`);
+  const floaters = page.locator(".floater");
+  const seen = new Set<string>();
+  // the pet is somewhere beside the hero: fight each way round until it's been hit or missed
+  for (let i = 0; i < 40 && !seen.size; i++) {
+    await untilCommand(page);
+    await page.keyboard.press("F");
+    await page.keyboard.press("hjklyubn"[i % 8]);
+    const really = page.getByRole("dialog").filter({ hasText: /Really attack/ });
+    if (await really.isVisible()) await page.keyboard.press("y");
+    for (const text of await floaters.allInnerTexts()) seen.add(text);
+    if (seen.size) await page.screenshot({ path: "test-results/floaters.png" });
+  }
+  expect([...seen].every((t) => t === "miss" || /^\d+$/.test(t))).toBe(true);
+  expect(seen.size).toBeGreaterThan(0);
+});

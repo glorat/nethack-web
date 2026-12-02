@@ -6,6 +6,7 @@ import { ArrowChords, commandInputKey, keyCode, takeLine, type KeyLike } from ".
 import { playerName, savedName } from "../port/name";
 import { BASE_OPTIONS, configFile, keptOption, OPTIONS_KEY, savedOptions, savedOptionsFile, saveOptions as keepOptions } from "../port/options";
 import { applyEvents, initialState, nextBatch } from "../port/state";
+import { type Floater, floatersFor } from "../port/floaters";
 import type { Answer, GameRequest, ReplayProgress, ShadowStatus } from "../protocol";
 import { buildDebugPackage, debugPackageName, namedBones } from "../port/debug-package";
 import { isHighScoreList } from "../port/high-score-list";
@@ -215,12 +216,26 @@ const sendKey = (k: KeyLike) => {
   if (code !== null) sendCode(code);
 };
 
+// as long as a floater's rise in MapView.vue
+const FLOATER_MS = 900;
+const floaters = shallowRef<Floater[]>([]);
+let nextFloater = 1;
+const showFloaters = (added: Floater[]) => {
+  if (!added.length) return;
+  nextFloater += added.length;
+  floaters.value = [...floaters.value, ...added];
+  setTimeout(() => (floaters.value = floaters.value.filter((f) => !added.includes(f))), FLOATER_MS);
+};
+
 const client = new GameClient({
   events: (events) => {
     state.value = applyEvents(state.value, events);
     mode?.events(events);
     for (const e of events) {
       if (e.type === "bell") beep();
+      if (e.type === "fx") showFloaters(floatersFor(e.events, nextFloater));
+      // on another level, or seen afresh, the squares they rose from are gone
+      if (e.type === "map_clear") floaters.value = [];
       if (e.type === "game_lost") gameLost.value = true;
       if (e.type === "text_size") view.optionsTextSize(e.size, e.atStart);
       // a replayed game's options are its player's, not to be kept as this one's
@@ -561,6 +576,7 @@ const textDone = (next?: KeyLike) => {
         </header>
         <MapView
           :state="state"
+          :floaters="floaters"
           :sheet="sheet"
           :cell="cell"
           :scale="cell / DEFAULT_CELL"

@@ -135,6 +135,7 @@ export function applyEvents(state: GameState, events: GameEvent[]): GameState {
         next = { ...next, asciiMap: event.on };
         break;
       case "bell":
+      case "fx":
         break;
     }
   }
