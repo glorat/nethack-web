@@ -9,6 +9,7 @@ import { periodOf } from "../port/high-scores";
 import { headOf } from "../port/site-pages";
 import AccountBar from "../online/ui/AccountBar.vue";
 import AccountNotes from "../online/ui/AccountNotes.vue";
+import Firsts from "../online/ui/Firsts.vue";
 import HighScores from "../online/ui/HighScores.vue";
 import Profile from "../online/ui/Profile.vue";
 import SignInDialog from "../online/ui/SignInDialog.vue";
@@ -47,7 +48,7 @@ watch(view, () => scroller.value?.scrollTo(0, 0), { flush: "post" });
 
 const yourHandle = computed(() => account.shown?.handle ?? null);
 watchEffect(() => {
-  if (props.page === "scores") document.title = headOf("online", "scores").title;
+  if (props.page === "scores" || props.page === "firsts") document.title = headOf("online", props.page).title;
 });
 </script>
 
@@ -71,6 +72,7 @@ watchEffect(() => {
       <template #leave="{ label }"><ModeSwitch :to="other" :label="label" /></template>
     </AccountNotes>
     <HighScores v-if="page === 'scores'" :period="periodOf(when)" :your-handle="yourHandle" />
+    <Firsts v-else-if="page === 'firsts'" />
     <!-- a profile of its own for each player, so nothing of the last one shows under the next one's address -->
     <Profile v-else-if="page === 'players' && handle" :key="handle.toLowerCase()" :handle="handle" :your-handle="yourHandle" />
     <Home v-else :returning="returning" />

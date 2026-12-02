@@ -15,6 +15,22 @@ export async function loadBoard(period: Period): Promise<BoardEntry[]> {
   return entries as BoardEntry[];
 }
 
+/** Who first earned each achievement, as `/v1/firsts.json` gives it: every achievement, most impressive first. */
+export interface Firsts {
+  /** A hidden one is listed only once someone has earned it. */
+  firsts: { id: string; name: string; description: string; group: string; first: { handle: string; game: string; at: number; turn: number } | null }[];
+  /** Hidden achievements no one has earned yet. */
+  hiddenUnclaimed: number;
+}
+
+export async function loadFirsts(): Promise<Firsts> {
+  const response = await fetch(`${import.meta.env.BASE_URL}v1/firsts.json`);
+  if (!response.ok) throw new Error(`the firsts answered ${response.status}`);
+  const found = (await response.json()) as Partial<Firsts>;
+  if (!Array.isArray(found.firsts) || typeof found.hiddenUnclaimed !== "number") throw new Error("the firsts answered without a list");
+  return found as Firsts;
+}
+
 /** A player's public record, as `/v1/players/{handle}.json` gives it. */
 export interface PlayerRecord {
   handle: string;

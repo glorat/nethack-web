@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { type Period, PERIODS, periodStart } from "../../port/high-scores";
-import { scoresAddress } from "../../port/modes";
+import { firstsAddress, scoresAddress } from "../../port/modes";
 import type { BoardEntry } from "../server/public-data";
 import { useBoard } from "./queries";
 import { useSlow } from "./slow";
@@ -57,10 +57,12 @@ const heading = computed(() => {
       </template>
       <p v-else-if="slow" class="empty" role="status">Loading…</p>
     </section>
+    <p class="see-also"><a :href="firstsAddress()">Firsts</a>: who earned each achievement first</p>
   </main>
 </template>
 
 <style scoped>
 .period-note { margin: 0 0 4px; color: var(--muted); font-size: 12.5px; }
 .period-note + p { margin-top: 8px; }
+.see-also { margin: 14px 0 0; color: var(--muted); font-size: 12.5px; }
 </style>
