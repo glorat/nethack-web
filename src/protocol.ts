@@ -21,6 +21,8 @@ export interface MapCell {
   marks: number;
   /** ch as text, for ASCII mode. */
   symbol: string;
+  /** For a beam or explosion drawn over a square for a moment: the square as it was beneath. */
+  under?: MapCell;
 }
 
 export interface MenuItem {

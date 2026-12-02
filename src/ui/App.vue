@@ -241,7 +241,7 @@ const showDying = (added: Dying[]) => {
 
 const client = new GameClient({
   events: (events) => {
-    showDying(dyingFor(events, state.value.map, nextDying));
+    const died = dyingFor(events, state.value.map, nextDying);
     state.value = applyEvents(state.value, events);
     mode?.events(events);
     for (const e of events) {
@@ -284,6 +284,8 @@ const client = new GameClient({
         shadow.lines(e.lines, e.atPrompt);
       }
     }
+    // after any clear of the map above, which would take them with it
+    showDying(died);
   },
   seedWanted: (id, turn) => {
     void mode?.seed(turn).then((answer) => answer && client.seedReply(id, answer));

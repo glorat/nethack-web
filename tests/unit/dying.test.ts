@@ -28,3 +28,9 @@ test("a death the hero didn't see, or on a square never drawn, shows nothing", (
   expect(dyingFor([death(7, 8)], map, 1)).toEqual([]);
   expect(dyingFor([{ type: "map_clear" }, death(5, 6)], map, 1)).toEqual([]);
 });
+
+test("a beam passing over the square fades the monster beneath it, not the beam", () => {
+  const map = empty();
+  map[6 * COLNO + 5] = { ...cell(5, 6, 4067), under: cell(5, 6, JACKAL) };
+  expect(dyingFor([death(5, 6)], map, 1)).toEqual([{ id: 1, x: 5, y: 6, cell: cell(5, 6, JACKAL) }]);
+});

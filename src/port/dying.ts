@@ -12,7 +12,7 @@ export interface Dying {
 /**
  * The monsters a batch of events shows dying, numbered on from `firstId`; `map` is the map before the batch. The core
  * sends its events at the start of a screen update, before that update's map changes, so a monster's square still
- * shows it when its death comes.
+ * shows it when its death comes, unless a beam or explosion is passing over it.
  */
 export function dyingFor(events: GameEvent[], map: (MapCell | null)[], firstId: number): Dying[] {
   const dying: Dying[] = [];
@@ -25,7 +25,8 @@ export function dyingFor(events: GameEvent[], map: (MapCell | null)[], firstId: 
       current = current.map(() => null);
     } else if (event.type === "fx") {
       for (const e of event.events) {
-        const cell = e.kind === "death" && e.seen ? current[e.y * COLNO + e.x] : null;
+        const shown = e.kind === "death" && e.seen ? current[e.y * COLNO + e.x] : null;
+        const cell = shown?.under ?? shown;
         if (cell) dying.push({ id: firstId + dying.length, x: e.x, y: e.y, cell });
       }
     }
