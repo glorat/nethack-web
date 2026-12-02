@@ -35,7 +35,7 @@ export function floatersFor(events: FxEvent[], firstId: number, live: Floater[],
     floaters.push({ id: firstId + floaters.length, x, y, text, kind, stack, shift: (random() * 2 - 1) * MAX_SHIFT, born: now });
   };
   for (const e of events) {
-    if (e.kind === "attack" && !e.hit) add(e.x, e.y, "miss", "miss");
+    if (e.kind === "attack" && !e.hit && e.seen) add(e.x, e.y, "miss", "miss");
     else if (e.kind === "damage" && e.seen) add(e.x, e.y, String(e.amount), e.target === 0 ? "taken" : "dealt");
   }
   return floaters;

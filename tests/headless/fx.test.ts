@@ -43,3 +43,39 @@ test("fighting a monster to its death reports each to-hit roll and the death", a
   expect(g.fx).toContainEqual({ kind: "death", turn: expect.any(Number), mon: target, species: expect.any(Number), x: x + dx, y: y + dy, seen: true });
   expect(g.fx.every((e) => e.turn >= 1)).toBe(true);
 });
+
+test("a pet fighting a monster reports each to-hit roll and the damage done", async () => {
+  const g = await (await Session.start({ wizard: true })).skipText();
+  await g.send("\x07");
+  await g.getlin("jackal");
+  const between = (e: (typeof g.fx)[number]) => e.kind === "attack" && e.attacker > 0 && e.defender > 0;
+  for (let i = 0; i < 50 && !g.fx.some(between); i++) {
+    // a plain search is refused beside a monster
+    await g.send("ms");
+    while (g.prompt?.kind === "text") await g.dismiss();
+  }
+
+  const rolls = g.fx.filter(between);
+  expect(rolls.length).toBeGreaterThan(0);
+  for (const roll of rolls) if (roll.kind === "attack") expect(roll.hit).toBe(roll.roll < roll.tohit);
+  const hurt = new Set(rolls.flatMap((e) => (e.kind === "attack" && e.hit ? [e.defender] : [])));
+  if (hurt.size) expect(g.fx.some((e) => e.kind === "damage" && hurt.has(e.target) && e.amount > 0)).toBe(true);
+});
+
+test("throwing a dagger reports its to-hit roll against the monster in its way", async () => {
+  // the default Valkyrie carries daggers
+  const g = await (await Session.start({ wizard: true })).skipText();
+  await g.send("\x07");
+  await g.getlin("lichen");
+  const { x, y } = g.hero;
+  const lichen = "F".charCodeAt(0);
+  const [key, [dx, dy]] = Object.entries(DIRS).find(([, [dx, dy]]) => g.cell(x + dx, y + dy)?.ch === lichen)!;
+  await g.send("t");
+  await g.yn(g.state.inventory.find((i) => /dagger/.test(i.text))!.accelerator);
+  await g.yn(key);
+
+  const thrown = g.fx.filter((e) => e.kind === "attack" && e.attacker === 0);
+  expect(thrown).toEqual([
+    expect.objectContaining({ defender: expect.any(Number), x: x + dx, y: y + dy, sides: 20, seen: true }),
+  ]);
+});
