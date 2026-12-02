@@ -16,7 +16,7 @@ const sorted = computed(() => [...props.games].sort((a, b) => b.lastPlayedAt - a
       <li v-for="g in sorted" :key="g.game">
         <strong>{{ g.name }}</strong>
         <small>Last played {{ playedOn(g.lastPlayedAt) }}</small>
-        <a :href="onlineAddress(g.name, { game: g.game })" :aria-label="`Continue ${g.name}, last played ${playedOn(g.lastPlayedAt)}`">Continue</a>
+        <a :href="onlineAddress(g.name, g.game)" :aria-label="`Continue ${g.name}, last played ${playedOn(g.lastPlayedAt)}`">Continue</a>
       </li>
     </ol>
   </section>

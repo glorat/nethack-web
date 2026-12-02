@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { appCheckRefused, onlineAddress, type OnlineDeps, type OnlineGame, OnlineSession } from "../../src/online/session";
-import { chosenZone, zoneChoices, zoneLabel } from "../../src/online/zones";
 import { lastTurnIn, linesIn, replayable } from "../../src/port/recording";
 
 const START = { name: "Agnes", utcOffset: 3600, options: "name:Agnes", config: "rc", build: { version: "5.0.0", core: "abc" } };
@@ -179,29 +178,8 @@ test("lines are counted by their ends", () => {
 });
 
 test("the address says which mode and which game", () => {
-  expect(onlineAddress("A b", { game: "g1" })).toBe("/online/play/?name=A+b&game=g1");
-  expect(onlineAddress("A", { utcOffset: -3600 })).toBe("/online/play/?name=A&new=&tz=-3600");
-});
-
-test("the zone chosen beats the browser's, unless it makes no sense", () => {
-  expect(chosenZone("?tz=32400", 0)).toBe(32400);
-  expect(chosenZone("?tz=-3600", 0)).toBe(-3600);
-  expect(chosenZone("?tz=0", 3600)).toBe(0);
-  expect(chosenZone("?name=A", 3600)).toBe(3600);
-  expect(chosenZone("?tz=", 3600)).toBe(3600);
-  expect(chosenZone("?tz=east", 3600)).toBe(3600);
-});
-
-test("zones read as offsets, with the browser's among whole hours", () => {
-  expect(zoneLabel(0)).toBe("UTC+00:00");
-  expect(zoneLabel(-12600)).toBe("UTC−03:30");
-  expect(zoneLabel(19800)).toBe("UTC+05:30");
-  const zones = zoneChoices(19800);
-  expect(zones).toContain(19800);
-  expect(zones).toContain(-12 * 3600);
-  expect(zones).toContain(14 * 3600);
-  expect(zones).toEqual([...zones].sort((a, b) => a - b));
-  expect(zoneChoices(3600)).toHaveLength(27);
+  expect(onlineAddress("A b", "g1")).toBe("/online/play/?name=A+b&game=g1");
+  expect(onlineAddress("A")).toBe("/online/play/?name=A&new=");
 });
 
 test.each([

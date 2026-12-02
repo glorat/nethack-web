@@ -620,50 +620,53 @@ test("with the server out of reach, a new game waits and says so, then starts", 
   await expect(waiting).toHaveCount(0);
 });
 
-test("the landing page lists games in flight, goes back to one, and starts a new one in the zone chosen", async ({ page }) => {
-  await online(page);
-  const name = `Li${Date.now() % 100000}`;
-  await page.goto("/online/");
-  await page.getByLabel("Who are you?").fill(name);
-  await page.getByRole("button", { name: "Play Online" }).click();
-  await page.getByLabel("Time zone").selectOption({ label: "UTC+09:00" });
-  await page.getByRole("button", { name: `Start New Game as ${name}` }).click();
-  const picker = page.getByRole("dialog", { name: "Choose your character" });
-  await picker.waitFor({ timeout: 15_000 });
-  // a human can be any role, and roles the race can\'t play are disabled
-  await picker.getByRole("listbox", { name: "Race" }).getByRole("option", { name: "human" }).click();
-  await picker.getByRole("listbox", { name: "Role" }).getByRole("option", { name: /Valkyrie/ }).click();
-  await picker.getByRole("listbox", { name: "Race" }).locator("button:not([disabled])").first().click();
-  for (const group of ["Gender", "Alignment"]) await picker.getByRole("radiogroup", { name: group }).locator("button:not([disabled])").first().click();
-  await picker.getByRole("button", { name: "Play" }).click();
-  await afterPrompts(page);
-  const game = await gameId(page);
-  await pass(page, 2);
-  await expect.poll(async () => (await stored(page, game)).length, { timeout: 10_000 }).toBeGreaterThan(0);
-  await page.waitForTimeout(1200);
+test.describe("in Tokyo", () => {
+  test.use({ timezoneId: "Asia/Tokyo" });
 
-  await page.goto("/online/");
-  const first = page.locator(".start-card button").first();
-  await expect(first).toHaveText(`Continue Online as ${name}`);
-  await expect(first).toHaveClass(/primary/);
-  await page.getByRole("button", { name: `Play Online as ${name}` }).click();
-  await page.locator(".online-games").getByRole("link", { name: new RegExp(name) }).click();
-  await page.locator(".stats-title").waitFor({ timeout: 15_000 });
-  await afterPrompts(page);
-  expect(await gameId(page)).toBe(game);
-  // with the score held, the end screen stays to start a new game from
-  const { over } = await endGame(page);
-  await expect.poll(async () => (await stored(page, game)).map((b) => b.lines).join("\n"), { timeout: 10_000 }).toMatch(/ session new \S+ tz=\+09:00/);
+  test("the landing page lists games in flight, goes back to one, and starts new ones on UTC wherever the player is", async ({ page }) => {
+    await online(page);
+    const name = `Li${Date.now() % 100000}`;
+    await page.goto("/online/");
+    await page.getByLabel("Who are you?").fill(name);
+    await page.getByRole("button", { name: "Play Online" }).click();
+    await page.getByRole("button", { name: `Start New Game as ${name}` }).click();
+    const picker = page.getByRole("dialog", { name: "Choose your character" });
+    await picker.waitFor({ timeout: 15_000 });
+    // a human can be any role, and roles the race can\'t play are disabled
+    await picker.getByRole("listbox", { name: "Race" }).getByRole("option", { name: "human" }).click();
+    await picker.getByRole("listbox", { name: "Role" }).getByRole("option", { name: /Valkyrie/ }).click();
+    await picker.getByRole("listbox", { name: "Race" }).locator("button:not([disabled])").first().click();
+    for (const group of ["Gender", "Alignment"]) await picker.getByRole("radiogroup", { name: group }).locator("button:not([disabled])").first().click();
+    await picker.getByRole("button", { name: "Play" }).click();
+    await afterPrompts(page);
+    const game = await gameId(page);
+    await pass(page, 2);
+    await expect.poll(async () => (await stored(page, game)).length, { timeout: 10_000 }).toBeGreaterThan(0);
+    await page.waitForTimeout(1200);
 
-  // New Game reloads this page
-  await over.getByRole("button", { name: "New Game" }).click();
-  await expect.poll(async () => [undefined, game].includes(await gameId(page))).toBe(false);
-  expect((await requests(page, await gameId(page)))[0].utcOffset).toBe(32400);
+    await page.goto("/online/");
+    const first = page.locator(".start-card button").first();
+    await expect(first).toHaveText(`Continue Online as ${name}`);
+    await expect(first).toHaveClass(/primary/);
+    await page.getByRole("button", { name: `Play Online as ${name}` }).click();
+    await page.locator(".online-games").getByRole("link", { name: new RegExp(name) }).click();
+    await page.locator(".stats-title").waitFor({ timeout: 15_000 });
+    await afterPrompts(page);
+    expect(await gameId(page)).toBe(game);
+    // with the score held, the end screen stays to start a new game from
+    const { over } = await endGame(page);
+    await expect.poll(async () => (await stored(page, game)).map((b) => b.lines).join("\n"), { timeout: 10_000 }).toMatch(/ session new \S+ tz=\+00:00/);
 
-  await page.goto("/online/");
-  await page.getByRole("button", { name: `Play Online as ${name}` }).click();
-  await page.getByRole("button", { name: /^Start New Game/ }).waitFor();
-  await expect(page.locator(".online-games").getByRole("link", { name: new RegExp(name) })).toHaveCount(0);
+    // New Game reloads this page
+    await over.getByRole("button", { name: "New Game" }).click();
+    await expect.poll(async () => [undefined, game].includes(await gameId(page))).toBe(false);
+    expect((await requests(page, await gameId(page)))[0].utcOffset).toBe(0);
+
+    await page.goto("/online/");
+    await page.getByRole("button", { name: `Play Online as ${name}` }).click();
+    await page.getByRole("button", { name: /^Start New Game/ }).waitFor();
+    await expect(page.locator(".online-games").getByRole("link", { name: new RegExp(name) })).toHaveCount(0);
+  });
 });
 
 test("the landing page can be left while the server hangs, and focus follows the choice", async ({ page }) => {
@@ -683,13 +686,14 @@ test("the landing page can be left while the server hangs, and focus follows the
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
-test("starting an online game says what a dropped connection costs, and what not signing in does", async ({ page }) => {
+test("starting an online game offers a player not signed in the way to sign in", async ({ page }) => {
   await page.goto("/online/");
   await page.getByLabel("Who are you?").fill(`Nt${Date.now() % 100000}`);
   await page.getByRole("button", { name: "Play Online" }).click();
   await page.getByRole("button", { name: /^Start New Game/ }).waitFor();
-  await expect(page.getByText("If your connection drops, you may lose your last few moves.")).toBeVisible();
-  await expect(page.getByText("Until you sign in, your games are kept for this browser only, and clearing this site's data loses them.")).toBeVisible();
+  await expect(page.getByText("to play your games on any computer, under your name on the high scores.")).toBeVisible();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "New Account" })).toBeVisible();
 });
 
 test("a long name fits on a phone", async ({ page }) => {

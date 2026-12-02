@@ -10,7 +10,6 @@ import type { OnlineSession } from "../session";
 import type { LogUploader, UploadNotice } from "../upload";
 import { JUST_FINISHED, type JustFinished } from "../share";
 import { warmUpGamePage } from "../story";
-import { chosenZone } from "../zones";
 
 /** How long Save & Quit waits for the save to reach the server, as a player offline can't be kept here. */
 const SAVE_SEND_MS = 5000;
@@ -57,7 +56,8 @@ export function onlineMode(notice: (text: ServerNotice) => void): PageMode {
         show();
       });
       const params = new URLSearchParams(location.search);
-      const utcOffset = chosenZone(location.search, -new Date().getTimezoneOffset() * 60);
+      // every online game is on UTC, so no player can pick a zone for the moon they want
+      const utcOffset = 0;
       const build = { version: __NETHACK_VERSION__, core: __CORE_COMMIT__ };
       waiting = true;
       show();
@@ -76,8 +76,6 @@ export function onlineMode(notice: (text: ServerNotice) => void): PageMode {
       // a reload comes back to this game, not to whichever is latest
       params.set("game", opened.game);
       params.delete("new");
-      // New Game reloads this address, and keeps to the zone chosen
-      params.set("tz", String(opened.utcOffset));
       history.replaceState(history.state, "", `${location.pathname}?${params}`);
       document.documentElement.dataset.serverGame = opened.game;
       gameId = opened.game;

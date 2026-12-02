@@ -117,14 +117,11 @@ export function refusedAddress(): string {
   return `${homeAddress("online")}?refused`;
 }
 
-/** An address for the online game page: a new game with the player's choices, or `game` to go back to one. */
-export function onlineAddress(name: string, choice: { game: string } | { utcOffset: number }): string {
+/** An address for the online game page: a new game, or `game` to go back to one. */
+export function onlineAddress(name: string, game?: string): string {
   const params = new URLSearchParams({ name });
-  if ("game" in choice) params.set("game", choice.game);
-  else {
-    params.set("new", "");
-    params.set("tz", String(choice.utcOffset));
-  }
+  if (game) params.set("game", game);
+  else params.set("new", "");
   return `${playAddress("online")}?${params}`;
 }
 
