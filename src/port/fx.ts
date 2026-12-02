@@ -5,9 +5,23 @@
 export const FX_EVENTS = {
   /**
    * A to-hit roll against the creature at `x`, `y`: it hits when `roll` < `tohit`, or regardless when engulfed, so `hit`
-   * is the outcome; `seen` if the hero attacked or could spot the defender.
+   * is the outcome; `seen` if the hero attacked or could spot the defender. `ax`, `ay` is the attacker's square, 0 if not
+   * known, and `ranged` a missile's.
    */
-  attack: { attacker: "mon", defender: "mon", x: "coord", y: "coord", roll: "int", sides: "int", tohit: "int", hit: "bool", seen: "bool" },
+  attack: {
+    attacker: "mon",
+    defender: "mon",
+    x: "coord",
+    y: "coord",
+    roll: "int",
+    sides: "int",
+    tohit: "int",
+    hit: "bool",
+    seen: "bool",
+    ax: "coord",
+    ay: "coord",
+    ranged: "bool",
+  },
   /** The creature at `x`, `y` lost `amount` hit points; `seen` if the hero could spot it. */
   damage: { target: "mon", x: "coord", y: "coord", amount: "int", seen: "bool" },
   /** A monster died, after any life-saving; `seen` if the hero could spot it. */

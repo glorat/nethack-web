@@ -23,6 +23,8 @@ export interface MapCell {
   symbol: string;
   /** For a beam or explosion drawn over a square for a moment: the square as it was beneath. */
   under?: MapCell;
+  /** A creature's picture: a monster, a pet or the hero, but not a remembered unseen one. */
+  creature?: true;
 }
 
 export interface MenuItem {

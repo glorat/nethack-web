@@ -6,6 +6,7 @@ import { useTooltip } from "./tooltip";
 import { COLNO, ROWNO, type GameState } from "../port/state";
 import type { Floater } from "../port/floaters";
 import type { Dying } from "../port/dying";
+import type { Motion } from "../port/motion";
 import type { MapCell } from "../protocol";
 import { drawTile, sheetForCell, type TileSheet } from "../tiles";
 import { asciiCell, type AsciiFont, drawSymbol, MAP_BACKGROUND } from "./ascii";
@@ -19,6 +20,8 @@ const props = defineProps<{
   floaters: Floater[];
   /** Monsters just killed, fading from their squares. */
   dying: Dying[];
+  /** Creatures lunging at what they attack or shaking as they're hurt; drawn only with tiles, as NetHack Modern does. */
+  motions: Motion[];
   sheet: TileSheet;
   cell: number;
   /** How far the map is zoomed from its starting size. */
@@ -86,6 +89,18 @@ const width = computed(() => text.value?.width ?? props.cell);
 const height = computed(() => text.value?.height ?? (symbols.value ? props.cell : tileHeight.value));
 const floaterSize = computed(() => Math.max(9, Math.round(height.value * 0.4)));
 const tiles = computed(() => (text.value ? null : sheetForCell(props.sheet, width.value, height.value)));
+// by square, the one that moves there first, while the square still shows that creature; with tiles only, not on the
+// Rogue level's text
+const moving = computed(() => {
+  const bySquare = new Map<number, Motion>();
+  if (!tiles.value || symbols.value) return bySquare;
+  for (const m of props.motions) {
+    const at = m.y * COLNO + m.x;
+    if (!bySquare.has(at) && props.state.map[at]?.glyph === m.cell.glyph) bySquare.set(at, m);
+  }
+  return bySquare;
+});
+
 // BL_HP is the polymorphed form's while polymorphed, as Cocoa's u.mh
 const cursorStroke = computed(() => cursorColor(Number(props.state.status.BL_HP?.text), Number(props.state.status.BL_HPMAX?.text)));
 
@@ -121,7 +136,10 @@ const draw = () => {
   for (let y = 0; y < ROWNO; y++) {
     for (let x = 0; x < COLNO; x++) {
       const c = state.map[y * COLNO + x];
-      if (c) drawCell(ctx, c, x * w, y * h);
+      if (!c) continue;
+      // a creature moving is drawn over the map, so only its floor stays behind
+      if (moving.value.has(y * COLNO + x) && tiles.value) drawTile(ctx, tiles.value, c.bgTile, x * w, y * h, w, h);
+      else drawCell(ctx, c, x * w, y * h);
     }
   }
   if (state.cursor) {
@@ -140,12 +158,22 @@ const drawDying = (el: unknown, d: Dying) => {
   drawCell(ctx, d.cell, 0, 0);
 };
 
+const drawMoving = (el: unknown, m: Motion) => {
+  const ctx = el instanceof HTMLCanvasElement ? el.getContext("2d") : null;
+  if (!ctx || !tiles.value) return;
+  ctx.imageSmoothingEnabled = width.value < props.sheet.width || height.value < props.sheet.height;
+  ctx.clearRect(0, 0, width.value, height.value);
+  drawTile(ctx, tiles.value, m.cell.tile, 0, 0, width.value, height.value);
+  if (m.cell.marks) drawMarks(ctx, m.cell.marks, 0, 0, width.value, height.value, petMark.value);
+};
+
 // before paint: resizing the canvas has cleared it
 onMounted(draw);
 watch(
   [
     () => props.state.map,
     () => props.state.cursor,
+    moving,
     cursorStroke,
     () => props.sheet,
     tiles,
@@ -379,6 +407,16 @@ const searchWiki = (term: string) => {
           :height="height"
           :style="{ left: `${d.x * width}px`, top: `${d.y * height}px` }"
         />
+        <canvas
+          v-for="m in moving.values()"
+          :key="m.id"
+          :ref="(el) => drawMoving(el, m)"
+          class="motion"
+          :class="m.kind"
+          :width="width"
+          :height="height"
+          :style="{ left: `${m.x * width}px`, top: `${m.y * height}px`, '--dx': m.dx, '--dy': m.dy, '--reach': m.hit ? 0.28 : 0.2 }"
+        />
         <span
           v-for="f in floaters"
           :key="f.id"
@@ -437,6 +475,39 @@ const searchWiki = (term: string) => {
   30% { filter: brightness(1); opacity: 1; }
   to { filter: brightness(1); opacity: 0; }
 }
+/* out to the target quickly, back more softly */
+.motion { position: absolute; pointer-events: none; }
+.motion.lunge { animation: lunge 150ms forwards; }
+@keyframes lunge {
+  from { transform: none; animation-timing-function: ease-out; }
+  40% { transform: translate(calc(var(--dx) * var(--reach) * 100%), calc(var(--dy) * var(--reach) * 100%)); animation-timing-function: ease-in-out; }
+  to { transform: none; }
+}
+/* a jitter that dies away, pushed back from the blow */
+.motion.shake { animation: shake 220ms linear forwards; }
+@keyframes shake {
+  0% { transform: translate(calc(0.0% + var(--dx) * 11.0%), calc(var(--dy) * 11.0%)); }
+  5% { transform: translate(calc(6.9% + var(--dx) * 9.9%), calc(var(--dy) * 9.9%)); }
+  10% { transform: translate(calc(7.7% + var(--dx) * 8.9%), calc(var(--dy) * 8.9%)); }
+  15% { transform: translate(calc(2.4% + var(--dx) * 7.9%), calc(var(--dy) * 7.9%)); }
+  20% { transform: translate(calc(-4.2% + var(--dx) * 7.0%), calc(var(--dy) * 7.0%)); }
+  25% { transform: translate(calc(-6.8% + var(--dx) * 6.2%), calc(var(--dy) * 6.2%)); }
+  30% { transform: translate(calc(-3.7% + var(--dx) * 5.4%), calc(var(--dy) * 5.4%)); }
+  35% { transform: translate(calc(1.8% + var(--dx) * 4.6%), calc(var(--dy) * 4.6%)); }
+  40% { transform: translate(calc(5.1% + var(--dx) * 4.0%), calc(var(--dy) * 4.0%)); }
+  45% { transform: translate(calc(4.0% + var(--dx) * 3.3%), calc(var(--dy) * 3.3%)); }
+  50% { transform: translate(calc(0.0% + var(--dx) * 2.8%), calc(var(--dy) * 2.8%)); }
+  55% { transform: translate(calc(-3.3% + var(--dx) * 2.2%), calc(var(--dy) * 2.2%)); }
+  60% { transform: translate(calc(-3.4% + var(--dx) * 1.8%), calc(var(--dy) * 1.8%)); }
+  65% { transform: translate(calc(-1.0% + var(--dx) * 1.3%), calc(var(--dy) * 1.3%)); }
+  70% { transform: translate(calc(1.6% + var(--dx) * 1.0%), calc(var(--dy) * 1.0%)); }
+  75% { transform: translate(calc(2.2% + var(--dx) * 0.7%), calc(var(--dy) * 0.7%)); }
+  80% { transform: translate(calc(1.1% + var(--dx) * 0.4%), calc(var(--dy) * 0.4%)); }
+  85% { transform: translate(calc(-0.4% + var(--dx) * 0.2%), calc(var(--dy) * 0.2%)); }
+  90% { transform: translate(calc(-0.9% + var(--dx) * 0.1%), calc(var(--dy) * 0.1%)); }
+  95% { transform: translate(calc(-0.4% + var(--dx) * 0.0%), calc(var(--dy) * 0.0%)); }
+  100% { transform: translate(calc(0.0% + var(--dx) * 0.0%), calc(var(--dy) * 0.0%)); }
+}
 /* the meters' warning amber, as the hero's HP drops */
 .floater.taken { color: #d29922; }
 .floater.miss { color: var(--muted); font-weight: 400; }
@@ -447,6 +518,7 @@ const searchWiki = (term: string) => {
   to { transform: translate(-50%, -250%); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .motion.lunge, .motion.shake { animation: none; }
   .dying { animation-name: dying-fade; }
   @keyframes dying-fade {
     from { opacity: 1; }

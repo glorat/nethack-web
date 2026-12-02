@@ -3451,6 +3451,33 @@ test("a narrow desktop window still offers Play", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Play Offline/ })).toBeVisible();
 });
 
+for (const ascii of [false, true])
+  test(`fighting ${ascii ? "shows no lunge or shake in ASCII" : "lunges the attacker and shakes the creature hit, with tiles"}`, async ({ page }) => {
+    await startGame(page, `Lunge${Date.now() % 100000}`);
+    if (ascii) await page.getByRole("button", { name: "ASCII" }).click();
+    // each lasts a fraction of a second, so count them as they come rather than look for them after
+    await page.evaluate(() => {
+      const w = window as unknown as { moved: string[] };
+      w.moved = [];
+      new MutationObserver((changes) => {
+        for (const change of changes)
+          for (const node of change.addedNodes) if (node instanceof HTMLCanvasElement && node.classList.contains("motion")) w.moved.push(node.className);
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    const moved = () => page.evaluate(() => (window as unknown as { moved: string[] }).moved);
+    // the pet is somewhere beside the hero: fight each way round until it's been hit
+    for (let i = 0; i < 40 && !(await moved()).some((c) => /shake/.test(c)) && !(ascii && i >= 16); i++) {
+      await untilCommand(page);
+      await page.keyboard.press("F");
+      await page.keyboard.press("hjklyubn"[i % 8]);
+      const really = page.getByRole("dialog").filter({ hasText: /Really attack/ });
+      if (await really.isVisible()) await page.keyboard.press("y");
+    }
+    const kinds = await moved();
+    if (ascii) expect(kinds).toEqual([]);
+    else expect(kinds.some((c) => /lunge/.test(c)) && kinds.some((c) => /shake/.test(c))).toBe(true);
+  });
+
 test("a monster killed flashes and fades from its square", async ({ page }) => {
   await startGame(page, `Kill${Date.now() % 100000}`);
   // each lasts under a second, so count them as they come rather than look for them after
