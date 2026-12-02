@@ -36,9 +36,9 @@ const classOf = (entry: LeaderboardEntry) => [ascended(entry.result) && "ascende
           <small>{{ entry.endedAt !== undefined ? endedOn(entry.endedAt) : null }}</small>
         </li>
       </ol>
-      <p class="more-links"><a :href="scoresAddress()">All High Scores</a><a :href="firstsAddress()">Firsts</a></p>
     </template>
     <p v-else>No one is on the high scores yet. You hear the footsteps of a guard on patrol.</p>
+    <p v-if="entries" class="more-links"><a v-if="entries.length" :href="scoresAddress()">All High Scores</a><a :href="firstsAddress()">Firsts</a></p>
   </section>
 </template>
 

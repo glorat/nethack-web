@@ -22,7 +22,7 @@ const claimed = computed(() => (found.value && found.value !== "failed" ? found.
     </div>
     <section class="frame" aria-labelledby="firsts-label">
       <h2 class="frame-label" id="firsts-label">The first to earn each achievement</h2>
-      <p class="firsts-note">Only players with a name can hold a first. Sign in and choose one, and your next first is yours for good.</p>
+      <p class="firsts-note">Only players with a name can hold a first. Sign in and choose one, and the firsts your games earn are yours.</p>
       <template v-if="found !== undefined">
         <p v-if="found === 'failed'" class="empty" role="alert">Can't reach the server right now. Try again in a moment.</p>
         <template v-else>

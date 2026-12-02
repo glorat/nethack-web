@@ -28,7 +28,14 @@ test("the firsts page lists who first earned each achievement, what's unclaimed,
   await expect(page.getByText("And 20 hidden ones, named once someone earns it.")).toBeVisible();
   // and the way to it from the high scores
   await page.getByRole("link", { name: "All High Scores" }).click();
-  await expect(page.getByRole("link", { name: "Firsts" })).toHaveAttribute("href", "/online/firsts/");
+  await page.getByRole("link", { name: "Firsts" }).click();
+  await expect(page.getByRole("heading", { name: "Firsts", level: 1 })).toBeVisible();
+});
+
+test("the firsts page says it can't show them when the answer isn't the list it expects", async ({ page }) => {
+  await page.route(/\/v1\/firsts\.json$/, (route) => route.fulfill({ json: { firsts: [{ name: "Ascended", first: { handle: "Thrud" } }], hiddenUnclaimed: 0 } }));
+  await page.goto("/online/firsts/");
+  await expect(page.locator("main .frame").getByRole("alert")).toHaveText("Can't reach the server right now. Try again in a moment.");
 });
 
 test("the firsts page says so when the server can't be reached", async ({ page }) => {
