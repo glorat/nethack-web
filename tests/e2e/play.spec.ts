@@ -3481,7 +3481,8 @@ test("fighting shows each miss and each hit rising from its square, with no numb
     const texts: string[] = ((window as unknown as { floaterTexts: string[] }).floaterTexts = []);
     new MutationObserver((changes) => {
       for (const change of changes)
-        for (const node of change.addedNodes) if (node instanceof HTMLElement && node.classList.contains("floater")) texts.push(node.textContent ?? "");
+        for (const node of change.addedNodes)
+          if (node instanceof HTMLElement && node.classList.contains("floater")) texts.push(`${node.className.replace("floater", "").trim()} ${node.textContent}`);
     }).observe(document.body, { childList: true, subtree: true });
   });
   const seen = () => page.evaluate(() => (window as unknown as { floaterTexts: string[] }).floaterTexts);
@@ -3494,6 +3495,7 @@ test("fighting shows each miss and each hit rising from its square, with no numb
     if (await really.isVisible()) await page.keyboard.press("y");
   }
   const texts = await seen();
-  expect(texts.length).toBeGreaterThan(0);
-  expect(texts.every((t) => t === "miss" || t === "hit")).toBe(true);
+  expect(texts.some((t) => t === "miss miss" || t === "hit hit")).toBe(true);
+  // a pet attacked may bite back, and only the hero's own damage shows as a number
+  expect(texts.every((t) => t === "miss miss" || t === "hit hit" || /^taken \d+$/.test(t))).toBe(true);
 });
