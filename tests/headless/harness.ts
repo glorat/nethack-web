@@ -6,7 +6,7 @@ import type { Answer, GameEvent, GameRequest, MapCell } from "../../src/protocol
 import { applyEvents, cellAt, initialState, type GameState } from "../../src/port/state";
 import type { Authority } from "../../src/worker/authority";
 import { CONFIG_FILE, Game, type Input } from "../../src/worker/game";
-import type { FxEvent } from "../../src/worker/fx";
+import type { FxEvent } from "../../src/port/fx";
 import { BonesDb } from "../../src/offline/bones";
 import { Recorder } from "../../src/worker/recorder";
 import { type BootCore, never, replay, ReplayError, type ReplayedEvent, saveFiles, writeSaveFiles } from "../../src/worker/replayer";
@@ -414,6 +414,7 @@ export class Session {
         for (const e of events) {
           if (e.type === "map") this.drawn.push(...e.cells);
           if (e.type === "keep_option") this.keptOptions.push(e.option);
+          if (e.type === "fx") this.fx.push(...e.events);
         }
         if (events.some((e) => e.type === "game_over")) this.end();
       },
@@ -439,7 +440,6 @@ export class Session {
       },
       // nobody watches a headless game's animations
       delayOutput: () => Promise.resolve(),
-      fx: (events: FxEvent[]) => this.fx.push(...events),
       alone: !options.otherTab,
       now: () => now,
       utcOffset: () => options.utcOffset ?? 0,

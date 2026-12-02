@@ -4,6 +4,7 @@ import { cursorColor } from "../port/cursor";
 import { tooltipText, wikiTerm, wikiUrl } from "../port/describe";
 import { useTooltip } from "./tooltip";
 import { COLNO, ROWNO, type GameState } from "../port/state";
+import type { Floater } from "../port/floaters";
 import { drawTile, sheetForCell, type TileSheet } from "../tiles";
 import { asciiCell, type AsciiFont, drawSymbol, MAP_BACKGROUND } from "./ascii";
 import { drawMarks } from "./marks";
@@ -12,6 +13,8 @@ import petMarkUrl from "./petmark.png";
 
 const props = defineProps<{
   state: GameState;
+  /** Damage and misses rising from their squares. */
+  floaters: Floater[];
   sheet: TileSheet;
   cell: number;
   /** How far the map is zoomed from its starting size. */
@@ -77,6 +80,7 @@ const tileHeight = computed(() => Math.max(1, Math.round((props.cell * props.she
 const symbols = computed(() => text.value ?? (props.state.status.rogue_level ? { ...asciiCell(props.cell, null, props.scale), width: props.cell } : null));
 const width = computed(() => text.value?.width ?? props.cell);
 const height = computed(() => text.value?.height ?? (symbols.value ? props.cell : tileHeight.value));
+const floaterSize = computed(() => Math.max(11, Math.round(height.value * 0.6)));
 const tiles = computed(() => (text.value ? null : sheetForCell(props.sheet, width.value, height.value)));
 // BL_HP is the polymorphed form's while polymorphed, as Cocoa's u.mh
 const cursorStroke = computed(() => cursorColor(Number(props.state.status.BL_HP?.text), Number(props.state.status.BL_HPMAX?.text)));
@@ -336,16 +340,26 @@ const searchWiki = (term: string) => {
 <template>
   <div ref="pane" class="map-pane">
     <div ref="scroller" class="map" @scroll="scrolled">
-      <canvas
-        ref="canvas"
-        :data-cursor="state.cursor ? `${state.cursor.x},${state.cursor.y}` : undefined"
-        :width="COLNO * width"
-        :height="ROWNO * height"
-        @click="click"
-        @contextmenu="openMenu"
-        @mousemove="move"
-        @mouseleave="cancelTooltip"
-      />
+      <div class="map-surface">
+        <canvas
+          ref="canvas"
+          :data-cursor="state.cursor ? `${state.cursor.x},${state.cursor.y}` : undefined"
+          :width="COLNO * width"
+          :height="ROWNO * height"
+          @click="click"
+          @contextmenu="openMenu"
+          @mousemove="move"
+          @mouseleave="cancelTooltip"
+        />
+        <span
+          v-for="f in floaters"
+          :key="f.id"
+          class="floater"
+          :class="f.kind"
+          :style="{ left: `${(f.x + 0.5) * width}px`, top: `${(f.y - f.stack * 0.6) * height}px`, fontSize: `${floaterSize}px` }"
+          >{{ f.text }}</span
+        >
+      </div>
     </div>
     <button v-if="onShowInventory" class="show-inventory" @click="onShowInventory">Show Inventory</button>
     <slot name="toolbar" />
@@ -380,4 +394,26 @@ const searchWiki = (term: string) => {
 .context-menu button { text-align: left; background: none; border: none; padding: 4px 10px; border-radius: 4px; }
 .context-menu button:hover { background: var(--border); }
 .show-inventory { position: absolute; top: 8px; right: 20px; font-size: 11px; padding: 2px 8px; opacity: 0.8; }
+.map-surface { position: relative; width: max-content; }
+.floater {
+  position: absolute; pointer-events: none; white-space: nowrap; font-weight: 700; line-height: 1;
+  color: var(--text); text-shadow: 0 0 2px #000, 0 0 2px #000, 0 1px 3px #000;
+  animation: floater-rise 0.9s ease-out forwards;
+}
+/* the meters' warning amber, as the hero's HP drops */
+.floater.taken { color: #d29922; }
+.floater.miss { color: var(--muted); font-weight: 400; }
+@keyframes floater-rise {
+  from { transform: translate(-50%, 0); opacity: 1; }
+  70% { opacity: 1; }
+  to { transform: translate(-50%, -100%); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .floater { animation-name: floater-fade; }
+  @keyframes floater-fade {
+    from { transform: translate(-50%, -50%); opacity: 1; }
+    70% { opacity: 1; }
+    to { transform: translate(-50%, -50%); opacity: 0; }
+  }
+}
 </style>

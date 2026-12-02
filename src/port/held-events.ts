@@ -32,8 +32,9 @@ export class HeldEvents {
           this.messages.push(event);
           if (this.messages.length >= 2 * MAX_MESSAGES) this.messages = this.messages.slice(-MAX_MESSAGES);
           break;
-        // a beep long past isn't news
+        // a beep or a hit long past isn't news
         case "bell":
+        case "fx":
           break;
         case "text_size":
           this.latest.set(`text_size ${event.atStart}`, event);

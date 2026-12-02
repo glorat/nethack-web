@@ -1,5 +1,6 @@
 // Messages between the game worker and the UI thread. The worker owns the
 // WASM core; the UI only ever sees these types.
+import type { FxEvent } from "./port/fx";
 import type { GameState } from "./port/state";
 
 export type WindowKind = "message" | "status" | "map" | "menu" | "text";
@@ -78,6 +79,8 @@ export type GameEvent =
   | { type: "status"; fields: Record<string, StatusValue> }
   | { type: "inventory"; items: MenuItem[]; equipment: EquipmentSlot[] }
   | { type: "bell" }
+  /** What the core reported happening since its last screen update, before that update's map. */
+  | { type: "fx"; events: FxEvent[] }
   /** The options file, as #saveoptions rewrote it. */
   | { type: "options_file"; text: string }
   /** An option the player chose in the game, such as "!tutorial", to keep in the options file. */
