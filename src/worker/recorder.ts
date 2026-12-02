@@ -2,6 +2,7 @@
 // game can be played again exactly. See docs/recording.md for the format.
 import type { Answer, GameEvent, GameRequest, MenuSelection, PlayerPick } from "../protocol";
 import { CANT_REPLAY, type GameHost, type Input, OLD_GAME } from "./game";
+import type { FxEvent } from "./fx";
 import type { NetHackModule } from "./memory";
 import { sha256 } from "./sha256";
 import { lastInjectionIn } from "../port/recording";
@@ -145,6 +146,7 @@ export class Recorder implements GameHost {
   // missing once a replay has failed, as it would only fail the same way again
   readonly resume?: () => Promise<boolean>;
   readonly delayOutput?: () => Promise<void>;
+  readonly fx?: (events: FxEvent[]) => void;
   private readonly fs: FS;
   private readonly wallClock: () => number;
   /** Lines from before the game is in play, when it isn't yet known which game they belong to. */
@@ -176,6 +178,7 @@ export class Recorder implements GameHost {
     this.wallClock = start.wallClock ?? (() => Date.now());
     this.resume = start.resume && (() => this.replayRecorded());
     this.delayOutput = inner.delayOutput && (() => inner.delayOutput!());
+    this.fx = inner.fx && ((events) => inner.fx!(events));
   }
 
   get alone(): boolean {
