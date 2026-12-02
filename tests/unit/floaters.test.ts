@@ -7,11 +7,11 @@ const damage = (target: number, amount: number, x: number, y: number, seen = tru
   ({ kind: "damage", turn: 1, target, x, y, amount, seen }) as const;
 const middle = () => 0.5;
 
-test("a miss shows as a word, and damage as its amount, coloured by who took it", () => {
+test("a miss and a monster hurt show as words, and the hero's damage as its amount", () => {
   const floaters = floatersFor([attack(false, 5, 6), attack(true, 5, 6), damage(7, 4, 5, 6), damage(0, 3, 4, 6)], 10, [], 0, middle);
   expect(floaters.map(({ id, text, kind, x, y }) => ({ id, text, kind, x, y }))).toEqual([
     { id: 10, text: "miss", kind: "miss", x: 5, y: 6 },
-    { id: 11, text: "4", kind: "dealt", x: 5, y: 6 },
+    { id: 11, text: "hit", kind: "hit", x: 5, y: 6 },
     { id: 12, text: "3", kind: "taken", x: 4, y: 6 },
   ]);
 });
