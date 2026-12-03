@@ -153,6 +153,8 @@ export function useViewSettings() {
   const cell = computed(() => (fit.value && fitCell.value ? fitCell.value : chosenCell.value));
   const zoom = (step: -1 | 0 | 1) => {
     const next = zoomed(cell.value, step);
+    // already at the end the step goes towards, as a fitted size can be beyond the steps
+    if ((step < 0 && next >= cell.value) || (step > 0 && next <= cell.value)) return;
     chosenCell.value = next;
     fit.value = false;
     saveFlag(FIT_KEY, false);

@@ -118,7 +118,7 @@ const fitCell = computed(() => {
 watch(
   [fitCell, () => props.fit, paneSize],
   () => {
-    if (props.fit && paneSize.value.width > 0) props.onFit?.(fitCell.value);
+    if (props.fit && paneSize.value.width > 0 && paneSize.value.height > 0) props.onFit?.(fitCell.value);
   },
   { immediate: true },
 );
@@ -427,8 +427,9 @@ const measureView = () => {
 let resizes: ResizeObserver | null = null;
 onMounted(() => {
   resizes = new ResizeObserver(() => {
-    const el = scroller.value!;
-    paneSize.value = { width: el.offsetWidth, height: el.offsetHeight };
+    // whole pixels down, as a map a fraction wider than its pane would scroll
+    const box = scroller.value!.getBoundingClientRect();
+    paneSize.value = { width: Math.floor(box.width), height: Math.floor(box.height) };
     measureView();
   });
   resizes.observe(scroller.value!);
