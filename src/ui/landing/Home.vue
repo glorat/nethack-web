@@ -32,6 +32,7 @@ defineProps<{ returning: boolean }>();
 const frame = useFrame();
 const account = useAccount();
 const online = frame.mode === "online";
+const offlineApp = __OFFLINE_APP__;
 useTitle(headOf(frame.mode, "home").title);
 const name = useName(frame.mode, () => account.profile?.handle);
 const { remembered, changing } = name;
@@ -107,7 +108,7 @@ const settingsDone = (text: string | null) => {
       </template>
       <DeviceGames v-if="!online" />
       <Help :open="!returning" />
-      <section v-if="!online" class="frame landing-panel" aria-labelledby="play-online">
+      <section v-if="!online && !offlineApp" class="frame landing-panel" aria-labelledby="play-online">
         <h2 class="frame-label" id="play-online">Play online</h2>
         <p>Finished online games go on the public high scores, where anyone can watch them. Sign in, and your games follow you to any device.</p>
         <ModeSwitch to="online" label="Go Online" />

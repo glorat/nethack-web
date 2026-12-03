@@ -3,7 +3,7 @@ const RETRY_MS = 3000;
 const GAME_PAGE_LOCK = "nethack-page";
 
 export function registerServiceWorker() {
-  if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  if (import.meta.env.PROD && !__OFFLINE_APP__ && "serviceWorker" in navigator) {
     navigator.serviceWorker.register(SCRIPT).catch((e) => console.warn("offline support unavailable", e));
   }
 }
@@ -22,7 +22,7 @@ async function gamePageOpen(): Promise<boolean> {
 
 /** Moves to a waiting new version and reloads, once nothing would be interrupted: only a page outside the game may. Returns how to stop. */
 export function updateWhenIdle(busy: () => boolean): () => void {
-  if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return () => {};
+  if (!import.meta.env.PROD || __OFFLINE_APP__ || !("serviceWorker" in navigator)) return () => {};
   const sw = navigator.serviceWorker;
   let controlled = !!sw.controller;
   let reload = false;

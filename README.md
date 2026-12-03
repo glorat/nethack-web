@@ -41,6 +41,17 @@ pnpm run dev             # http://localhost:5173
 pnpm run build           # dist/, a static site that works offline
 ```
 
+### The Linux app
+
+The downloadable app is the offline pages in a [Tauri](https://tauri.app/) window (`src-tauri/`), as an AppImage. It builds on Linux, with Rust, the WebKitGTK 4.1 and GTK development packages, and `cargo install cargo-about --locked --features cli`:
+
+```sh
+pnpm run build:app       # dist-app/: the site with online play left out
+pnpm run app             # the AppImage, in src-tauri/target/release/bundle/appimage/
+```
+
+Pushing a tag such as `v1.2.0` releases it for x86_64 and arm64.
+
 ## Testing
 
 ```sh
@@ -48,6 +59,8 @@ pnpm test                # unit tests, plus scenarios played on the real core in
 pnpm run test:e2e        # Playwright: play, save/restore, offline
 pnpm run test:e2e:update # Playwright, on demand: a new version taking over
 ```
+
+`tests/app/smoke.ts` plays the built AppImage through tauri-driver; CI runs it on Ubuntu 22.04 (`.github/workflows/linux-app.yml`).
 
 Scenario tests in `tests/headless` drive the core through `Session` in `tests/headless/harness.ts`. Each step resolves once the core is waiting again, with what it asks for in `session.prompt` and the map, messages, status and inventory in `session.state`.
 

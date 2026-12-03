@@ -1,0 +1,50 @@
+name: Release
+
+# A tag such as v1.2.0 builds the offline app for Linux on both architectures and attaches each AppImage to that tag's
+# release.
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  # once, before either build, so the two don't both create it; and only for a version Tauri accepts
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "$TAG isn't a version such as v1.2.0" >&2; exit 1; }
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "$TAG" --notes "The offline app for Linux. Download the AppImage for your machine (x86_64 for most PCs, aarch64 for ARM), make it executable (chmod +x), and run it."
+
+  linux:
+    needs: release
+    strategy:
+      matrix:
+        runner: [ubuntu-22.04, ubuntu-22.04-arm]
+    uses: ./.github/workflows/linux-app.yml
+    permissions:
+      contents: read
+    with:
+      runner: ${{ matrix.runner }}
+      version: ${{ github.ref_name }}
+
+  upload:
+    needs: linux
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: linux-app-*
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release upload "$TAG" linux-app-*/*.AppImage --clobber

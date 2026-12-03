@@ -8,6 +8,8 @@
     "build:wasm": "scripts/build-wasm.sh",
     "dev": "vite",
     "build": "node scripts/vue-tsc.cjs --noEmit && vite build",
+    "build:app": "NETHACK_OFFLINE_APP=1 vite build --outDir dist-app && node scripts/app-notices.ts",
+    "app": "tauri build --bundles appimage",
     "preview": "vite preview",
     "typecheck": "node scripts/vue-tsc.cjs --noEmit",
     "test": "vitest run",
@@ -26,6 +28,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",
+    "@tauri-apps/cli": "^2.13.0",
     "@typescript/typescript6": "^6.0.2",
     "@vitejs/plugin-vue": "^6.0.11",
     "typescript": "^7.0.2",

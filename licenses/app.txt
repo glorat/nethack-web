@@ -1,0 +1,11 @@
+==============================================================================
+
+The downloadable app for Linux
+
+The app is this site's offline pages in a window of its own, made with Tauri
+(https://tauri.app/). It also includes the Rust crates listed below, each
+under the licence shown with it.
+
+Some are under the Mozilla Public License 2.0 (cssparser, cssparser-macros,
+selectors, dtoa-short, option-ext). Their source code, at the versions the app
+uses, is at https://crates.io/, under each crate's name.
