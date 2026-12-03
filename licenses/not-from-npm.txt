@@ -380,17 +380,7 @@ notice are in public/fonts/JuliaMono-OFL.txt.
 
 ==============================================================================
 
-NetHack's sounds for squeaky boards and gaining or losing a level, which come
-with NetHack, in public/sounds/nethack/ (the build decodes them from
-nethack/sound/wav/), are from freesound.org. Most are under CC0 1.0; these are
-under the Creative Commons Attribution 4.0 licence,
-https://creativecommons.org/licenses/by/4.0/, trimmed and some pitched:
-
-  se_squeak_D_flat.wav   by AlienXXX   https://freesound.org/people/AlienXXX/
-  se_squeak_E_flat.wav   by tosha73    https://freesound.org/people/tosha73/
-  se_squeak_E.wav        by Benboncan  https://freesound.org/people/Benboncan/
-  se_squeak_B.wav        by tosha73    https://freesound.org/people/tosha73/
-  sa2_xpleveldown.wav    by Casonika   https://freesound.org/people/Casonika/
-
-Each file's source, author, licence and changes are in
-public/sounds/nethack/attributions.txt.
+NetHack's sounds for squeaky boards and gaining or losing a level, in
+sounds/nethack/, are from freesound.org under CC0 1.0 and Creative Commons
+Attribution 4.0; each one's author, source, licence and changes are in
+sounds/nethack/attributions.txt.
