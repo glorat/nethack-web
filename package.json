@@ -9,7 +9,7 @@
     "dev": "vite",
     "build": "node scripts/vue-tsc.cjs --noEmit && vite build",
     "build:app": "NETHACK_OFFLINE_APP=1 vite build --outDir dist-app && node scripts/app-notices.ts",
-    "app": "tauri build --bundles appimage",
+    "app": "scripts/build-app.sh",
     "preview": "vite preview",
     "typecheck": "node scripts/vue-tsc.cjs --noEmit",
     "test": "vitest run",

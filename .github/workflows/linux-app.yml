@@ -1,7 +1,7 @@
 name: Linux app
 
-# Builds the downloadable offline app as an AppImage, plays it through tauri-driver, and keeps it as an artifact or
-# attaches it to a release. Ubuntu 22.04 is the oldest release Tauri 2 supports, so what's built there runs on newer ones.
+# Builds the downloadable offline app as an AppImage, plays it through tauri-driver, and keeps it and its libraries'
+# licences as an artifact, which release.yml attaches to a release. Ubuntu 22.04 is the oldest release Tauri 2 supports, so what's built there runs on newer ones.
 on:
   workflow_call:
     inputs:
@@ -12,16 +12,12 @@ on:
         description: The release tag the app's version comes from (v1.2.0 is 1.2.0); none for a pull request's build
         type: string
         default: ""
-      release:
-        description: The release to attach the AppImage to
-        type: string
-        default: ""
 
 jobs:
   appimage:
     runs-on: ${{ inputs.runner }}
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -84,36 +80,17 @@ jobs:
         run: |
           if [ -n "$VERSION" ]; then pnpm run app --config "{\"version\":\"${VERSION#v}\"}"; else pnpm run app; fi
 
-      # the libraries' licences ship beside the AppImage, as they're only known once it's bundled
-      - name: List the bundled libraries and their licences
-        run: |
-          appdir=$(ls -d src-tauri/target/release/bundle/appimage/*.AppDir)
-          scripts/bundled-libraries.sh "$appdir" > src-tauri/target/release/bundle/appimage/bundled-libraries.txt
-
       - name: Play it
         env:
           APPIMAGE_EXTRACT_AND_RUN: 1
         run: |
           app=$(ls src-tauri/target/release/bundle/appimage/*.AppImage)
-          xvfb-run -a bash -c "tauri-driver & sleep 3; node tests/app/smoke.ts '$PWD/$app'"
+          xvfb-run -a bash -c "tauri-driver & node tests/app/smoke.ts '$PWD/$app'"
 
       - uses: actions/upload-artifact@v7
-        if: inputs.release == ''
         with:
-          name: appimage-${{ inputs.runner }}
+          name: linux-app-${{ inputs.runner }}
           path: |
             src-tauri/target/release/bundle/appimage/*.AppImage
-            src-tauri/target/release/bundle/appimage/bundled-libraries.txt
+            src-tauri/bundled-libraries.txt
           retention-days: 7
-
-      - name: Attach it to the release
-        if: inputs.release != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.release }}
-        run: |
-          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "The offline app for Linux. Download the AppImage for your machine, make it executable (chmod +x), and run it."
-          dir=src-tauri/target/release/bundle/appimage
-          arch=$(uname -m)
-          cp "$dir/bundled-libraries.txt" "$dir/bundled-libraries-$arch.txt"
-          gh release upload "$TAG" "$dir"/*.AppImage "$dir/bundled-libraries-$arch.txt" --clobber

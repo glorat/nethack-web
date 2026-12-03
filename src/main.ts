@@ -8,9 +8,11 @@ import { holdOffUpdates, registerServiceWorker } from "./sw/register";
 import "./styles.css";
 import SitePage from "./ui/SitePage.vue";
 
-// a game page is always a document of its own, and holds off a new version from its load, before its own code arrives
 const opened = placeOf(location.pathname);
-if (__OFFLINE_APP__ && opened?.mode === "online") location.replace(homeAddress("offline"));
+// the app has no online pages: one asked for by address is left for the offline home before anything of it starts
+const leaving = __OFFLINE_APP__ && opened?.mode === "online";
+if (leaving) location.replace(homeAddress("offline"));
+// a game page is always a document of its own, and holds off a new version from its load, before its own code arrives
 if (opened && isGamePage(opened.page)) {
   holdOffUpdates();
   registerServiceWorker();
@@ -36,9 +38,10 @@ addEventListener("click", (e: MouseEvent) => {
   void router.push(link.href.replace(location.origin, ""));
 });
 
-createApp(RouterView)
-  .use(router)
-  .use(createPinia())
-  // what's shown is asked for again when it's shown again, not when the window is focused or the connection comes back
-  .use(PiniaColada, { queryOptions: { refetchOnWindowFocus: false, refetchOnReconnect: false } })
-  .mount("#app");
+if (!leaving)
+  createApp(RouterView)
+    .use(router)
+    .use(createPinia())
+    // what's shown is asked for again when it's shown again, not when the window is focused or the connection comes back
+    .use(PiniaColada, { queryOptions: { refetchOnWindowFocus: false, refetchOnReconnect: false } })
+    .mount("#app");
