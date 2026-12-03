@@ -84,7 +84,7 @@
     gap: 1px;
     background: var(--border);
     border-bottom: 1px solid var(--border);
-    height: calc(186px * var(--text-scale));
+    height: calc(154px * var(--text-scale));
     flex: none;
   }
   .top > * { background: var(--panel); }
@@ -126,7 +126,7 @@
   /* stats */
   /* what Cocoa's text size scales: stats, messages, inventory, menus and text windows */
   .stats, .messages, .inventory, .menu-dialog, .text-dialog { font-size: calc(13px * var(--text-scale)); }
-  .stats { width: calc(250px * var(--text-scale)); padding: 8px 10px; overflow: hidden; flex: none; }
+  .stats { width: calc(360px * var(--text-scale)); padding: 8px 10px; overflow: hidden; flex: none; }
   .stats-level .hint-marker { flex-shrink: 0; }
   .meter-bar { position: relative; flex: 1; height: calc(14px * var(--text-scale)); background: var(--field); border-radius: 3px; overflow: hidden; }
   .meter-fill { position: absolute; inset: 0 auto 0 0; background: var(--hp); }

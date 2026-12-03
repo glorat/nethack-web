@@ -85,8 +85,7 @@ const shown = computed(() => {
 <template>
   <div v-if="!shown" class="stats" />
   <div v-else class="stats">
-    <div class="stats-title">{{ shown.title }}</div>
-    <div class="stats-sub">{{ shown.hero }}</div>
+    <div class="stats-head"><span class="stats-title">{{ shown.title }}</span><span class="stats-hero">{{ shown.hero }}</span></div>
     <div class="stats-sub stats-level"><span>{{ shown.level }}</span><HintMarker :id="shown.hint" /></div>
     <div v-for="m in shown.meters" :key="m.kind" :class="`meter ${m.kind} ${m.level}`" v-bind="m.on">
       <span class="meter-label">{{ m.label }}</span>
@@ -117,7 +116,10 @@ const shown = computed(() => {
 </template>
 
 <style scoped>
-.stats-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the role gives way before the name */
+.stats-head { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.stats-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; }
+.stats-hero { color: var(--muted); font-size: calc(12px * var(--text-scale)); overflow: hidden; text-overflow: ellipsis; flex-shrink: 1000; min-width: 0; }
 .stats-sub { color: var(--muted); font-size: calc(12px * var(--text-scale)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stats-sub + .meter { margin-top: 6px; }
 /* the level line clips its text, not the hint beside it */
@@ -126,7 +128,7 @@ const shown = computed(() => {
 .meter { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
 .meter-label { width: calc(20px * var(--text-scale)); color: var(--muted); font-size: calc(11px * var(--text-scale)); }
 .meter-text { position: absolute; inset: 0; font: calc(11px * var(--text-scale))/calc(14px * var(--text-scale)) var(--mono); padding-left: 4px; }
-.stat-grid { display: grid; grid-template-columns: repeat(4, auto); gap: 0 10px; margin-top: 6px; font-size: calc(12px * var(--text-scale)); }
+.stat-grid { display: grid; grid-template-columns: repeat(6, auto); gap: 0 8px; margin-top: 6px; font-size: calc(12px * var(--text-scale)); }
 .stat-label { color: var(--muted); }
 .stat-value { font-family: var(--mono); position: relative; }
 /* in the gap after the value, so the grid's columns don't shift */
