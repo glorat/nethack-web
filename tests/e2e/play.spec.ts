@@ -3536,17 +3536,37 @@ test("fighting shows each miss and each hit rising from its square, with no numb
   expect(texts.every((t) => t === "miss miss" || t === "hit hit" || /^taken \d+$/.test(t))).toBe(true);
 });
 
-test("the minimap outlines what's in view, and a click on it brings that part of the map into view", async ({ page }) => {
+test("the minimap sits atop the inventory while the map overflows, and a click on it brings that part of the map into view", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await startGame(page, "Minimap");
-  const zoomIn = page.getByRole("button", { name: "Zoom in" });
-  for (let i = 0; i < 4; i++) await zoomIn.click();
-  const minimap = page.getByLabel("Map overview");
+  const minimap = page.locator(".inventory").getByLabel("Map overview");
   await expect(minimap).toBeVisible();
   const map = page.locator(".map");
   const box = (await minimap.boundingBox())!;
-  await minimap.click({ position: { x: 2, y: box.height / 2 } });
+  await minimap.click({ position: { x: 1, y: box.height / 2 } });
   await expect.poll(() => map.evaluate((el) => el.scrollLeft)).toBe(0);
-  await minimap.click({ position: { x: box.width - 2, y: box.height / 2 } });
-  await expect.poll(() => map.evaluate((el) => el.scrollLeft + el.clientWidth)).toBeGreaterThanOrEqual(await map.evaluate((el) => el.scrollWidth - 1));
-  await page.screenshot({ path: process.env.MINIMAP_SHOT ?? "test-results/minimap.png" });
+  await minimap.click({ position: { x: box.width - 1, y: box.height / 2 } });
+  const end = await map.evaluate((el) => el.scrollWidth - el.clientWidth);
+  await expect.poll(() => map.evaluate((el) => el.scrollLeft)).toBeGreaterThanOrEqual(end - 1);
+
+  // ASCII fits this window whole
+  await page.getByRole("button", { name: "ASCII" }).click();
+  await expect(minimap).toBeHidden();
+  await page.getByRole("button", { name: "ASCII" }).click();
+  await expect(minimap).toBeVisible();
+});
+
+test("the minimap can be turned off from the View menu, and stays off", async ({ page }) => {
+  await startGame(page, "Minimap");
+  const minimap = page.getByLabel("Map overview");
+  await expect(minimap).toBeVisible();
+  await page.getByRole("menubar").getByRole("menuitem", { name: "View" }).click();
+  await page.getByRole("menuitem", { name: "Hide Minimap" }).click();
+  await expect(minimap).toBeHidden();
+  await page.reload();
+  await untilPlaying(page);
+  await expect(minimap).toBeHidden();
+  await page.getByRole("menubar").getByRole("menuitem", { name: "View" }).click();
+  await page.getByRole("menuitem", { name: "Show Minimap" }).click();
+  await expect(minimap).toBeVisible();
 });

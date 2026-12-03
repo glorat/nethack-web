@@ -21,6 +21,8 @@ export interface MapCell {
   marks: number;
   /** ch as text, for ASCII mode. */
   symbol: string;
+  /** What the square shows, broadly: as nhweb_glyph_kind() in the core sorts it. */
+  kind?: number;
   /** For a beam or explosion drawn over a square for a moment: the square as it was beneath. */
   under?: MapCell;
   /** A creature's picture: a monster, a pet or the hero, but not a remembered unseen one. */

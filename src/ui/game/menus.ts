@@ -39,6 +39,8 @@ export interface MenuPage {
   setShowInventory(show: boolean): void;
   showToolbar: boolean;
   setShowToolbar(show: boolean): void;
+  showMinimap: boolean;
+  setShowMinimap(show: boolean): void;
   hints: { show: boolean; anySeen: boolean; setShow(on: boolean): void; reset(): void };
 }
 
@@ -101,6 +103,7 @@ export function gameMenus(page: MenuPage): BarMenu[] {
         null,
         { title: page.showInventory ? "Hide Inventory" : "Show Inventory", key: "⌃⌘S", run: () => page.setShowInventory(!page.showInventory) },
         { title: page.showToolbar ? "Hide Toolbar" : "Show Toolbar", run: () => page.setShowToolbar(!page.showToolbar) },
+        { title: page.showMinimap ? "Hide Minimap" : "Show Minimap", run: () => page.setShowMinimap(!page.showMinimap) },
         { title: page.hints.show ? "Hide Hints" : "Show Hints", run: () => page.hints.setShow(!page.hints.show) },
         { title: "Reset Hints", disabled: !page.hints.anySeen, run: page.hints.reset },
       ],
