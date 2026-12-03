@@ -2096,7 +2096,7 @@ test("arrowing up a long menu keeps the highlighted row clear of the pinned head
 test("the status panel gives the hero's alignment, race and role, and the dungeon's name with the level", async ({ page }) => {
   await startAs(page, `Head${Date.now() % 100000}`, /Priest/);
   await expect(page.locator(".stats-hero")).toHaveText(/^(Lawful|Neutral|Chaotic) (human|elven) priest(ess)?$/);
-  await expect(page.locator(".stats-level span")).toHaveText("The Dungeons of Doom: level 1");
+  await expect(page.locator(".stats-level > span").first()).toHaveText("The Dungeons of Doom: level 1");
 });
 
 test("in a menu of several picks, . or , picks everything, - or \\ nothing, and Select All everything", async ({ page }) => {
@@ -2364,7 +2364,7 @@ test("dragging the inventory's edge resizes it, within limits, and the width is 
   await drag(1000);
   await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(180);
   // nor so wide the stats, equipment and messages lose their room
-  const main = 360 + 120 + 200;
+  const main = 340 + 120 + 200;
   await drag(-2000);
   await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(page.viewportSize()!.width - main);
   // and kept within the limit when the window narrows

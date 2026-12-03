@@ -67,9 +67,11 @@ const shown = computed(() => {
     stat(fields.BL_HD?.text ? "HD" : "XL", fields.BL_HD?.text ? "BL_HD" : "BL_XP"),
     stat("$", "BL_GOLD"),
     ...(value("BL_EXP") ? [stat("Exp", "BL_EXP")] : []),
-    ...(fields.BL_TIME?.text ? [stat("T", "BL_TIME")] : []),
+    // in the last two cells, as it grows longest
     ...(fields.BL_SCORE?.text ? [stat("Score", "BL_SCORE")] : []),
   ];
+  // on the level line, as it keeps growing
+  const counters = fields.BL_TIME?.text ? [stat("T", "BL_TIME")] : [];
   return {
     title: value("BL_TITLE"),
     hero: heroText(value("BL_ALIGN"), value("hero_kind")),
@@ -77,6 +79,7 @@ const shown = computed(() => {
     hint: dungeonHint(value("dungeon_name"), Number(value("dungeon_level"))),
     meters: [meter("HP", "BL_HP", "BL_HPMAX", "hp", STAT_TIPS.BL_HP, STAT_WIKI.BL_HP), meter("Pw", "BL_ENE", "BL_ENEMAX", "pw", STAT_TIPS.BL_ENE, STAT_WIKI.BL_ENE)],
     stats,
+    counters,
     badges: badges.value.map((b) => ({ ...b, quiet: quiet.has(b.label), on: toggletip.on(b.tip, b.wiki) })),
   };
 });
@@ -86,7 +89,14 @@ const shown = computed(() => {
   <div v-if="!shown" class="stats" />
   <div v-else class="stats">
     <div class="stats-head"><span class="stats-title">{{ shown.title }}</span><span class="stats-hero" :title="shown.hero">{{ shown.hero }}</span></div>
-    <div class="stats-sub stats-level"><span>{{ shown.level }}</span><HintMarker :id="shown.hint" /></div>
+    <div class="stats-sub stats-level">
+      <span>{{ shown.level }}</span><HintMarker :id="shown.hint" />
+      <span v-if="shown.counters.length" class="counters">
+        <span v-for="s in shown.counters" :key="s.name" class="stat" v-bind="s.on">
+          <span class="stat-label">{{ s.label }}</span><span class="stat-value" :style="{ color: s.color }">{{ s.value }}</span><Described :tip="s.tip" />
+        </span>
+      </span>
+    </div>
     <div v-for="m in shown.meters" :key="m.kind" :class="`meter ${m.kind} ${m.level}`" v-bind="m.on">
       <span class="meter-label">{{ m.label }}</span>
       <div class="meter-bar">
@@ -96,7 +106,7 @@ const shown = computed(() => {
       <Described :tip="m.tip" />
     </div>
     <div class="stat-grid">
-      <div v-for="s in shown.stats" :key="s.name" class="stat" v-bind="s.on">
+      <div v-for="s in shown.stats" :key="s.name" :class="['stat', { wide: s.name === 'BL_SCORE' }]" v-bind="s.on">
         <span class="stat-label">{{ s.label }}</span>
         <span class="stat-value" :style="{ color: s.color }">{{ s.value }}<span
             v-if="s.change"
@@ -124,12 +134,14 @@ const shown = computed(() => {
 .stats-sub + .meter { margin-top: 6px; }
 /* the level line clips its text, not the hint beside it */
 .stats-level { display: flex; align-items: center; overflow: visible; }
-.stats-level span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.stats-level > span:first-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.counters { display: flex; gap: 10px; flex: none; margin-left: auto; padding-left: 10px; }
 .meter { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
 .meter-label { width: calc(20px * var(--text-scale)); color: var(--muted); font-size: calc(11px * var(--text-scale)); }
 .meter-text { position: absolute; inset: 0; font: calc(11px * var(--text-scale))/calc(14px * var(--text-scale)) var(--mono); padding-left: 4px; }
 .stat-grid { display: grid; grid-template-columns: repeat(6, auto); gap: 0 8px; margin-top: 6px; font-size: calc(12px * var(--text-scale)); }
 .stat-label { color: var(--muted); }
+.stat.wide { grid-column: span 2; }
 .stat-value { font-family: var(--mono); position: relative; }
 /* in the gap after the value, so the grid's columns don't shift */
 .stat-change { position: absolute; left: 100%; margin-left: 1px; font-weight: 700; }

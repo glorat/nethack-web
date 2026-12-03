@@ -126,9 +126,7 @@
   /* stats */
   /* what Cocoa's text size scales: stats, messages, inventory, menus and text windows */
   .stats, .messages, .inventory, .menu-dialog, .text-dialog { font-size: calc(13px * var(--text-scale)); }
-  /* wider only when the stats need it; the other lines fit whatever width that leaves */
-  .stats { width: max-content; min-width: min(calc(360px * var(--text-scale)), 100%); max-width: 100%; padding: 8px 10px; overflow: hidden; flex: none; }
-  .stats > :not(.stat-grid) { contain: inline-size; }
+  .stats { width: calc(340px * var(--text-scale)); max-width: 100%; padding: 8px 10px; overflow: hidden; flex: none; }
   .stats-level .hint-marker { flex-shrink: 0; }
   .meter-bar { position: relative; flex: 1; height: calc(14px * var(--text-scale)); background: var(--field); border-radius: 3px; overflow: hidden; }
   .meter-fill { position: absolute; inset: 0 auto 0 0; background: var(--hp); }
