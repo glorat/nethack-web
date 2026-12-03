@@ -3687,6 +3687,10 @@ test("NetHack's own sounds can be chosen from the View menu, and are kept", asyn
   await view.click();
   await expect(pack("NetHack Sounds")).toHaveAttribute("aria-checked", "true");
   await expect(pack("No Sounds")).toHaveAttribute("aria-checked", "false");
-  // the build puts NetHack's sound files beside the game
-  expect((await page.request.get("/sounds/nethack/sa2_xplevelup.wav")).ok()).toBe(true);
+  // the build puts NetHack's sound files beside the game, in a form the browser's Web Audio decodes
+  const seconds = await page.evaluate(async () => {
+    const bytes = await (await fetch("/sounds/nethack/sa2_xplevelup.wav")).arrayBuffer();
+    return (await new AudioContext().decodeAudioData(bytes)).duration;
+  });
+  expect(seconds).toBeGreaterThan(0);
 });

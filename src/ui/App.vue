@@ -286,7 +286,7 @@ const client = new GameClient({
       if (e.type === "bell") beep();
       if (e.type === "fx") {
         showFloaters(floatersFor(e.events, nextFloater, floaters.value, performance.now(), Math.random));
-        for (const fx of e.events) playSounds(soundsFor(view.soundPack.value, fx));
+        for (const fx of e.events) void playSounds(soundsFor(view.soundPack.value, fx));
       }
       // on another level, or seen afresh, the squares they rose from are gone
       if (e.type === "map_clear") {
