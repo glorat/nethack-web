@@ -3617,6 +3617,12 @@ test("Zoom to Fit shows the whole level as the window changes, stays on, and zoo
   await page.setViewportSize({ width: 1200, height: 800 });
   await expect.poll(async () => Number(await canvas.getAttribute("width"))).toBeLessThan(fitted);
   expect(await fits()).toBe(true);
+  // fitted below the smallest step, there's nothing smaller to zoom out to
+  const small = Number(await canvas.getAttribute("width"));
+  expect(small).toBeLessThan(16 * 80);
+  await page.getByRole("button", { name: "Zoom out" }).click();
+  await page.waitForTimeout(200);
+  expect(Number(await canvas.getAttribute("width"))).toBe(small);
 
   await page.reload();
   await untilPlaying(page);
