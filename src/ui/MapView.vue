@@ -42,6 +42,10 @@ const props = defineProps<{
   onShowInventory?: () => void;
   /** The part of the map in view, whenever it changes. */
   onView?: (view: Viewport) => void;
+  /** Whether to size the map so the whole level fits. */
+  fit: boolean;
+  /** The cell size at which the whole level fits, while `fit` is on. */
+  onFit?: (cell: number) => void;
 }>();
 /** `toolbar`: buttons over the map's bottom-left corner. */
 defineSlots<{ toolbar(): unknown }>();
@@ -84,12 +88,40 @@ const cancelTooltip = () => {
 watch(() => props.state.map, cancelTooltip);
 
 const text = computed(() => (props.ascii ? asciiCell(props.cell, props.asciiFont, props.scale) : null));
-// the map's columns are always `cell` wide; a non-square sheet makes its rows taller
-const tileHeight = computed(() => Math.max(1, Math.round((props.cell * props.sheet.height) / props.sheet.width)));
 // the Rogue level is drawn as text even with tiles on, in squares the size of the tiles, as Cocoa does
 const symbols = computed(() => text.value ?? (props.state.status.rogue_level ? { ...asciiCell(props.cell, null, props.scale), width: props.cell } : null));
-const width = computed(() => text.value?.width ?? props.cell);
-const height = computed(() => text.value?.height ?? (symbols.value ? props.cell : tileHeight.value));
+/** A square's size in pixels at a given cell size. */
+const squareFor = (cell: number) => {
+  if (props.ascii) {
+    const t = asciiCell(cell, props.asciiFont, (props.scale * cell) / props.cell);
+    return { width: t.width, height: t.height };
+  }
+  if (props.state.status.rogue_level) return { width: cell, height: cell };
+  // the map's columns are always `cell` wide; a non-square sheet makes its rows taller
+  return { width: cell, height: Math.max(1, Math.round((cell * props.sheet.height) / props.sheet.width)) };
+};
+const squareSize = computed(() => squareFor(props.cell));
+const width = computed(() => squareSize.value.width);
+const height = computed(() => squareSize.value.height);
+// the pane's size, scroll bars included, as they go once the level fits
+const paneSize = shallowRef({ width: 0, height: 0 });
+const MIN_FIT = 4;
+const MAX_FIT = 64;
+const fitCell = computed(() => {
+  const { width: w, height: h } = paneSize.value;
+  for (let c = MAX_FIT; c > MIN_FIT; c--) {
+    const sq = squareFor(c);
+    if (COLNO * sq.width <= w && ROWNO * sq.height <= h) return c;
+  }
+  return MIN_FIT;
+});
+watch(
+  [fitCell, () => props.fit, paneSize],
+  () => {
+    if (props.fit && paneSize.value.width > 0) props.onFit?.(fitCell.value);
+  },
+  { immediate: true },
+);
 const floaterSize = computed(() => Math.max(9, Math.round(height.value * 0.4)));
 const tiles = computed(() => (text.value ? null : sheetForCell(props.sheet, width.value, height.value)));
 // by square, the one that moves there first, while the square still shows that creature; with tiles only, not on the
@@ -394,7 +426,11 @@ const measureView = () => {
 };
 let resizes: ResizeObserver | null = null;
 onMounted(() => {
-  resizes = new ResizeObserver(measureView);
+  resizes = new ResizeObserver(() => {
+    const el = scroller.value!;
+    paneSize.value = { width: el.offsetWidth, height: el.offsetHeight };
+    measureView();
+  });
   resizes.observe(scroller.value!);
 });
 onBeforeUnmount(() => resizes?.disconnect());

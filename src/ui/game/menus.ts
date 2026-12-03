@@ -33,6 +33,14 @@ export interface MenuPage {
   centerHero: boolean;
   setCenterHero(on: boolean): void;
   zoom(step: -1 | 0 | 1): void;
+  fit: boolean;
+  setFit(on: boolean): void;
+  combatNumbers: boolean;
+  setCombatNumbers(on: boolean): void;
+  animateAttacks: boolean;
+  setAnimateAttacks(on: boolean): void;
+  animateDeaths: boolean;
+  setAnimateDeaths(on: boolean): void;
   textSize: number;
   setTextSize(size: number, save: boolean): void;
   showInventory: boolean;
@@ -96,6 +104,11 @@ export function gameMenus(page: MenuPage): BarMenu[] {
         { title: "Zoom In", key: "⌘=", run: () => page.zoom(1) },
         { title: "Zoom Out", key: "⌘-", run: () => page.zoom(-1) },
         { title: "Actual Size", key: "⌘0", run: () => page.zoom(0) },
+        { title: "Zoom to Fit", checked: page.fit, run: () => page.setFit(!page.fit) },
+        null,
+        { title: "Show Combat Numbers", checked: page.combatNumbers, run: () => page.setCombatNumbers(!page.combatNumbers) },
+        { title: "Animate Attacks", checked: page.animateAttacks, run: () => page.setAnimateAttacks(!page.animateAttacks) },
+        { title: "Animate Deaths", checked: page.animateDeaths, run: () => page.setAnimateDeaths(!page.animateDeaths) },
         null,
         { title: "Bigger Text", key: "⌥⌘=", disabled: biggerTextSize(textSize) === textSize, run: () => page.setTextSize(biggerTextSize(textSize), true) },
         { title: "Smaller Text", key: "⌥⌘-", disabled: smallerTextSize(textSize) === textSize, run: () => page.setTextSize(smallerTextSize(textSize), true) },
