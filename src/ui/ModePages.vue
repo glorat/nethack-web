@@ -29,6 +29,7 @@ import "@fontsource/ibm-plex-mono/latin-600.css";
 const props = defineProps<{ mode: GameMode; page: Exclude<Page, "play" | "watch">; handle?: string; when?: string; returning: boolean }>();
 
 const online = props.mode === "online";
+const offlineApp = __OFFLINE_APP__;
 const other: GameMode = online ? "offline" : "online";
 const account = useAccount();
 const about = ref(false);
@@ -64,7 +65,7 @@ watchEffect(() => {
       <span class="landing-bar-end">
         <AccountBar v-if="online && !account.refused" :profile="account.shown" :signing-in="account.finishing" @sign-in="account.signIn" @sign-out="account.signOut" />
         <a v-if="page !== 'home'" class="bar-link" :href="homeAddress(mode)">Play</a>
-        <ModeSwitch :to="other" :label="online ? 'Go Offline' : 'Go Online'" :keyed="(el) => (otherLink = el)" />
+        <ModeSwitch v-if="!offlineApp" :to="other" :label="online ? 'Go Offline' : 'Go Online'" :keyed="(el) => (otherLink = el)" />
         <button ref="aboutButton" class="bar-link" @click="about = true"><Keyed label="About" /></button>
       </span>
     </header>

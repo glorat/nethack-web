@@ -1,0 +1,19 @@
+==============================================================================
+
+The downloadable app for Linux
+
+The app is this site's offline pages in a window of its own, made with Tauri
+(https://tauri.app/). It also includes the Rust crates listed below, each
+under the licence shown with it.
+
+Some are under the Mozilla Public License 2.0 (cssparser, cssparser-macros,
+selectors, dtoa-short, option-ext). Their source code, at the versions the app
+uses, is at https://crates.io/, under each crate's name.
+
+The AppImage also carries shared libraries from Ubuntu 22.04, such as GTK,
+WebKitGTK, GLib and GStreamer, so that it runs without installing anything.
+Each is under its own licence, many under the GNU Lesser General Public
+License. bundled-libraries.txt, published beside each AppImage on the release
+page, lists every one with its Ubuntu package, version and licence. Their
+source code is Ubuntu's source package of that name and version, at
+https://launchpad.net/ubuntu/+source/<package>.

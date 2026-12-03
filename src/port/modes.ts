@@ -37,8 +37,8 @@ export function placeOf(pathname: string): Place | null {
   return hasPage(place.mode, place.page) ? place : null;
 }
 
-/** The mode the root opens: the one last visited, or online the first time. */
-export const rootMode = (): GameMode => lastMode() ?? "online";
+/** The mode the root opens: the one last visited, or online the first time; the app has only offline. */
+export const rootMode = (): GameMode => (__OFFLINE_APP__ ? "offline" : (lastMode() ?? "online"));
 
 /**
  * The links a page at this address follows without loading another document: its own mode's pages, other than the

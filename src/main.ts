@@ -10,6 +10,7 @@ import SitePage from "./ui/SitePage.vue";
 
 // a game page is always a document of its own, and holds off a new version from its load, before its own code arrives
 const opened = placeOf(location.pathname);
+if (__OFFLINE_APP__ && opened?.mode === "online") location.replace(homeAddress("offline"));
 if (opened && isGamePage(opened.page)) {
   holdOffUpdates();
   registerServiceWorker();

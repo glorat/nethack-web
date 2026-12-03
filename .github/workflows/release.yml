@@ -1,0 +1,19 @@
+name: Release
+
+# A tag such as v1.2.0 builds the offline app for Linux on both architectures and attaches each AppImage to that release.
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  linux:
+    strategy:
+      matrix:
+        runner: [ubuntu-22.04, ubuntu-22.04-arm]
+    uses: ./.github/workflows/linux-app.yml
+    permissions:
+      contents: write
+    with:
+      runner: ${{ matrix.runner }}
+      version: ${{ github.ref_name }}
+      release: ${{ github.ref_name }}

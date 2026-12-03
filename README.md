@@ -41,6 +41,10 @@ pnpm run dev             # http://localhost:5173
 pnpm run build           # dist/, a static site that works offline
 ```
 
+### The Linux app
+
+The downloadable app is the offline pages in a [Tauri](https://tauri.app/) window (`src-tauri/`), shipped as an AppImage. `pnpm run build:app` builds the site with online play left out and no service worker (`__OFFLINE_APP__`), into `dist-app/`; `pnpm run app` builds that and bundles the AppImage. They run on Linux, with Rust, the WebKitGTK 4.1 and GTK development packages, and `cargo install cargo-about --locked --features cli`. CI does this on Ubuntu 22.04 for every pull request and plays the result with `tests/app/smoke.ts` (`.github/workflows/linux-app.yml`); a `v*` tag attaches the AppImages for x86_64 and arm64 to that release.
+
 ## Testing
 
 ```sh
