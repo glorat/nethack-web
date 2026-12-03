@@ -1,12 +1,11 @@
 // Plays a recording for the page: at a chosen speed, pausing, stepping a turn
 // at a time, and seeking by playing again from the start without showing it.
 import { applyEvents, initialState } from "../port/state";
-import type { GameEvent, GameRequest, ReplayControl, ReplayMessage, ReplayProgress } from "../protocol";
+import type { GameEvent, ReplayControl, ReplayMessage, ReplayProgress } from "../protocol";
 import { type BootCore, never, replay } from "./replayer";
 
-// prompts flash up to 1×; faster, only what they did shows
-const FLASH_UP_TO = 2;
-const FLASH_MS = 700;
+// animations play up to 1×; faster, only what they did shows
+const ANIMATE_UP_TO = 2;
 const DELAY_MS = 50;
 // at full speed the core never gives the worker back otherwise, so controls would wait for the session's end
 const YIELD_EVERY_MS = 30;
@@ -114,8 +113,6 @@ export class ReplayRunner {
     this.state = { ...initialState(), started: true };
     this.ended = null;
     this.page.replay({ type: "replay_state", state: this.state });
-    // a prompt flashing when the last playing-through was replaced
-    this.page.replay({ type: "replay_prompt", request: null });
     replay(this.text, this.boot(() => run === this.run), {
       post: (events) => this.post(run, events),
       pace: (at) => this.pace(run, at),
@@ -132,17 +129,17 @@ export class ReplayRunner {
     if (run !== this.run) return;
     this.state = applyEvents(this.state, events);
     if (this.seekTo !== null) return;
-    if (this.turnsPerSecond > FLASH_UP_TO) this.held.push(...events.filter((e) => e.type !== "bell" && e.type !== "fx"));
+    if (this.turnsPerSecond > ANIMATE_UP_TO) this.held.push(...events.filter((e) => e.type !== "bell" && e.type !== "fx"));
     else this.page.events(events);
   }
 
   private async delay(run: number): Promise<void> {
-    if (this.seekTo === null && this.turnsPerSecond <= FLASH_UP_TO) await this.sleep(DELAY_MS);
+    if (this.seekTo === null && this.turnsPerSecond <= ANIMATE_UP_TO) await this.sleep(DELAY_MS);
     else await this.breathe();
     if (run !== this.run) return never();
   }
 
-  private async pace(run: number, at: { turn?: number; request?: GameRequest; line?: number }): Promise<void> {
+  private async pace(run: number, at: { turn?: number; line?: number }): Promise<void> {
     if (run !== this.run) return never();
     if (at.line !== undefined) this.line = at.line;
     if (this.seekTo !== null && "line" in this.seekTo && this.line > this.seekTo.line) {
@@ -164,19 +161,11 @@ export class ReplayRunner {
       if (run !== this.run) return never();
       if (this.seekTo !== null) return;
     } else if (at.turn !== undefined) {
-      if (this.turnsPerSecond > FLASH_UP_TO) this.send();
+      if (this.turnsPerSecond > ANIMATE_UP_TO) this.send();
       await this.sleep(1000 / this.turnsPerSecond);
       if (run !== this.run) return never();
     }
     await this.untilPlaying(run);
-    if (at.request && this.turnsPerSecond <= FLASH_UP_TO) {
-      this.page.replay({ type: "replay_prompt", request: at.request });
-      await this.sleep(FLASH_MS);
-      if (run !== this.run) return never();
-      this.page.replay({ type: "replay_prompt", request: null });
-      // a pause during the flash holds the answer back
-      await this.untilPlaying(run);
-    }
   }
 
   private async untilPlaying(run: number): Promise<void> {
@@ -231,7 +220,7 @@ export class ReplayRunner {
   }
 
   private progress(): void {
-    if (this.seekTo !== null || !this.playing || this.ended || this.turnsPerSecond <= FLASH_UP_TO) this.send();
+    if (this.seekTo !== null || !this.playing || this.ended || this.turnsPerSecond <= ANIMATE_UP_TO) this.send();
   }
 
   private sendProgress(): void {

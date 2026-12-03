@@ -3162,6 +3162,29 @@ test("a finished game can be replayed from its end screen or its address, reload
   expect(errors).toEqual([]);
 });
 
+test("a replay at 1× shows the game, not the prompts the player answered", async ({ page }) => {
+  await startGame(page, `Ask${Date.now() % 100000}`);
+  await page.keyboard.type("ms");
+  await page.keyboard.press("#");
+  await page.keyboard.type("quit");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("y");
+  await untilGameOver(page);
+  await page.getByRole("dialog", { name: "The game is over" }).getByRole("button", { name: "Replay" }).click();
+  const bar = page.getByRole("toolbar", { name: "Replay" });
+  await expect(bar).toBeVisible();
+  await page.evaluate(() => {
+    const w = window as unknown as { dialogsShown: number };
+    w.dialogsShown = 0;
+    new MutationObserver(() => {
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) w.dialogsShown++;
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await expect(bar).toContainText("End of the recording", { timeout: 20000 });
+  await expect(page.locator(".messages")).toContainText(/Really quit without saving\?/);
+  expect(await page.evaluate(() => (window as unknown as { dialogsShown: number }).dialogsShown)).toBe(0);
+});
+
 test("a finished game the browser won't keep still replays from its end screen, until the page is reloaded", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
