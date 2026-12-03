@@ -3635,6 +3635,14 @@ test("Zoom to Fit shows the whole level as the window changes, stays on, and zoo
   await expect.poll(fits).toBe(false);
   await view.click();
   await expect(fit).toHaveAttribute("aria-checked", "false");
+  await page.keyboard.press("Escape");
+
+  // the button beside the zoom buttons does the same, and shows it's on
+  const button = page.getByRole("button", { name: "Zoom to fit" });
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  await button.click();
+  await expect.poll(fits).toBe(true);
+  await expect(button).toHaveAttribute("aria-pressed", "true");
 });
 
 test("combat numbers, attack motion and death fades can each be turned off from the View menu", async ({ page }) => {
