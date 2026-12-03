@@ -659,6 +659,7 @@ const textDone = (next?: KeyLike) => {
           :on-view="(v: Viewport) => (mapViewport = v)"
           :fit="view.fit.value"
           :on-fit="(c: number) => (view.fitCell.value = c)"
+          :on-set-fit="view.setFit"
           ref="mapView"
         >
           <template #toolbar>

@@ -46,6 +46,7 @@ const props = defineProps<{
   fit: boolean;
   /** The cell size at which the whole level fits, while `fit` is on. */
   onFit?: (cell: number) => void;
+  onSetFit?: (on: boolean) => void;
 }>();
 /** `toolbar`: buttons over the map's bottom-left corner. */
 defineSlots<{ toolbar(): unknown }>();
@@ -501,6 +502,9 @@ const searchWiki = (term: string) => {
     <slot name="toolbar" />
     <div class="map-zoom">
       <button class="ascii-toggle" :aria-pressed="ascii" :disabled="!onAscii" @click="onAscii?.(!ascii)">ASCII</button>
+      <button class="fit-toggle" aria-label="Zoom to fit" title="Zoom to fit" :aria-pressed="fit" @click="onSetFit?.(!fit)">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4" /></svg>
+      </button>
       <button aria-label="Zoom out" @click="onZoom(-1)">−</button>
       <button aria-label="Zoom in" @click="onZoom(1)">+</button>
     </div>
@@ -519,7 +523,8 @@ const searchWiki = (term: string) => {
 .map-zoom { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 4px; }
 .map-zoom button { width: 28px; padding: 2px 0; opacity: 0.8; }
 .map-zoom .ascii-toggle { width: auto; padding: 2px 8px; }
-.map-zoom .ascii-toggle[aria-pressed="true"] { background: var(--action); border-color: var(--action); color: var(--on-action); }
+.map-zoom .fit-toggle { display: inline-flex; align-items: center; justify-content: center; }
+.map-zoom .ascii-toggle[aria-pressed="true"], .map-zoom .fit-toggle[aria-pressed="true"] { background: var(--action); border-color: var(--action); color: var(--on-action); }
 /* over the menu bar, so a click there closes this menu first */
 .context-backdrop { position: fixed; inset: 0; z-index: 12; }
 .context-menu {
