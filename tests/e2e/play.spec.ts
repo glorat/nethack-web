@@ -3536,13 +3536,16 @@ test("fighting shows each miss and each hit rising from its square, with no numb
   expect(texts.every((t) => t === "miss miss" || t === "hit hit" || /^taken \d+$/.test(t))).toBe(true);
 });
 
-test("the minimap sits atop the inventory while the map overflows, and a click on it brings that part of the map into view", async ({ page }) => {
+test("the minimap sits below the inventory while the map overflows, and a click on it brings that part of the map into view", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await startGame(page, "Minimap");
   const minimap = page.locator(".inventory").getByLabel("Map overview");
   await expect(minimap).toBeVisible();
   const map = page.locator(".map");
   const box = (await minimap.boundingBox())!;
+  // pinned to the sidebar's foot, however short the list
+  const sidebar = (await page.locator(".inventory").boundingBox())!;
+  expect(sidebar.y + sidebar.height - (box.y + box.height)).toBeLessThan(12);
   await minimap.click({ position: { x: 1, y: box.height / 2 } });
   await expect.poll(() => map.evaluate((el) => el.scrollLeft)).toBe(0);
   await minimap.click({ position: { x: box.width - 1, y: box.height / 2 } });

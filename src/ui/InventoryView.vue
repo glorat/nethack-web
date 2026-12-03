@@ -13,8 +13,8 @@ const emit = defineEmits<{
   resize: [width: number, done: boolean];
 }>();
 
-/** `top`: above the list, kept in place as it scrolls. */
-defineSlots<{ top?(): unknown }>();
+/** `bottom`: below the list, kept in place as it scrolls. */
+defineSlots<{ bottom?(): unknown }>();
 
 const ICON = 24;
 
@@ -42,7 +42,6 @@ const drag = (e: PointerEvent) => {
   <!-- outside the sidebar, whose list scrolls; mouse-only, as Cocoa's is -->
   <div class="inv-resize" aria-hidden="true" @pointerdown="drag" />
   <aside class="inventory" :style="{ width: `${width}px` }">
-    <slot name="top" />
     <div class="inv-list">
       <h2>Inventory<button class="hide-inventory" aria-label="Hide Inventory" @click="emit('hide')">Hide</button></h2>
       <template v-for="(item, i) in items" :key="i">
@@ -50,6 +49,7 @@ const drag = (e: PointerEvent) => {
         <button v-else class="inv-item" :title="item.text" @click="emit('choose', item.accelerator)"><span class="inv-icon" :style="{ width: `${icon.width}px`, height: `${icon.height}px`, ...tileStyle(sheet, item.tile, icon.width, icon.height) }" /><span class="inv-letter">{{ item.accelerator }}</span><span class="inv-text" :style="textStyle(item.color, item.attr)">{{ item.text }}</span></button>
       </template>
     </div>
+    <slot name="bottom" />
   </aside>
 </template>
 
