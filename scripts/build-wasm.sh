@@ -51,6 +51,10 @@ make -j"$JOBS" CROSS_TO_WASM=1 all
 mkdir -p "$ROOT/public"
 cp targets/wasm/nethack.js targets/wasm/nethack.wasm "$ROOT/public/"
 
+# NetHack's own sounds, which the core keeps uuencoded, with their credits
+node "$ROOT/scripts/uudecode.mjs" "$ROOT/public/sounds/nethack" sound/wav/*.uu
+cp sound/wav/attributions.txt "$ROOT/public/sounds/nethack/"
+
 # the classic tiles, drawn from the core's own tile text by a host tool, in the order tileidx indexes
 make -C util CROSS_TO_WASM=1 tile2bmp >/dev/null
 (cd util && ./tile2bmp "$ROOT/public/tiles/tiles16.bmp" >/dev/null)

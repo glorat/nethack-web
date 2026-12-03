@@ -23,7 +23,7 @@ const cell = (x: number, y: number, glyph: number): MapCell => ({
 });
 const fx = (...events: FxEvent[]): GameEvent => ({ type: "fx", events });
 const map = (...cells: MapCell[]): GameEvent => ({ type: "map", cells });
-const attack = (ax: number, ay: number, x: number, y: number, hit = true, ranged = false): FxEvent => ({
+const attack = (ax: number, ay: number, x: number, y: number, hit = true, ranged = false): Extract<FxEvent, { kind: "attack" }> => ({
   kind: "attack",
   turn: 1,
   attacker: 0,

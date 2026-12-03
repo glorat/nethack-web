@@ -26,6 +26,12 @@ export const FX_EVENTS = {
   damage: { target: "mon", x: "coord", y: "coord", amount: "int", seen: "bool" },
   /** A monster died, after any life-saving; `seen` if the hero could spot it. */
   death: { mon: "mon", species: "species", x: "coord", y: "coord", seen: "bool" },
+  /** One of the core's sound effects, `effect` by number, at `volume` out of 100. */
+  sound_effect: { effect: "int", volume: "int" },
+  /** An achievement's sound: an achievement of the hero's, or `sa2` by number with `value`, a level gained or lost. */
+  sound_achievement: { achievement: "int", sa2: "int", value: "int" },
+  /** The hero played `notes`, up to ten, 3 bits each from the lowest with A as 1, on a General MIDI `instrument`. */
+  sound_notes: { instrument: "int", notes: "int", volume: "int" },
 } as const;
 
 /** `mon` is a monster's m_id, 0 for the hero, or -1 for none or not known; `species` a mons[] index. */
@@ -34,9 +40,15 @@ export type FxKind = "int" | "bool" | "mon" | "species" | "coord";
 type Fields = typeof FX_EVENTS;
 type Value<K> = K extends "bool" ? boolean : number;
 
+/** What the decoder adds: the name of a sound effect or `sa2`, "" for a number the core doesn't name. */
+interface Named {
+  sound_effect: { name: string };
+  sound_achievement: { name: string };
+}
+
 /** One event, with the turn it happened on. */
 export type FxEvent = {
-  [N in keyof Fields]: { kind: N; turn: number } & { -readonly [F in keyof Fields[N]]: Value<Fields[N][F]> };
+  [N in keyof Fields]: { kind: N; turn: number } & { -readonly [F in keyof Fields[N]]: Value<Fields[N][F]> } & (N extends keyof Named ? Named[N] : unknown);
 }[keyof Fields];
 
 export interface FxSchemaEvent {
@@ -64,9 +76,14 @@ export function parseFxSchema(text: string): FxSchemaEvent[] {
 // each record: type, its length in ints, the turn, then its fields
 const HEADER = 3;
 
-/** Decodes the core's batches by its own schema, skipping any event this front end doesn't know. */
-export function fxDecoder(schemaText: string): (words: Int32Array) => FxEvent[] {
+/**
+ * Decodes the core's batches by its own schema, skipping any event this front end doesn't know. `soundNames` is
+ * `nhweb_sound_names()`'s text: the sound effects' names from number 1, then a line of the `sa2` numbers'.
+ */
+export function fxDecoder(schemaText: string, soundNames: string): (words: Int32Array) => FxEvent[] {
   const types = parseFxSchema(schemaText).map((e) => (e.name in FX_EVENTS ? e : null));
+  const [effects, sa2s] = soundNames.split("\n").map((line) => line.split(" "));
+  const named = (list: string[] | undefined, n: number) => (n >= 1 && list?.[n - 1]) || "";
   return (words) => {
     const events: FxEvent[] = [];
     for (let at = 0; at < words.length; ) {
@@ -80,6 +97,8 @@ export function fxDecoder(schemaText: string): (words: Int32Array) => FxEvent[] 
           const value = words[at + HEADER + i];
           event[f.name] = f.kind === "bool" ? value !== 0 : value;
         });
+        if (schema.name === "sound_effect") event.name = named(effects, event.effect as number);
+        if (schema.name === "sound_achievement") event.name = named(sa2s, event.sa2 as number);
         events.push(event as FxEvent);
       }
       at += length;

@@ -355,7 +355,7 @@ export class Game {
         return 0;
       }
       case "shim_fx_events": {
-        this.decodeFx ??= fxDecoder(this.m.UTF8ToString(this.m._nhweb_fx_schema()));
+        this.decodeFx ??= fxDecoder(this.m.UTF8ToString(this.m._nhweb_fx_schema()), this.m.UTF8ToString(this.m._nhweb_sound_names()));
         const [ptr, length] = args as number[];
         this.emit({ type: "fx", events: this.decodeFx(this.m.HEAP32.subarray(ptr >> 2, (ptr >> 2) + length)) });
         return 0;

@@ -25,7 +25,8 @@ export function dyingFor(events: GameEvent[], map: (MapCell | null)[], firstId: 
       current = current.map(() => null);
     } else if (event.type === "fx") {
       for (const e of event.events) {
-        const shown = e.kind === "death" && e.seen ? current[e.y * COLNO + e.x] : null;
+        if (e.kind !== "death" || !e.seen) continue;
+        const shown = current[e.y * COLNO + e.x];
         const cell = shown?.under ?? shown;
         if (cell) dying.push({ id: firstId + dying.length, x: e.x, y: e.y, cell });
       }

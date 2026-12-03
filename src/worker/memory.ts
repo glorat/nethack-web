@@ -13,6 +13,7 @@ export interface NetHackModule {
   _free(ptr: number): void;
   HEAP32: Int32Array;
   _nhweb_fx_schema(): number;
+  _nhweb_sound_names(): number;
   _nhweb_extcmd_name(i: number): number;
   _nhweb_extcmd_desc(i: number): number;
   _nhweb_extcmd_status(i: number): number;

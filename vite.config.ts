@@ -20,6 +20,8 @@ function publicFiles(dir: string): string[] {
 
 /** Few players use these, so the worker keeps each once it's used rather than fetching them all in advance. */
 const ON_USE = [...TILE_SETS.filter((s) => s !== DEFAULT_TILE_SET).map((s) => `tiles/${s.file}`), "fonts/JuliaMono-Regular.ttf"];
+/** And every sound, as a game plays few of them. */
+const onUse = (f: string) => ON_USE.includes(f) || f.startsWith("sounds/");
 
 /** The HTML files Vite builds, by directory: the app, which the host answers every other address with, and the legal pages. */
 const PAGES = ["", "terms/", "privacy/"];
@@ -81,13 +83,11 @@ function serviceWorker(): Plugin {
     },
     // after Vite's own, which drops the empty chunk of each page whose script another page shares
     generateBundle: { order: "post", handler(_options, bundle) {
+      const publicPaths = publicFiles(publicDir).map((f) => relative(publicDir, f).split("\\").join("/"));
       const files = [
         ...[...PAGES, ...APP_COPIES.map(([directory]) => directory)].map((page) => `./${page}`),
         ...Object.keys(bundle).filter((f) => !/\.(map|html)$/.test(f)).map((f) => `./${f}`),
-        ...publicFiles(publicDir)
-          .map((f) => relative(publicDir, f).split("\\").join("/"))
-          .filter((f) => !ON_USE.includes(f))
-          .map((f) => `./${f}`),
+        ...publicPaths.filter((f) => !onUse(f)).map((f) => `./${f}`),
       ];
       const hash = createHash("sha256");
       for (const f of Object.values(bundle)) hash.update(f.type === "chunk" ? f.code : f.source);
@@ -100,7 +100,7 @@ function serviceWorker(): Plugin {
       this.emitFile({
         type: "asset",
         fileName: "sw.js",
-        source: `const PRECACHE = ${JSON.stringify([...new Set(files)])};\nconst ON_USE = ${JSON.stringify(ON_USE.map((f) => `./${f}`))};\nconst VERSION = "${hash.digest("hex").slice(0, 12)}";\nconst HOST_PATHS = ${JSON.stringify(hostPaths)};\n${source}`,
+        source: `const PRECACHE = ${JSON.stringify([...new Set(files)])};\nconst ON_USE = ${JSON.stringify(publicPaths.filter(onUse).map((f) => `./${f}`))};\nconst VERSION = "${hash.digest("hex").slice(0, 12)}";\nconst HOST_PATHS = ${JSON.stringify(hostPaths)};\n${source}`,
       });
     } },
   };

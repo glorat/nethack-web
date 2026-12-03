@@ -2,6 +2,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 import { DEFAULT_TEXT_SIZE, nearestTextSize, textSizeFromOptions } from "../../port/textsize";
 import type { AsciiFont } from "../ascii";
 import { FONT_SIZES } from "../dialogs/font-sizes";
+import { isSoundPackId, type SoundPackId } from "../../port/sound-packs";
 
 const MAP_CELLS = [16, 24, 32, 48, 64];
 const ZOOM_KEY = "nethack.mapCell";
@@ -18,6 +19,7 @@ const FIT_KEY = "nethack.zoomToFit";
 const NUMBERS_KEY = "nethack.combatNumbers";
 const ATTACKS_KEY = "nethack.animateAttacks";
 const DEATHS_KEY = "nethack.animateDeaths";
+const SOUNDS_KEY = "nethack.sounds";
 
 function savedFlag(key: string, unset: boolean): boolean {
   try {
@@ -89,6 +91,14 @@ function savedShowMinimap(): boolean {
   } catch {
     return true;
   }
+}
+
+function savedSoundPack(): SoundPackId {
+  try {
+    const saved = localStorage.getItem(SOUNDS_KEY);
+    if (isSoundPackId(saved)) return saved;
+  } catch {}
+  return "none";
 }
 
 function savedCenterHero(): boolean {
@@ -170,6 +180,13 @@ export function useViewSettings() {
   const combatNumbers = ref(savedFlag(NUMBERS_KEY, true));
   const animateAttacks = ref(savedFlag(ATTACKS_KEY, true));
   const animateDeaths = ref(savedFlag(DEATHS_KEY, true));
+  const soundPack = ref(savedSoundPack());
+  const setSoundPack = (id: SoundPackId) => {
+    soundPack.value = id;
+    try {
+      localStorage.setItem(SOUNDS_KEY, id);
+    } catch {}
+  };
   const setCombatNumbers = (on: boolean) => {
     combatNumbers.value = on;
     saveFlag(NUMBERS_KEY, on);
@@ -269,6 +286,8 @@ export function useViewSettings() {
     setAnimateAttacks,
     animateDeaths,
     setAnimateDeaths,
+    soundPack,
+    setSoundPack,
     textSize,
     setTextSize,
     optionsTextSize,
