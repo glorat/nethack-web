@@ -1,6 +1,9 @@
-favicon.png, apple-touch-icon.png: the red dragon from the painted tiles,
+favicon.png, apple-touch-icon.png, icon-*.png: the red dragon from the painted tiles,
 resized from its original, under the same copyright and licence as those tiles
-(see tiles/README).
+(see tiles/README). icon-maskable-512.png has room around the dragon for launchers
+that crop icons to a circle.
+
+manifest.webmanifest: lets a browser install the site as an app, opening at its home page.
 
 social.jpg: the link preview, a 1200x630 screenshot of the offline home as a returning
 visitor sees it with a name typed, its lower frames and footer removed and its

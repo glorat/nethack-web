@@ -38,6 +38,31 @@ test("the production build plays offline after one visit", async ({ page, contex
   await expect(page.getByText("Ready to play offline")).toBeVisible();
 });
 
+test("the production build can be installed as an app, whose icons and home page work offline", async ({ page, context }) => {
+  await page.goto(`${PROD}offline/`);
+  await expect(page.getByText("Ready to play offline")).toBeVisible({ timeout: 15_000 });
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  const href = await page.locator('link[rel="manifest"]').getAttribute("href");
+  expect(href).toBeTruthy();
+
+  await context.setOffline(true);
+  const manifest = await page.evaluate(async (url) => (await fetch(url)).json(), href!);
+  expect(manifest).toMatchObject({ name: "nethack.app", start_url: "/", display: "standalone" });
+  // a browser offers to install only with icons of at least these sizes, and a maskable one keeps the dragon whole in a circle
+  const icons = manifest.icons as { src: string; sizes: string; purpose: string }[];
+  expect(icons.map((i) => `${i.sizes} ${i.purpose}`).sort()).toEqual(["192x192 any", "512x512 any", "512x512 maskable"]);
+  for (const icon of icons) {
+    const size = await page.evaluate(async (src) => {
+      const bitmap = await createImageBitmap(await (await fetch(src)).blob());
+      return `${bitmap.width}x${bitmap.height}`;
+    }, icon.src);
+    expect(size).toBe(icon.sizes);
+  }
+  await page.goto(new URL(manifest.start_url, PROD).href);
+  await expect(page.getByText("Ready to play offline")).toBeVisible({ timeout: 15_000 });
+});
+
 test("tile sets other than the default, and the map's fallback font, are kept offline once used rather than fetched in advance", async ({ page, context }) => {
   const precache = JSON.parse(/const PRECACHE = (\[.*?\]);/.exec(readFileSync("dist/sw.js", "utf8"))![1]) as string[];
   expect(precache).toContain("./tiles/tiles64.png");
