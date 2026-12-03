@@ -667,7 +667,7 @@ const textDone = (next?: KeyLike) => {
         </MapView>
       </div>
       <InventoryView v-if="showInventory" :items="state.inventory" :sheet="sheet" :width="sidebarShown" @choose="chooseItem" @hide="setShowInventory(false)" @resize="resizeInventory">
-        <template #top>
+        <template #bottom>
           <Minimap v-if="showMinimap && mapViewport?.overflows" :state="state" :view="mapViewport" :width="sidebarShown - 16" :on-go="(x, y) => mapView?.goTo(x, y)" />
         </template>
       </InventoryView>
