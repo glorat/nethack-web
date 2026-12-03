@@ -458,6 +458,7 @@ export class Game {
       glyphFlags: gi.glyphFlags,
       marks: this.m._nhweb_map_marks(x, y, gi.glyph, gi.glyphFlags),
       symbol: symbolText(gi.ch, !!this.m._nhweb_dec_graphics(), !!this.m._nhweb_utf8_graphics()),
+      kind: this.m._nhweb_glyph_kind(gi.glyph),
     };
     const beneath = this.cells.get(y * COLNO + x);
     if (beneath && this.passingEffect(gi.glyph)) cell.under = beneath.under ?? beneath;

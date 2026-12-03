@@ -11,6 +11,7 @@ const ASCII_FONT_KEY = "nethack.asciiFont";
 const INVENTORY_KEY = "nethack.showInventory";
 const TOOLBAR_KEY = "nethack.showToolbar";
 const CENTER_HERO_KEY = "nethack.centerHero";
+const MINIMAP_KEY = "nethack.showMinimap";
 const INVENTORY_WIDTH_KEY = "nethack.inventoryWidth";
 const TEXT_SIZE_KEY = "nethack.textSize";
 
@@ -58,6 +59,14 @@ function savedShowInventory(): boolean {
 function savedShowToolbar(): boolean {
   try {
     return localStorage.getItem(TOOLBAR_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+function savedShowMinimap(): boolean {
+  try {
+    return localStorage.getItem(MINIMAP_KEY) !== "0";
   } catch {
     return true;
   }
@@ -178,6 +187,13 @@ export function useViewSettings() {
       localStorage.setItem(TOOLBAR_KEY, show ? "1" : "0");
     } catch {}
   };
+  const showMinimap = ref(savedShowMinimap());
+  const setShowMinimap = (show: boolean) => {
+    showMinimap.value = show;
+    try {
+      localStorage.setItem(MINIMAP_KEY, show ? "1" : "0");
+    } catch {}
+  };
   const centerHero = ref(savedCenterHero());
   const setCenterHero = (on: boolean) => {
     centerHero.value = on;
@@ -204,6 +220,8 @@ export function useViewSettings() {
     resizeInventory,
     showToolbar,
     setShowToolbar,
+    showMinimap,
+    setShowMinimap,
     centerHero,
     setCenterHero,
     asciiFont,

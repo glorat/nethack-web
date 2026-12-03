@@ -72,7 +72,7 @@ const BLOCKS: Record<number, { horizontal: "left" | "right"; vertical: "top" | "
   0x2595: { horizontal: "right", vertical: "top", width: 1 / 8, height: 1 },
 };
 
-export function symbolColor(color: number, customColor?: number): string {
+function symbolColor(color: number, customColor?: number): string {
   if (customColor !== undefined && (customColor & ALT_PALETTE) !== 0)
     return `#${(customColor & 0xffffff).toString(16).padStart(6, "0")}`;
   return ASCII_COLORS[color] ?? ASCII_COLORS[8];

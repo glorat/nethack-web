@@ -42,6 +42,8 @@ import QuickActions from "./QuickActions.vue";
 import { keyLike } from "./keyevent";
 import { type FinishedScore, type PageMode, SAVED_FAREWELL } from "./mode";
 import MapView from "./MapView.vue";
+import Minimap from "./Minimap.vue";
+import type { Viewport } from "../port/minimap";
 import MenuBar from "./MenuBar.vue";
 import { leavesDungeon } from "../port/hints";
 import { HINTS_KEY, useHints } from "./hints";
@@ -152,7 +154,9 @@ const saveOptions = (text: string | null): boolean => {
   return true;
 };
 const view = useViewSettings();
-const { cell, zoom, textSize, setTextSize, showInventory, setShowInventory, sidebarShown, resizeInventory, showToolbar, centerHero, asciiFont } = view;
+const mapView = ref<InstanceType<typeof MapView> | null>(null);
+const mapViewport = shallowRef<Viewport | null>(null);
+const { cell, zoom, textSize, setTextSize, showInventory, setShowInventory, sidebarShown, resizeInventory, showToolbar, showMinimap, centerHero, asciiFont } = view;
 useShortcuts(playing, view);
 // what the hero can do where they stand, as of the last command prompt
 const hereActions = ref("");
@@ -565,6 +569,8 @@ const menus = computed(() =>
     setShowInventory,
     showToolbar: showToolbar.value,
     setShowToolbar: view.setShowToolbar,
+    showMinimap: showMinimap.value,
+    setShowMinimap: view.setShowMinimap,
     hints: { show: hints.show.value, anySeen: hints.anySeen.value, setShow: hints.setShow, reset: hints.reset },
   }),
 );
@@ -645,6 +651,8 @@ const textDone = (next?: KeyLike) => {
           :on-zoom="zoom"
           :on-show-inventory="showInventory ? undefined : showInventoryAgain"
           :on-click="clickMap"
+          :on-view="(v: Viewport) => (mapViewport = v)"
+          ref="mapView"
         >
           <template #toolbar>
             <!-- the core waits for a key, but not a command: a map position, say -->
@@ -658,7 +666,11 @@ const textDone = (next?: KeyLike) => {
           </template>
         </MapView>
       </div>
-      <InventoryView v-if="showInventory" :items="state.inventory" :sheet="sheet" :width="sidebarShown" @choose="chooseItem" @hide="setShowInventory(false)" @resize="resizeInventory" />
+      <InventoryView v-if="showInventory" :items="state.inventory" :sheet="sheet" :width="sidebarShown" @choose="chooseItem" @hide="setShowInventory(false)" @resize="resizeInventory">
+        <template #top>
+          <Minimap v-if="showMinimap && mapViewport?.overflows" :state="state" :view="mapViewport" :width="sidebarShown - 16" :on-go="(x, y) => mapView?.goTo(x, y)" />
+        </template>
+      </InventoryView>
       <div v-if="!state.started" class="overlay-note">Starting…</div>
       <ComingBackPanel v-if="comingBackShown && state.comingBack" :progress="state.comingBack" :online="mode?.kind === 'online'" />
       <GameOverDialog

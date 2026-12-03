@@ -13,7 +13,7 @@ import { asciiCell, type AsciiFont, drawSymbol, MAP_BACKGROUND } from "./ascii";
 import { drawMarks } from "./marks";
 import { centerOn, clipAround } from "./scroll";
 import petMarkUrl from "./petmark.png";
-import Minimap from "./Minimap.vue";
+import type { Viewport } from "../port/minimap";
 
 const props = defineProps<{
   state: GameState;
@@ -40,6 +40,8 @@ const props = defineProps<{
   onZoom: (step: -1 | 0 | 1) => void;
   /** Present while the inventory sidebar is hidden. */
   onShowInventory?: () => void;
+  /** The part of the map in view, whenever it changes. */
+  onView?: (view: Viewport) => void;
 }>();
 /** `toolbar`: buttons over the map's bottom-left corner. */
 defineSlots<{ toolbar(): unknown }>();
@@ -377,17 +379,17 @@ const scrolled = () => {
   measureView();
 };
 
-// what the minimap outlines, in squares
-const view = shallowRef({ x: 0, y: 0, width: COLNO, height: ROWNO });
+// what's in view, in squares, for the minimap
 const measureView = () => {
   const el = scroller.value;
-  if (!el) return;
-  view.value = {
+  if (!el || !props.onView) return;
+  props.onView({
     x: el.scrollLeft / width.value,
     y: el.scrollTop / height.value,
     width: Math.min(COLNO, el.clientWidth / width.value),
     height: Math.min(ROWNO, el.clientHeight / height.value),
-  };
+    overflows: el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight,
+  });
 };
 let resizes: ResizeObserver | null = null;
 onMounted(() => {
@@ -396,12 +398,14 @@ onMounted(() => {
 });
 onBeforeUnmount(() => resizes?.disconnect());
 watch([width, height], measureView, { flush: "post" });
+/** Brings the square to the middle of the view, as far as the map's edges allow. */
 const goTo = (x: number, y: number) => {
   const el = scroller.value;
   if (!el) return;
   el.scrollLeft = x * width.value - el.clientWidth / 2;
   el.scrollTop = y * height.value - el.clientHeight / 2;
 };
+defineExpose({ goTo });
 const lookHere = (m: ContextMenu) => {
   menu.value = null;
   props.onClick(m.x, m.y, CLICK_SECONDARY);
@@ -457,7 +461,6 @@ const searchWiki = (term: string) => {
     </div>
     <button v-if="onShowInventory" class="show-inventory" @click="onShowInventory">Show Inventory</button>
     <slot name="toolbar" />
-    <Minimap :state="state" :view="view" :on-go="goTo" />
     <div class="map-zoom">
       <button class="ascii-toggle" :aria-pressed="ascii" :disabled="!onAscii" @click="onAscii?.(!ascii)">ASCII</button>
       <button aria-label="Zoom out" @click="onZoom(-1)">−</button>
