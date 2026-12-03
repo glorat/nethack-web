@@ -210,6 +210,7 @@ export default defineConfig({
     __NETHACK_VERSION__: JSON.stringify(nethackVersion()),
     __CORE_COMMIT__: JSON.stringify(coreCommit()),
     __GUIDEBOOK_CHARACTERS__: JSON.stringify(guidebookCharacters()),
+    __OFFLINE_APP__: JSON.stringify(process.env.NETHACK_OFFLINE_APP === "1"),
   },
   plugins: [vue(), shareFonts(), preloadFonts(), thirdPartyLicenses(), serviceWorker(), appCopies()],
   worker: { format: "es" },
