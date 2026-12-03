@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { minimapFills, type Viewport } from "../port/minimap";
 import { COLNO, ROWNO, type GameState } from "../port/state";
 import { MAP_BACKGROUND } from "./ascii";
@@ -13,10 +13,14 @@ const props = defineProps<{
   onGo: (x: number, y: number) => void;
 }>();
 
+// browser zoom and a move to another screen change it, and both fire a resize
+const pixelRatio = ref(devicePixelRatio);
+const rescaled = () => (pixelRatio.value = devicePixelRatio);
+onMounted(() => window.addEventListener("resize", rescaled));
+onBeforeUnmount(() => window.removeEventListener("resize", rescaled));
 // whole device pixels a square, so every square is the same size and sharp
-const square = computed(() => Math.max(1, Math.floor((props.width * devicePixelRatio) / COLNO)));
-
-const cssWidth = computed(() => (COLNO * square.value) / devicePixelRatio);
+const square = computed(() => Math.max(1, Math.floor((props.width * pixelRatio.value) / COLNO)));
+const cssWidth = computed(() => (COLNO * square.value) / pixelRatio.value);
 
 const canvas = ref<HTMLCanvasElement | null>(null);
 
@@ -26,23 +30,20 @@ const draw = () => {
   const size = square.value;
   ctx.fillStyle = MAP_BACKGROUND;
   ctx.fillRect(0, 0, COLNO * size, ROWNO * size);
-  for (const { x, y, color } of minimapFills(props.state.map)) {
+  for (const { x, y, color, hero } of minimapFills(props.state.map)) {
     ctx.fillStyle = color;
-    ctx.fillRect(x * size, y * size, size, size);
-  }
-  const { cursor } = props.state;
-  if (cursor) {
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(cursor.x * size - 1, cursor.y * size - 1, size + 2, size + 2);
+    const grow = hero ? Math.ceil(size / 4) : 0;
+    ctx.fillRect(x * size - grow, y * size - grow, size + 2 * grow, size + 2 * grow);
   }
   const { x, y, width, height } = props.view;
   ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
-  ctx.lineWidth = devicePixelRatio;
-  const inset = devicePixelRatio / 2;
+  // a whole number of device pixels, centred on them, keeps the line sharp
+  ctx.lineWidth = Math.max(1, Math.round(pixelRatio.value));
+  const inset = ctx.lineWidth / 2;
   ctx.strokeRect(x * size + inset, y * size + inset, width * size - 2 * inset, height * size - 2 * inset);
 };
 onMounted(draw);
-watch([() => props.state.map, () => props.state.cursor, () => props.view, square], draw, { flush: "post" });
+watch([() => props.state.map, () => props.view, square], draw, { flush: "post" });
 
 let dragging = false;
 const go = (e: PointerEvent) => {

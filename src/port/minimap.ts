@@ -12,7 +12,7 @@ export interface Viewport {
 
 // what a square shows, broadly, as nhweb_glyph_kind() in the core sorts it: 0 is nothing to show
 const WALL = 1, FLOOR = 2, CORRIDOR = 3, DOOR = 4, STAIRS = 5, WATER = 6, LAVA = 7;
-const FEATURE = 8, TRAP = 9, OBJECT = 10, MONSTER = 11, PET = 12;
+const FEATURE = 8, TRAP = 9, OBJECT = 10, MONSTER = 11, PET = 12, HERO = 13;
 
 const COLORS: Record<number, string> = {
   [WALL]: "#7a7a7a",
@@ -27,21 +27,28 @@ const COLORS: Record<number, string> = {
   [OBJECT]: "#2fb3b3",
   [MONSTER]: "#e5534b",
   [PET]: "#5cf05c",
+  [HERO]: "#ffffff",
 };
 
 export interface Fill {
   x: number;
   y: number;
   color: string;
+  /** Drawn last and larger, so it stands out. */
+  hero?: true;
 }
 
-/** The minimap's squares, by what each shows; a beam or explosion passing over one doesn't count. */
+/** The minimap's squares, by what each shows, the hero last; a beam or explosion passing over one doesn't count. */
 export function minimapFills(map: (MapCell | null)[]): Fill[] {
   const fills: Fill[] = [];
+  let hero: Fill | null = null;
   for (const shown of map) {
     const cell = shown && (shown.under ?? shown);
     const color = cell?.kind && COLORS[cell.kind];
-    if (cell && color) fills.push({ x: cell.x, y: cell.y, color });
+    if (!cell || !color) continue;
+    if (cell.kind === HERO) hero = { x: cell.x, y: cell.y, color, hero: true };
+    else fills.push({ x: cell.x, y: cell.y, color });
   }
+  if (hero) fills.push(hero);
   return fills;
 }
