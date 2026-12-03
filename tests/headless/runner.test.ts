@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, expect, test } from "vitest";
-import type { GameEvent, GameRequest, ReplayProgress } from "../../src/protocol";
+import type { GameEvent, ReplayProgress } from "../../src/protocol";
 import { applyEvents, type GameState, initialState } from "../../src/port/state";
 import { ReplayRunner } from "../../src/worker/replay-runner";
 import { type BootCore, replay } from "../../src/worker/replayer";
@@ -41,15 +41,13 @@ const slowCore = postingThrough((post, events) => {
 const withBells = postingThrough((post, events) => post([{ type: "bell" }, ...events]));
 
 async function runner(turnsPerSecond: number, onEvents: (events: GameEvent[]) => void = () => {}, through: (boots: Boots) => Boots = (boots) => boots) {
-  const seen: { progress: ReplayProgress; prompt: GameRequest | null } = {
+  const seen: { progress: ReplayProgress } = {
     progress: { turn: 0, line: 0, playing: true, seeking: false, ended: null },
-    prompt: null,
   };
   const r = new ReplayRunner(TEXT, through(await headlessBoot()), {
     events: onEvents,
     replay: (m) => {
       if (m.type === "replay_progress") seen.progress = m.progress;
-      if (m.type === "replay_prompt") seen.prompt = m.request;
     },
   }, turnsPerSecond);
   running.push(r);
@@ -147,16 +145,6 @@ test("a step left pending doesn't stop the replay after a seek to its first turn
   await until(() => !seen.progress.seeking && seen.progress.turn >= 1);
   r.control({ action: "play" });
   await until(() => seen.progress.turn > 20);
-}, 30000);
-
-test("a prompt flashing when the replay seeks doesn't stay up", async () => {
-  const { r, seen } = await runner(2);
-  await until(() => seen.prompt !== null);
-  r.control({ action: "speed", turnsPerSecond: Infinity });
-  r.control({ action: "seek", turn: 20 });
-  await until(() => !seen.progress.seeking && seen.progress.turn >= 20);
-  await until(() => r.idle);
-  expect(seen.prompt).toBeNull();
 }, 30000);
 
 test("at speed, the page gets the game in a few sends, and ends up showing the same", async () => {

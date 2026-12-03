@@ -378,10 +378,7 @@ const client = new GameClient({
     show({ id, request });
   },
   replay: (message) => {
-    if (message.type === "replay_prompt") {
-      const r = message.request;
-      show(r && r.kind !== "key" && r.kind !== "poskey" && !unshown(r) ? { id: 0, request: r } : null);
-    } else if (message.type === "replay_state") {
+    if (message.type === "replay_state") {
       state.value = message.state;
       stopMotions();
     }
