@@ -388,7 +388,8 @@ const measureView = () => {
     y: el.scrollTop / height.value,
     width: Math.min(COLNO, el.clientWidth / width.value),
     height: Math.min(ROWNO, el.clientHeight / height.value),
-    overflows: el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight,
+    // scroll sizes are rounded, which can leave a map that fits a pixel over
+    overflows: el.scrollWidth - el.clientWidth > 1 || el.scrollHeight - el.clientHeight > 1,
   });
 };
 let resizes: ResizeObserver | null = null;

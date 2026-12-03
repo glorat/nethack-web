@@ -27,3 +27,11 @@ test("a beam or explosion passing over a square shows what's beneath it", () => 
   const [fill] = minimapFills([cell(3, 0, cell(3, 5))]);
   expect(fill).toEqual({ x: 3, y: 2, color: minimapFills([cell(3, 5)])[0].color });
 });
+
+test("the hero is drawn last, so nothing covers it", () => {
+  const fills = minimapFills([cell(1, 13), cell(2, 2)]);
+  expect(fills.map((f) => [f.x, f.hero])).toEqual([
+    [2, undefined],
+    [1, true],
+  ]);
+});
