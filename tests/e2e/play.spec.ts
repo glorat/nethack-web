@@ -3674,3 +3674,19 @@ test("combat numbers, attack motion and death fades can each be turned off from 
   await expect(page.locator(".messages")).toContainText("You kill");
   expect(await page.evaluate(() => (window as unknown as { effects: number }).effects)).toBe(0);
 });
+
+test("NetHack's own sounds can be chosen from the View menu, and are kept", async ({ page }) => {
+  await startGame(page, `Sound${Date.now() % 100000}`);
+  const view = page.getByRole("menubar").getByRole("menuitem", { name: "View" });
+  const pack = (name: string) => page.getByRole("menu", { name: "View" }).getByRole("menuitemcheckbox", { name });
+  await view.click();
+  await expect(pack("No Sounds")).toHaveAttribute("aria-checked", "true");
+  await pack("NetHack Sounds").click();
+  await page.reload();
+  await untilPlaying(page);
+  await view.click();
+  await expect(pack("NetHack Sounds")).toHaveAttribute("aria-checked", "true");
+  await expect(pack("No Sounds")).toHaveAttribute("aria-checked", "false");
+  // the build puts NetHack's sound files beside the game
+  expect((await page.request.get("/sounds/nethack/sa2_xplevelup.wav")).ok()).toBe(true);
+});

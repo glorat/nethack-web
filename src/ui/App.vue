@@ -9,6 +9,8 @@ import { applyEvents, initialState, nextBatch } from "../port/state";
 import { type Floater, floatersFor } from "../port/floaters";
 import { type Dying, dyingFor } from "../port/dying";
 import { LUNGE_MS, type Motion, motionsFor, SHAKE_MS } from "../port/motion";
+import { soundsFor } from "../port/sound-packs";
+import { playSounds } from "./sounds";
 import type { Answer, GameRequest, ReplayProgress, ShadowStatus } from "../protocol";
 import { buildDebugPackage, debugPackageName, namedBones } from "../port/debug-package";
 import { isHighScoreList } from "../port/high-score-list";
@@ -282,7 +284,10 @@ const client = new GameClient({
     mode?.events(events);
     for (const e of events) {
       if (e.type === "bell") beep();
-      if (e.type === "fx") showFloaters(floatersFor(e.events, nextFloater, floaters.value, performance.now(), Math.random));
+      if (e.type === "fx") {
+        showFloaters(floatersFor(e.events, nextFloater, floaters.value, performance.now(), Math.random));
+        for (const fx of e.events) playSounds(soundsFor(view.soundPack.value, fx));
+      }
       // on another level, or seen afresh, the squares they rose from are gone
       if (e.type === "map_clear") {
         floaters.value = [];
@@ -568,6 +573,8 @@ const menus = computed(() =>
     setAnimateAttacks: view.setAnimateAttacks,
     animateDeaths: view.animateDeaths.value,
     setAnimateDeaths: view.setAnimateDeaths,
+    soundPack: view.soundPack.value,
+    setSoundPack: view.setSoundPack,
     textSize: textSize.value,
     setTextSize,
     showInventory: showInventory.value,

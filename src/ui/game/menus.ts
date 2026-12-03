@@ -1,4 +1,5 @@
 import { WIKI_URL } from "../../port/describe";
+import { SOUND_PACKS, type SoundPackId } from "../../port/sound-packs";
 import { biggerTextSize, DEFAULT_TEXT_SIZE, smallerTextSize } from "../../port/textsize";
 import { importedTileSet, TILE_SETS, type TileSet } from "../../port/tilesets";
 import { COMMAND_MENUS, type CommandItem, GAME_MENU, HELP_MENU, WIZARD_MENU } from "../commands";
@@ -41,6 +42,8 @@ export interface MenuPage {
   setAnimateAttacks(on: boolean): void;
   animateDeaths: boolean;
   setAnimateDeaths(on: boolean): void;
+  soundPack: SoundPackId;
+  setSoundPack(id: SoundPackId): void;
   textSize: number;
   setTextSize(size: number, save: boolean): void;
   showInventory: boolean;
@@ -109,6 +112,8 @@ export function gameMenus(page: MenuPage): BarMenu[] {
         { title: "Show Combat Numbers", checked: page.combatNumbers, run: () => page.setCombatNumbers(!page.combatNumbers) },
         { title: "Animate Attacks", checked: page.animateAttacks, run: () => page.setAnimateAttacks(!page.animateAttacks) },
         { title: "Animate Deaths", checked: page.animateDeaths, run: () => page.setAnimateDeaths(!page.animateDeaths) },
+        null,
+        ...SOUND_PACKS.map((pack) => ({ title: pack.title, checked: page.soundPack === pack.id, run: () => page.setSoundPack(pack.id) })),
         null,
         { title: "Bigger Text", key: "⌥⌘=", disabled: biggerTextSize(textSize) === textSize, run: () => page.setTextSize(biggerTextSize(textSize), true) },
         { title: "Smaller Text", key: "⌥⌘-", disabled: smallerTextSize(textSize) === textSize, run: () => page.setTextSize(smallerTextSize(textSize), true) },

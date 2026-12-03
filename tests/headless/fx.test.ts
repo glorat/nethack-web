@@ -51,7 +51,8 @@ test("fighting a monster to its death reports each to-hit roll and the death", a
   expect(shakes).toEqual(shakes.map(() => expect.objectContaining({ x: x + dx, y: y + dy, dx, dy, cell: expect.objectContaining({ ch: lichen }) })));
   // the map still shows it when its death comes, so the page has its picture to fade
   expect(g.dying).toEqual([expect.objectContaining({ x: x + dx, y: y + dy, cell: expect.objectContaining({ ch: lichen }) })]);
-  expect(g.fx.every((e) => e.turn >= 1)).toBe(true);
+  // the game's start-up sound comes before its first turn
+  expect(g.fx.every((e) => e.turn >= 1 || e.kind === "sound_achievement")).toBe(true);
 });
 
 test("a pet fighting a monster reports each to-hit roll and the damage done", async () => {
@@ -107,4 +108,25 @@ test("a monster killed by a ray is reported hurt by it, and fades as it looked, 
 
   expect(g.fx).toContainEqual(expect.objectContaining({ kind: "damage", x: x + dx, y: y + dy, amount: expect.any(Number), seen: true }));
   expect(g.dying).toEqual([expect.objectContaining({ x: x + dx, y: y + dy, cell: expect.objectContaining({ ch: lichen }) })]);
+});
+
+test("the game's sounds arrive as events, named: gaining a level, and playing an instrument's notes", async () => {
+  const g = await (await Session.start({ wizard: true })).skipText();
+  await g.send("#");
+  if (g.prompt?.kind !== "ext_cmd") throw new Error("no extended command prompt");
+  await g.answer({ kind: "ext_cmd", index: g.prompt.commands.find((c) => c.name === "levelchange")!.index });
+  await g.getlin("2");
+  expect(g.fx).toContainEqual(expect.objectContaining({ kind: "sound_achievement", name: "xplevelup" }));
+
+  await g.send("\x17");
+  await g.getlin("wooden flute");
+  await g.skipText();
+  await g.send("a");
+  await g.yn(g.state.inventory.find((i) => /flute/.test(i.text))!.accelerator);
+  // improvise, rather than play a tune
+  if (g.prompt?.kind === "yn") await g.yn("y");
+  const played = g.fx.find((e) => e.kind === "sound_notes");
+  // the core's General MIDI program for a wooden flute, and an improvisation of notes A to G
+  expect(played).toMatchObject({ instrument: 74 });
+  expect(played?.kind === "sound_notes" && played.notes).toBeGreaterThan(0);
 });
