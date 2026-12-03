@@ -227,7 +227,7 @@ const FLOATER_MS = 900;
 const floaters = shallowRef<Floater[]>([]);
 let nextFloater = 1;
 const showFloaters = (added: Floater[]) => {
-  if (!added.length) return;
+  if (!added.length || !view.combatNumbers.value) return;
   nextFloater += added.length;
   floaters.value = [...floaters.value, ...added];
   setTimeout(() => (floaters.value = floaters.value.filter((f) => !added.includes(f))), FLOATER_MS);
@@ -238,7 +238,7 @@ const DYING_MS = 600;
 const dying = shallowRef<Dying[]>([]);
 let nextDying = 1;
 const showDying = (added: Dying[]) => {
-  if (!added.length) return;
+  if (!added.length || !view.animateDeaths.value) return;
   nextDying += added.length;
   dying.value = [...dying.value, ...added];
   setTimeout(() => (dying.value = dying.value.filter((d) => !added.includes(d))), DYING_MS);
@@ -257,7 +257,7 @@ const later = (ms: number, then: () => void) => {
   motionTimers.add(timer);
 };
 const showMotions = (added: Motion[]) => {
-  if (!added.length) return;
+  if (!added.length || !view.animateAttacks.value) return;
   nextMotion += added.length;
   const now = performance.now();
   for (const m of added) {
@@ -560,6 +560,14 @@ const menus = computed(() =>
     centerHero: centerHero.value,
     setCenterHero: view.setCenterHero,
     zoom,
+    fit: view.fit.value,
+    setFit: view.setFit,
+    combatNumbers: view.combatNumbers.value,
+    setCombatNumbers: view.setCombatNumbers,
+    animateAttacks: view.animateAttacks.value,
+    setAnimateAttacks: view.setAnimateAttacks,
+    animateDeaths: view.animateDeaths.value,
+    setAnimateDeaths: view.setAnimateDeaths,
     textSize: textSize.value,
     setTextSize,
     showInventory: showInventory.value,
@@ -649,6 +657,8 @@ const textDone = (next?: KeyLike) => {
           :on-show-inventory="showInventory ? undefined : showInventoryAgain"
           :on-click="clickMap"
           :on-view="(v: Viewport) => (mapViewport = v)"
+          :fit="view.fit.value"
+          :on-fit="(c: number) => (view.fitCell.value = c)"
           ref="mapView"
         >
           <template #toolbar>

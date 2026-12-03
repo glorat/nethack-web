@@ -3596,3 +3596,67 @@ test("the minimap can be turned off from the View menu, and stays off", async ({
   await page.getByRole("menuitem", { name: "Show Minimap" }).click();
   await expect(minimap).toBeVisible();
 });
+
+test("Zoom to Fit shows the whole level as the window changes, stays on, and zooming leaves it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await startGame(page, `Fit${Date.now() % 100000}`);
+  const map = page.locator(".map");
+  const canvas = page.locator(".map canvas").first();
+  const fits = () => map.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1);
+  const view = page.getByRole("menubar").getByRole("menuitem", { name: "View" });
+  const fit = page.getByRole("menu", { name: "View" }).getByRole("menuitemcheckbox", { name: "Zoom to Fit" });
+  expect(await fits()).toBe(false);
+
+  await view.click();
+  await fit.click();
+  await expect.poll(fits).toBe(true);
+  const fitted = Number(await canvas.getAttribute("width"));
+  // as large as fits: the next square size up doesn't
+  expect(fitted + 80).toBeGreaterThan(await map.evaluate((el) => el.clientWidth));
+
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await expect.poll(async () => Number(await canvas.getAttribute("width"))).toBeLessThan(fitted);
+  expect(await fits()).toBe(true);
+
+  await page.reload();
+  await untilPlaying(page);
+  await expect.poll(fits).toBe(true);
+  await view.click();
+  await expect(fit).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await expect.poll(fits).toBe(false);
+  await view.click();
+  await expect(fit).toHaveAttribute("aria-checked", "false");
+});
+
+test("combat numbers, attack motion and death fades can each be turned off from the View menu", async ({ page }) => {
+  await startGame(page, `Calm${Date.now() % 100000}`);
+  const view = page.getByRole("menubar").getByRole("menuitem", { name: "View" });
+  for (const name of ["Show Combat Numbers", "Animate Attacks", "Animate Deaths"]) {
+    await view.click();
+    const item = page.getByRole("menu", { name: "View" }).getByRole("menuitemcheckbox", { name });
+    await expect(item).toHaveAttribute("aria-checked", "true");
+    await item.click();
+  }
+  await page.evaluate(() => {
+    const w = window as unknown as { effects: number };
+    w.effects = 0;
+    new MutationObserver((changes) => {
+      for (const change of changes)
+        for (const node of change.addedNodes)
+          if (node instanceof HTMLElement && ["floater", "motion", "dying"].some((c) => node.classList.contains(c))) w.effects++;
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  // the pet is somewhere beside the hero: fight each way round until it dies
+  for (let i = 0; i < 120 && !(await page.locator(".messages").innerText()).match(/You kill/); i++) {
+    await untilCommand(page);
+    await page.keyboard.press("F");
+    await page.keyboard.press("hjklyubn"[i % 8]);
+    const really = page.getByRole("dialog").filter({ hasText: /Really attack/ });
+    if (await really.isVisible()) await page.keyboard.press("y");
+  }
+  await expect(page.locator(".messages")).toContainText("You kill");
+  expect(await page.evaluate(() => (window as unknown as { effects: number }).effects)).toBe(0);
+});

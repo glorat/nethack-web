@@ -14,6 +14,25 @@ const CENTER_HERO_KEY = "nethack.centerHero";
 const MINIMAP_KEY = "nethack.showMinimap";
 const INVENTORY_WIDTH_KEY = "nethack.inventoryWidth";
 const TEXT_SIZE_KEY = "nethack.textSize";
+const FIT_KEY = "nethack.zoomToFit";
+const NUMBERS_KEY = "nethack.combatNumbers";
+const ATTACKS_KEY = "nethack.animateAttacks";
+const DEATHS_KEY = "nethack.animateDeaths";
+
+function savedFlag(key: string, unset: boolean): boolean {
+  try {
+    const saved = localStorage.getItem(key);
+    return saved === null ? unset : saved === "1";
+  } catch {
+    return unset;
+  }
+}
+
+function saveFlag(key: string, on: boolean) {
+  try {
+    localStorage.setItem(key, on ? "1" : "0");
+  } catch {}
+}
 
 /** The size chosen here, if one was: the options decide otherwise. */
 function savedTextSize(): number | null {
@@ -88,9 +107,11 @@ function savedCell(): number {
   return DEFAULT_CELL;
 }
 
-function zoomed(cell: number, step: -1 | 0 | 1): number {
+/** The next size up or down from any size, as one fitted to the window is between steps. */
+export function zoomed(cell: number, step: -1 | 0 | 1): number {
   if (step === 0) return DEFAULT_CELL;
-  return MAP_CELLS[Math.min(MAP_CELLS.length - 1, Math.max(0, MAP_CELLS.indexOf(cell) + step))];
+  if (step > 0) return MAP_CELLS.find((c) => c > cell) ?? MAP_CELLS[MAP_CELLS.length - 1];
+  return MAP_CELLS.filter((c) => c < cell).pop() ?? MAP_CELLS[0];
 }
 
 export function savedAscii(): boolean {
@@ -125,13 +146,39 @@ function saveAsciiFont(font: AsciiFont | null) {
 
 /** How the player has the game page laid out: each setting is kept as it changes, as a reload can come before anything later. */
 export function useViewSettings() {
-  const cell = ref(savedCell());
+  const chosenCell = ref(savedCell());
+  const fit = ref(savedFlag(FIT_KEY, false));
+  /** The size that fits the whole level in the map's pane, as the map last measured it. */
+  const fitCell = ref<number | null>(null);
+  const cell = computed(() => (fit.value && fitCell.value ? fitCell.value : chosenCell.value));
   const zoom = (step: -1 | 0 | 1) => {
     const next = zoomed(cell.value, step);
-    cell.value = next;
+    chosenCell.value = next;
+    fit.value = false;
+    saveFlag(FIT_KEY, false);
     try {
       localStorage.setItem(ZOOM_KEY, String(next));
     } catch {}
+  };
+  const setFit = (on: boolean) => {
+    fit.value = on;
+    saveFlag(FIT_KEY, on);
+  };
+
+  const combatNumbers = ref(savedFlag(NUMBERS_KEY, true));
+  const animateAttacks = ref(savedFlag(ATTACKS_KEY, true));
+  const animateDeaths = ref(savedFlag(DEATHS_KEY, true));
+  const setCombatNumbers = (on: boolean) => {
+    combatNumbers.value = on;
+    saveFlag(NUMBERS_KEY, on);
+  };
+  const setAnimateAttacks = (on: boolean) => {
+    animateAttacks.value = on;
+    saveFlag(ATTACKS_KEY, on);
+  };
+  const setAnimateDeaths = (on: boolean) => {
+    animateDeaths.value = on;
+    saveFlag(DEATHS_KEY, on);
   };
 
   const textSize = ref(savedTextSize() ?? DEFAULT_TEXT_SIZE);
@@ -211,6 +258,15 @@ export function useViewSettings() {
   return {
     cell,
     zoom,
+    fit,
+    fitCell,
+    setFit,
+    combatNumbers,
+    setCombatNumbers,
+    animateAttacks,
+    setAnimateAttacks,
+    animateDeaths,
+    setAnimateDeaths,
     textSize,
     setTextSize,
     optionsTextSize,
