@@ -1,7 +1,7 @@
 name: Release
 
-# A tag such as v1.2.0 builds the offline app for Linux on both architectures and attaches each AppImage, with the
-# licences of the libraries it carries, to that tag's release.
+# A tag such as v1.2.0 builds the offline app for Linux on both architectures and attaches each AppImage to that tag's
+# release.
 on:
   push:
     tags: ["v*"]
@@ -47,10 +47,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          for dir in linux-app-*; do
-            # the artifact keeps the paths below src-tauri/, the two files' common folder
-            appimage=$(find "$dir" -name '*.AppImage')
-            arch=$(basename "$appimage" .AppImage); arch=${arch##*_}
-            cp "$dir/bundled-libraries.txt" "bundled-libraries-$arch.txt"
-            gh release upload "$TAG" "$appimage" "bundled-libraries-$arch.txt" --clobber
-          done
+          gh release upload "$TAG" linux-app-*/*.AppImage --clobber

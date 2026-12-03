@@ -76,7 +76,7 @@ const checks: [string, () => Promise<void>][] = [
     if (path !== "/offline/") throw new Error(`opened at ${path}`);
     if (await run("return /Go Online|Play online/i.test(document.body.innerText)")) throw new Error("the page offers online play");
   }],
-  ["the licence notices open in a window of the app's, with the crates' and libraries' licences", async () => {
+  ["the licence notices open in a window of the app's, with the crates' licences", async () => {
     const main = (await windows())[0];
     // the home's footer links them, as About does
     if (!(await clickLink("other open source software"))) throw new Error("no link to the notices");
@@ -84,7 +84,7 @@ const checks: [string, () => Promise<void>][] = [
     await call("POST", `${session}/window`, { handle: opened });
     try {
       const text = await until<string>("the notices", "return document.body?.innerText.length > 1000 && document.body.innerText", 15_000);
-      for (const part of ["The downloadable app for Linux", "tauri 2.", "Shared libraries in the nethack.app AppImage"])
+      for (const part of ["The downloadable app for Linux", "tauri 2."])
         if (!text.includes(part)) throw new Error(`the notices lack "${part}"`);
     } finally {
       await call("DELETE", `${session}/window`);

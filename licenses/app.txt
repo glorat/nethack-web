@@ -9,10 +9,3 @@ under the licence shown with it.
 Some are under the Mozilla Public License 2.0 (cssparser, cssparser-macros,
 selectors, dtoa-short, option-ext). Their source code, at the versions the app
 uses, is at https://crates.io/, under each crate's name.
-
-The AppImage also carries shared libraries from Ubuntu 22.04, such as GTK,
-WebKitGTK, GLib and GStreamer, so that it runs without installing anything.
-Each is under its own licence, many under the GNU Lesser General Public
-License. They're listed at the end of this file, each with its Ubuntu package,
-source package and licence, and on the release page beside each AppImage, as
-bundled-libraries-<architecture>.txt.
