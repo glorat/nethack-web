@@ -85,7 +85,7 @@ const shown = computed(() => {
 <template>
   <div v-if="!shown" class="stats" />
   <div v-else class="stats">
-    <div class="stats-head"><span class="stats-title">{{ shown.title }}</span><span class="stats-hero">{{ shown.hero }}</span></div>
+    <div class="stats-head"><span class="stats-title">{{ shown.title }}</span><span class="stats-hero" :title="shown.hero">{{ shown.hero }}</span></div>
     <div class="stats-sub stats-level"><span>{{ shown.level }}</span><HintMarker :id="shown.hint" /></div>
     <div v-for="m in shown.meters" :key="m.kind" :class="`meter ${m.kind} ${m.level}`" v-bind="m.on">
       <span class="meter-label">{{ m.label }}</span>

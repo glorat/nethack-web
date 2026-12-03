@@ -32,7 +32,7 @@ function applyTextSize(size: number) {
 // grow with the text, sit beside the equipment, which doesn't
 const MIN_INVENTORY_WIDTH = 180;
 const MIN_MAIN_WIDTH = 637;
-const STATS_AND_MESSAGES_WIDTH = 250 + 200;
+const STATS_AND_MESSAGES_WIDTH = 360 + 200;
 const EQUIPMENT_WIDTH = 120;
 
 function inventoryWidth(width: number, scale: number): number {

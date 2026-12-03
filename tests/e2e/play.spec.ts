@@ -2363,12 +2363,13 @@ test("dragging the inventory's edge resizes it, within limits, and the width is 
   // no narrower than 180
   await drag(1000);
   await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(180);
-  // nor so wide the map, stats and messages lose their room
+  // nor so wide the stats, equipment and messages lose their room
+  const main = 360 + 120 + 200;
   await drag(-2000);
-  await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(page.viewportSize()!.width - 637);
+  await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(page.viewportSize()!.width - main);
   // and kept within the limit when the window narrows
   await page.setViewportSize({ width: 1200, height: page.viewportSize()!.height });
-  await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(1200 - 637);
+  await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(1200 - main);
   await page.setViewportSize({ width: 1400, height: page.viewportSize()!.height });
   await drag(500);
   const kept = Math.round((await sidebar.boundingBox())!.width);
