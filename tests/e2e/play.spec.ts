@@ -3820,7 +3820,7 @@ for (const still of ["none", "reduced", "setting"] as const)
       w.slid = 0;
       new MutationObserver((changes) => {
         for (const change of changes)
-          for (const node of change.addedNodes) if (node instanceof HTMLCanvasElement && node.classList.contains("slide")) w.slid++;
+          for (const node of change.addedNodes) if (node instanceof HTMLCanvasElement && node.classList.contains("walk")) w.slid++;
       }).observe(document.body, { childList: true, subtree: true });
     });
     const canvas = page.locator(".map canvas").first();
@@ -3832,5 +3832,8 @@ for (const still of ["none", "reduced", "setting"] as const)
       await page.waitForTimeout(150);
     }
     expect(await canvas.getAttribute("data-cursor")).not.toBe(start);
-    expect(await page.evaluate(() => (window as unknown as { slid: number }).slid)).toBe(still === "none" ? 1 : 0);
+    // the pet may walk too
+    const slid = await page.evaluate(() => (window as unknown as { slid: number }).slid);
+    if (still === "none") expect(slid).toBeGreaterThan(0);
+    else expect(slid).toBe(0);
   });

@@ -9,6 +9,7 @@ import { CONFIG_FILE, Game, type Input } from "../../src/worker/game";
 import type { FxEvent } from "../../src/port/fx";
 import { type Dying, dyingFor } from "../../src/port/dying";
 import { type Motion, motionsFor } from "../../src/port/motion";
+import { type Walk, walksFor } from "../../src/port/walk";
 import { BonesDb } from "../../src/offline/bones";
 import { Recorder } from "../../src/worker/recorder";
 import { type BootCore, never, replay, ReplayError, type ReplayedEvent, saveFiles, writeSaveFiles } from "../../src/worker/replayer";
@@ -122,6 +123,8 @@ export class Session {
   dying: Dying[] = [];
   /** The lunges and shakes the map would show, in order. */
   motions: Motion[] = [];
+  /** The creatures the map would show walking, in order, each batch as if long after the last. */
+  walks: Walk[] = [];
   /** What the core printed outside its windows, such as errors before the game starts. */
   output: string[] = [];
   /** The recording's lines, as the recorder streamed them out. */
@@ -418,6 +421,7 @@ export class Session {
         }
         this.dying.push(...dyingFor(events, this.state.map, this.dying.length + 1));
         this.motions.push(...motionsFor(events, this.state.map, this.motions.length + 1));
+        this.walks.push(...walksFor(events, this.state.map, this.walks.length + 1, 10_000));
         this.state = applyEvents(this.state, events);
         for (const e of events) {
           if (e.type === "map") this.drawn.push(...e.cells);

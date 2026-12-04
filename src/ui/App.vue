@@ -10,9 +10,10 @@ import { applyEvents, initialState, nextBatch } from "../port/state";
 import { type Floater, floatersFor } from "../port/floaters";
 import { type Dying, dyingFor } from "../port/dying";
 import { LUNGE_MS, type Motion, motionsFor, SHAKE_MS } from "../port/motion";
+import { type Walking, walksFor } from "../port/walk";
 import { SoundChooser, soundPack, type SoundPackId } from "../port/sound-packs";
 import { packFiles, playLoop, playSounds, preloadSounds, setVolumes, wakeSounds } from "./sounds";
-import type { Answer, GameRequest, ReplayProgress, ShadowStatus } from "../protocol";
+import type { Answer, GameEvent, GameRequest, ReplayProgress, ShadowStatus } from "../protocol";
 import { buildDebugPackage, debugPackageName, namedBones } from "../port/debug-package";
 import { isHighScoreList } from "../port/high-score-list";
 import { homeAddress, placeOf, playAddress } from "../port/modes";
@@ -316,10 +317,27 @@ const showMotions = (added: Motion[]) => {
     later(m.delay + ms, () => (motions.value = motions.value.filter((n) => n !== m)));
   }
 };
+const walks = shallowRef<Walking[]>([]);
+let nextWalk = 1;
+// when the last walk began, to keep the next up with it
+let lastWalk = 0;
+const showWalks = (events: GameEvent[]) => {
+  if (!view.animateMovement.value) return;
+  const now = performance.now();
+  const added = walksFor(events, state.value.map, nextWalk, now - lastWalk);
+  if (!added.length) return;
+  nextWalk += added.length;
+  lastWalk = now;
+  const started = added.map((w) => ({ ...w, at: now }));
+  // a creature walks one way at a time
+  walks.value = [...walks.value.filter((w) => !started.some((s) => s.mon === w.mon)), ...started];
+  for (const w of started) later(w.ms, () => (walks.value = walks.value.filter((n) => n !== w)));
+};
 const stopMotions = () => {
   for (const timer of motionTimers) clearTimeout(timer);
   motionTimers.clear();
   motions.value = [];
+  walks.value = [];
   lungesEnd = 0;
 };
 
@@ -327,6 +345,7 @@ const client = new GameClient({
   events: (events) => {
     const died = dyingFor(events, state.value.map, nextDying);
     const moved = motionsFor(events, state.value.map, nextMotion, lungesEnd - performance.now());
+    showWalks(events);
     state.value = applyEvents(state.value, events);
     mode?.events(events);
     for (const e of events) {
@@ -734,6 +753,7 @@ const textDone = (next?: KeyLike) => {
           :state="state"
           :floaters="floaters"
           :dying="dying"
+          :walks="walks"
           :motions="motions"
           :sheet="sheet"
           :cell="cell"

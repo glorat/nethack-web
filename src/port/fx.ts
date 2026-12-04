@@ -36,6 +36,11 @@ export const FX_EVENTS = {
   weapon_effect: { target: "mon", x: "coord", y: "coord", adtyp: "int", seen: "bool" },
   /** The creature at `x`, `y` threw or fired `weapon` (as for attack), from a launcher of skill `launcher`, 0 by hand. */
   launch: { thrower: "mon", x: "coord", y: "coord", weapon: "int", skill: "int", wclass: "int", launcher: "int", weight: "int", seen: "bool" },
+  /**
+   * The hero (`mon` 0) or a monster went from `fx`, `fy` to `x`, `y` on the level, by a step or any other way, such as a
+   * teleport; `seen` if the hero could spot it. Each step of a run or travel is its own event.
+   */
+  move: { mon: "mon", fx: "coord", fy: "coord", x: "coord", y: "coord", seen: "bool" },
   /** One of the core's sound effects, `effect` by number, at `volume` out of 100. */
   sound_effect: { effect: "int", volume: "int" },
   /** An achievement's sound: an achievement of the hero's, or `sa2` by number with `value`, a level gained or lost. */
