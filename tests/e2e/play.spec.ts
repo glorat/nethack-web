@@ -3675,18 +3675,18 @@ test("combat numbers, attack motion and death fades can each be turned off from 
   expect(await page.evaluate(() => (window as unknown as { effects: number }).effects)).toBe(0);
 });
 
-test("NetHack's own sounds can be chosen from the View menu, and are kept", async ({ page }) => {
+test("NetHack's own sounds play unless turned off in the View menu, and the choice is kept", async ({ page }) => {
   await startGame(page, `Sound${Date.now() % 100000}`);
   const view = page.getByRole("menubar").getByRole("menuitem", { name: "View" });
   const pack = (name: string) => page.getByRole("menu", { name: "View" }).getByRole("menuitemcheckbox", { name });
   await view.click();
-  await expect(pack("No Sounds")).toHaveAttribute("aria-checked", "true");
-  await pack("NetHack Sounds").click();
+  await expect(pack("NetHack Sounds")).toHaveAttribute("aria-checked", "true");
+  await pack("No Sounds").click();
   await page.reload();
   await untilPlaying(page);
   await view.click();
-  await expect(pack("NetHack Sounds")).toHaveAttribute("aria-checked", "true");
-  await expect(pack("No Sounds")).toHaveAttribute("aria-checked", "false");
+  await expect(pack("No Sounds")).toHaveAttribute("aria-checked", "true");
+  await expect(pack("NetHack Sounds")).toHaveAttribute("aria-checked", "false");
   // the build puts NetHack's sound files beside the game, in a form the browser's Web Audio decodes
   const seconds = await page.evaluate(async () => {
     const bytes = await (await fetch("/sounds/nethack/sa2_xplevelup.wav")).arrayBuffer();
