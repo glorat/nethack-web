@@ -40,7 +40,7 @@ function load(audio: AudioContext, file: string): Promise<AudioBuffer | null> {
 
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
 
-/** Plays sounds one straight after another, such as an instrument's notes. A browser that won't play yet stays silent. */
+/** Plays sounds one straight after another, such as an instrument's notes, or together as each asks. A browser that won't play yet stays silent. */
 export async function playSounds(sounds: Sound[]): Promise<void> {
   if (!sounds.length) return;
   const out = audio();
@@ -48,6 +48,7 @@ export async function playSounds(sounds: Sound[]): Promise<void> {
   if (out.state !== "running") return;
   const buffers = await Promise.all(sounds.map((s) => load(out, s.file)));
   let at = out.currentTime;
+  let started = at;
   sounds.forEach((sound, i) => {
     const buffer = buffers[i];
     if (!buffer) return;
@@ -59,7 +60,9 @@ export async function playSounds(sounds: Sound[]): Promise<void> {
     const pan = out.createStereoPanner();
     pan.pan.value = clamp(sound.pan ?? 0, -1, 1);
     source.connect(gain).connect(pan).connect(out.destination);
+    if (sound.together) at = started;
     source.start(at);
+    started = at;
     at += buffer.duration / source.playbackRate.value;
   });
 }

@@ -160,7 +160,8 @@ const mapView = ref<InstanceType<typeof MapView> | null>(null);
 const mapViewport = shallowRef<Viewport | null>(null);
 const { cell, zoom, textSize, setTextSize, showInventory, setShowInventory, sidebarShown, resizeInventory, showToolbar, showMinimap, centerHero, asciiFont } = view;
 useShortcuts(playing, view);
-const sounds = new SoundChooser();
+// the cursor is on the hero whenever the game waits for a command
+const sounds = new SoundChooser(undefined, undefined, () => state.value.cursor);
 const deaf = computed(() => (state.value.status.BL_CONDITION?.text ?? "").split(" ").includes("DEAF"));
 const packKnown = ref(new Set<string>());
 const loading = new Set<string>();
@@ -320,7 +321,7 @@ const client = new GameClient({
       if (e.type === "bell") beep();
       if (e.type === "fx") {
         showFloaters(floatersFor(e.events, nextFloater, floaters.value, performance.now(), Math.random));
-        for (const fx of e.events) void playSounds(sounds.event(view.soundPack.value, fx));
+        if (!deaf.value) for (const fx of e.events) void playSounds(sounds.event(view.soundPack.value, fx));
       }
       if (e.type === "message" && !e.past && !deaf.value) void playSounds(sounds.message(view.soundPack.value, e.text));
       // on another level, or seen afresh, the squares they rose from are gone

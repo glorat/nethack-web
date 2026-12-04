@@ -1,3 +1,4 @@
+import type { FxEvent } from "./fx";
 import type { Loop, Sound, SoundContext, SoundPack } from "./sound-packs";
 
 // The choices here follow NetHack Modern's own sound library (sound/miniaudio/masound.c), at the commit
@@ -323,7 +324,240 @@ const ACCENTS: Record<string, [number, Accent[]]> = {
   mines: [45, [["se_dig_rock", 0.12, 0.8, 0.92]]],
 };
 
-/** NetHack Modern's sounds: the core's sound effects, many messages, level changes, and a loop for each kind of place. */
+/** Weapon skills, as the core's skills.h numbers them; ammunition and missiles have their launcher's, negated. */
+export const SKILL = {
+  dagger: 1,
+  knife: 2,
+  axe: 3,
+  pickAxe: 4,
+  shortSword: 5,
+  broadSword: 6,
+  longSword: 7,
+  twoHandedSword: 8,
+  saber: 9,
+  club: 10,
+  mace: 11,
+  morningStar: 12,
+  flail: 13,
+  hammer: 14,
+  quarterstaff: 15,
+  polearms: 16,
+  spear: 17,
+  trident: 18,
+  lance: 19,
+  bow: 20,
+  sling: 21,
+  crossbow: 22,
+  dart: 23,
+  shuriken: 24,
+  boomerang: 25,
+  whip: 26,
+  unicornHorn: 27,
+} as const;
+
+/** Damage types, as the core's monattk.h numbers them. */
+export const AD = { magm: 1, fire: 2, cold: 3, elec: 6, drst: 7, acid: 8, drli: 15, drdx: 30, drco: 31 } as const;
+
+/** Monster sizes, as the core's monflag.h numbers them. */
+const MZ_SMALL = 1;
+const MZ_LARGE = 3;
+
+type WeaponSet = "blade" | "axe" | "pick" | "blunt_wood" | "blunt_metal" | "pierce" | "whip" | "arrow" | "stone";
+
+/** A weapon skill's sounds, and the pitch that sets light and heavy weapons of a family apart. */
+function weaponSet(skill: number, wclass: string): [WeaponSet, number] {
+  const missile = skill < 0;
+  switch (Math.abs(skill)) {
+    case SKILL.dagger:
+    case SKILL.knife:
+      return ["blade", 1.22];
+    case SKILL.shortSword:
+      return ["blade", 1.1];
+    case SKILL.broadSword:
+    case SKILL.longSword:
+    case SKILL.saber:
+      return ["blade", 1.0];
+    case SKILL.twoHandedSword:
+      return ["blade", 0.82];
+    case SKILL.axe:
+      return ["axe", 0.95];
+    case SKILL.pickAxe:
+      return ["pick", 1.0];
+    case SKILL.club:
+    case SKILL.quarterstaff:
+      return ["blunt_wood", 1.0];
+    case SKILL.mace:
+    case SKILL.morningStar:
+    case SKILL.flail:
+      return ["blunt_metal", 1.0];
+    case SKILL.hammer:
+      return ["blunt_metal", 0.85];
+    case SKILL.polearms:
+    case SKILL.lance:
+      return ["pierce", 0.85];
+    case SKILL.spear:
+    case SKILL.trident:
+    case SKILL.unicornHorn:
+      return ["pierce", 1.0];
+    // arrows and bolts; a bow swung in melee is just a bonk
+    case SKILL.bow:
+      return missile ? ["arrow", 1.0] : ["blunt_wood", 1.0];
+    case SKILL.crossbow:
+      return missile ? ["arrow", 0.88] : ["blunt_wood", 1.0];
+    case SKILL.sling:
+      return missile ? ["stone", 1.0] : ["blunt_wood", 1.0];
+    case SKILL.dart:
+    case SKILL.shuriken:
+      return ["arrow", 1.2];
+    case SKILL.boomerang:
+      return ["blunt_wood", 1.2];
+    case SKILL.whip:
+      return ["whip", 1.0];
+    default:
+      // rocks and gems thrown by hand, odd things wielded
+      return wclass === "*" || wclass === "`" ? ["stone", 1.0] : ["blunt_wood", 1.0];
+  }
+}
+
+/** Each set's sound for a hit and for a miss. */
+const WEAPON_SOUNDS: Record<WeaponSet, { hit: string; swing: string }> = {
+  blade: { hit: "wpn_blade_hit", swing: "wpn_blade_swing" },
+  axe: { hit: "wpn_axe_hit", swing: "wpn_heavy_swing" },
+  pick: { hit: "wpn_pick_hit", swing: "wpn_heavy_swing" },
+  blunt_wood: { hit: "wpn_blunt_wood_hit", swing: "wpn_heavy_swing" },
+  blunt_metal: { hit: "wpn_blunt_metal_hit", swing: "wpn_heavy_swing" },
+  pierce: { hit: "wpn_pierce_hit", swing: "wpn_blade_swing" },
+  whip: { hit: "wpn_whip_hit", swing: "wpn_whip_swing" },
+  arrow: { hit: "wpn_arrow_hit", swing: "wpn_arrow_miss" },
+  stone: { hit: "wpn_stone_hit", swing: "wpn_arrow_miss" },
+};
+
+/** Quieter with distance from the hero, and to the side it's on. */
+function placed(context: SoundContext, x: number, y: number): { volume: number; pan: number } {
+  if (!context.hero) return { volume: 1, pan: 0 };
+  const dx = x - context.hero.x;
+  const distance = Math.max(Math.abs(dx), Math.abs(y - context.hero.y));
+  return { volume: 1 / (1 + 0.12 * distance), pan: Math.max(-0.8, Math.min(0.8, dx / 12)) };
+}
+
+/** An attack with a weapon or missile, or the hero's fists; null if no weapon sound fits, for the plain hit or miss. */
+function weaponAttack(context: SoundContext, event: Extract<FxEvent, { kind: "attack" }>, volume: number, pan: number): Sound[] | null {
+  if (!event.weapon) {
+    if (!event.bare) return null;
+    return (event.hit ? play(context, "wpn_fist_hit", 0.75 * volume, between(context, 0.92, 1.1), pan) : play(context, "wpn_fist_swing", 0.5 * volume, between(context, 1.0, 1.2), pan)) ?? [];
+  }
+  const [set, pitch] = weaponSet(event.skill, String.fromCharCode(event.wclass));
+  // a thrown dagger and the like missing: its launch already whooshed
+  if (event.ranged && !event.hit && set !== "arrow" && set !== "stone") return [];
+  const name = WEAPON_SOUNDS[set][event.hit ? "hit" : "swing"];
+  return play(context, name, (event.hit ? 0.8 : 0.55) * volume, pitch * between(context, 0.94, 1.06), pan) ?? [];
+}
+
+/** The extra sound for a kind of damage, from a ray, a spell, an explosion or a weapon's special effect. */
+function damageKind(context: SoundContext, adtyp: number, volume: number, pan: number, weapon: boolean): Sound[] | null {
+  switch (adtyp) {
+    case AD.fire:
+      return play(context, "hit_fire", 0.7 * volume, weapon ? between(context, 1.0, 1.15) : between(context, 0.92, 1.08), pan);
+    case AD.cold:
+      return play(context, "hit_cold", (weapon ? 0.75 : 0.8) * volume, weapon ? between(context, 0.95, 1.1) : between(context, 0.9, 1.1), pan);
+    case AD.magm:
+      return play(context, "hit_magic", 0.6 * volume, between(context, 0.95, 1.1), pan);
+    case AD.elec:
+      return play(context, "wpn_layer_shock", (weapon ? 0.8 : 0.75) * volume, between(context, 0.95, 1.1), pan);
+    case AD.drli:
+      return weapon ? play(context, "wpn_layer_drain", 0.75 * volume, between(context, 0.9, 1.0), pan) : null;
+    case AD.drst:
+    case AD.drdx:
+    case AD.drco:
+      return weapon ? null : play(context, "hit_poison", 0.7 * volume, between(context, 0.92, 1.08), pan);
+    case AD.acid:
+      return weapon ? null : play(context, "hit_acid", 0.75 * volume, between(context, 0.92, 1.08), pan);
+    default:
+      return null;
+  }
+}
+
+/** A last cry that fits what died, by its class's symbol; none for the classes that have none. */
+function deathCry(context: SoundContext, mclass: string, size: number, volume: number, pan: number): Sound[] {
+  let pitch = between(context, 0.9, 1.1);
+  let name: string;
+  if ("d".includes(mclass)) name = "death_canine";
+  else if ("f".includes(mclass)) name = "death_feline";
+  else if ("asx".includes(mclass)) name = "death_bug";
+  else if ("S:N".includes(mclass)) name = "death_snake";
+  // squeaks and wings, not a bird's cry
+  else if (mclass === "B") name = "death_bat";
+  else if (mclass === "c") name = "death_bird";
+  else if ("bjPF".includes(mclass)) name = "death_slime";
+  else if ("ZMLVW ".includes(mclass)) name = "death_undead";
+  else if (mclass === "D") {
+    name = "death_dragon";
+    pitch = between(context, 0.75, 0.9);
+  } else if ("@hoHOTGk".includes(mclass)) {
+    // a deep, heavy grunt for the bigger peoples, where there's one
+    const giant = "@hoHOT".includes(mclass) ? play(context, "death_giant", 0.9 * volume, between(context, 0.92, 1.04), pan) : null;
+    if (giant) return giant;
+    name = "death_humanoid";
+    if (size >= MZ_LARGE) pitch = between(context, 0.75, 0.88);
+  } else if ("quYrC".includes(mclass)) {
+    name = "death_beast";
+    // squeakier rats
+    if (size < MZ_SMALL) pitch = between(context, 1.2, 1.4);
+  } else if ("&iUe".includes(mclass)) name = "death_monster";
+  else return [];
+  return play(context, name, 0.7 * volume, pitch, pan) ?? [];
+}
+
+const together = (sounds: Sound[]) => sounds.map((sound) => ({ ...sound, together: true }));
+
+/** Fighting: weapons, misses, the hero being hit, kinds of damage, deaths and launches. */
+function combat(event: FxEvent, context: SoundContext): Sound[] | null {
+  switch (event.kind) {
+    case "attack": {
+      if (!event.seen) return [];
+      const { volume, pan } = placed(context, event.x, event.y);
+      if (!event.hit) return weaponAttack(context, event, volume, pan) ?? play(context, "miss", 0.55 * volume, between(context, 0.92, 1.12), pan) ?? [];
+      // the hero being hit: the weapon, if any, and a heavy punch
+      if (event.defender === 0) {
+        const punch = play(context, "hurt", 0.75, between(context, 0.9, 1.08)) ?? play(context, "hit", 0.9, between(context, 0.78, 0.9)) ?? [];
+        return [...(weaponAttack(context, event, 0.8, 0) ?? []), ...together(punch)];
+      }
+      // claws, bites and other natural attacks
+      return weaponAttack(context, event, volume, pan) ?? play(context, "hit", 0.75 * volume, between(context, 0.95, 1.15), pan) ?? [];
+    }
+    case "damage": {
+      if (!event.seen) return [];
+      const { volume, pan } = placed(context, event.x, event.y);
+      return damageKind(context, event.adtyp, volume, pan, false) ?? [];
+    }
+    case "weapon_effect": {
+      if (!event.seen) return [];
+      const { volume, pan } = placed(context, event.x, event.y);
+      return damageKind(context, event.adtyp, event.target === 0 ? 1 : volume, pan, true) ?? [];
+    }
+    case "death": {
+      if (!event.seen) return [];
+      // the body falling, and a last cry
+      const { volume, pan } = placed(context, event.x, event.y);
+      const fall = play(context, "death", 0.9 * volume, between(context, 0.88, 1.05), pan) ?? [];
+      return [...fall, ...together(deathCry(context, String.fromCharCode(event.mclass), event.size, volume, pan))];
+    }
+    case "launch": {
+      if (!event.seen) return [];
+      const { volume, pan } = placed(context, event.x, event.y);
+      if (event.launcher === SKILL.bow) return play(context, "wpn_launch_bow", 0.8 * volume, between(context, 0.95, 1.08), pan) ?? [];
+      if (event.launcher === SKILL.crossbow) return play(context, "wpn_launch_crossbow", 0.8 * volume, between(context, 0.95, 1.05), pan) ?? [];
+      if (event.launcher === SKILL.sling) return play(context, "wpn_launch_sling", 0.7 * volume, between(context, 1.0, 1.15), pan) ?? [];
+      // thrown by hand; heavier things whoosh lower
+      const pitch = event.weight >= 30 ? between(context, 0.75, 0.85) : between(context, 1.0, 1.2);
+      return play(context, "wpn_launch_throw", 0.6 * volume, pitch, pan) ?? [];
+    }
+    default:
+      return null;
+  }
+}
+
+/** NetHack Modern's sounds: the core's sound effects, fighting, many messages, level changes, and a loop for each kind of place. */
 export const MODERN: SoundPack = {
   id: "modern",
   title: "NetHack Modern Sounds",
@@ -344,7 +578,7 @@ export const MODERN: SoundPack = {
         if (event.name === "xpleveldown") return play(context, "lvl_down", 0.85);
         return null;
       default:
-        return null;
+        return combat(event, context);
     }
   },
   message(text, context) {

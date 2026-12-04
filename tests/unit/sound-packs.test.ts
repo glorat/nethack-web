@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import type { FxEvent } from "../../src/port/fx";
-import { MODERN_MESSAGE_SOUNDS, MODERN_PLACE_SOUNDS } from "../../src/port/modern-sounds";
+import { AD, MODERN_MESSAGE_SOUNDS, MODERN_PLACE_SOUNDS, SKILL } from "../../src/port/modern-sounds";
 import { SoundChooser, unpackNotes } from "../../src/port/sound-packs";
 
 const WAV = new URL("../../nethack/sound/wav/", import.meta.url);
@@ -18,13 +18,21 @@ const notes = (instrument: number, played: string, volume = 50): FxEvent => ({
   volume,
 });
 
-/** A chooser on a clock the test moves, whose random choices are always `random`. */
-function chooser(random = 0) {
+/** A chooser on a clock the test moves, whose random choices are always `random`, with the hero at 10, 5. */
+function chooser(random = 0, files = ["se_door_open_1", "door_open_1", "door_open_2", "se_boulder_drop_1", "lvl_up_1", "msg_death_1", "hear_1", "amb_town", "amb_cave", "acc_creak_1"]) {
   const clock = { now: 10_000 };
-  const sounds = new SoundChooser(() => clock.now, () => random);
-  sounds.knowFiles("modern", ["se_door_open_1", "door_open_1", "door_open_2", "se_boulder_drop_1", "lvl_up_1", "msg_death_1", "hear_1", "amb_town", "amb_cave", "acc_creak_1"]);
+  const sounds = new SoundChooser(() => clock.now, () => random, () => ({ x: 10, y: 5 }));
+  sounds.knowFiles("modern", files);
   return { sounds, clock };
 }
+
+const FIGHT_FILES = ["wpn_blade_hit_1", "wpn_blade_swing_1", "wpn_arrow_miss_1", "wpn_fist_hit_1", "hit_1", "hurt_1", "miss_1", "death_1", "death_canine_1", "death_humanoid_1", "hit_fire_1", "wpn_layer_drain_1", "wpn_launch_bow_1", "wpn_launch_throw_1"];
+const swing = (fields: Partial<Extract<FxEvent, { kind: "attack" }>>): FxEvent => ({
+  kind: "attack", turn: 1, attacker: 0, defender: 7, x: 11, y: 5, roll: 5, sides: 20, tohit: 10, hit: true, seen: true, ax: 10, ay: 5, ranged: false,
+  weapon: 0, skill: 0, wclass: 0, bare: false, ...fields,
+});
+const SWORD = { weapon: 50, skill: SKILL.longSword, wclass: ")".charCodeAt(0) };
+const died = (mclass: string, size = 2, x = 11): FxEvent => ({ kind: "death", turn: 1, mon: 7, species: 1, x, y: 5, seen: true, mclass: mclass.charCodeAt(0), size });
 
 test("notes come out as the core packed them, A as 1 in the lowest bits", () => {
   expect(unpackNotes(0)).toBe("");
@@ -136,4 +144,96 @@ test("every sound Modern's pack names is one its files have", () => {
   const files = new Set(JSON.parse(readFileSync(MODERN_FILES, "utf8")) as string[]);
   const missing = [...MODERN_MESSAGE_SOUNDS, ...MODERN_PLACE_SOUNDS, "lvl_up", "lvl_down", "hear", "door_open", "door_close"].filter((name) => !files.has(name) && !files.has(`${name}_1`));
   expect(missing).toEqual([]);
+});
+
+test("the skill and damage numbers are the core's", () => {
+  const skills = readFileSync(new URL("../../nethack/include/skills.h", import.meta.url), "utf8");
+  for (const [name, n] of Object.entries(SKILL)) {
+    const core = `P_${name.replace(/[A-Z]/g, (c) => `_${c}`).toUpperCase()}`;
+    expect(skills, core).toMatch(new RegExp(`${core}\\s*=\\s*${n},`));
+  }
+  const attacks = readFileSync(new URL("../../nethack/include/monattk.h", import.meta.url), "utf8");
+  for (const [name, n] of Object.entries(AD)) expect(attacks).toMatch(new RegExp(`#define AD_${name.toUpperCase()} ${n}\\b`));
+});
+
+test("a weapon sounds by its skill, nearer the hero louder, and a miss swings", () => {
+  const { sounds } = chooser(0, FIGHT_FILES);
+  expect(sounds.event("modern", swing(SWORD))).toEqual([{ file: "sounds/modern/wpn_blade_hit_1.m4a", volume: (0.8 / 1.12) * 0.8, pitch: 0.94, pan: 1 / 12 }]);
+  expect(sounds.event("modern", swing({ ...SWORD, hit: false, ax: 0 })).map((s) => s.file)).toEqual(["sounds/modern/wpn_blade_swing_1.m4a"]);
+});
+
+test("a thrown dagger that misses is quiet after its whoosh, but an arrow that misses whistles", () => {
+  const { sounds } = chooser(0, FIGHT_FILES);
+  expect(sounds.event("modern", swing({ weapon: 10, skill: SKILL.dagger, hit: false, ranged: true }))).toEqual([]);
+  expect(sounds.event("modern", swing({ weapon: 10, skill: -SKILL.bow, hit: false, ranged: true })).map((s) => s.file)).toEqual(["sounds/modern/wpn_arrow_miss_1.m4a"]);
+});
+
+test("the hero's fists, a monster's claws, and the hero being hit", () => {
+  const { sounds } = chooser(0, FIGHT_FILES);
+  expect(sounds.event("modern", swing({ bare: true })).map((s) => s.file)).toEqual(["sounds/modern/wpn_fist_hit_1.m4a"]);
+  expect(sounds.event("modern", swing({ attacker: 7, defender: 8 })).map((s) => s.file)).toEqual(["sounds/modern/hit_1.m4a"]);
+  expect(sounds.event("modern", swing({ attacker: 7, defender: 8, hit: false })).map((s) => s.file)).toEqual(["sounds/modern/miss_1.m4a"]);
+  expect(sounds.event("modern", swing({ ...SWORD, attacker: 7, defender: 0, x: 10 })).map((s) => [s.file, !!s.together])).toEqual([
+    ["sounds/modern/wpn_blade_hit_1.m4a", false],
+    ["sounds/modern/hurt_1.m4a", true],
+  ]);
+});
+
+test("what the hero can't see makes no sound", () => {
+  const { sounds } = chooser(0, FIGHT_FILES);
+  expect(sounds.event("modern", swing({ ...SWORD, seen: false }))).toEqual([]);
+  expect(sounds.event("modern", { ...died("d"), seen: false } as FxEvent)).toEqual([]);
+});
+
+test("fire burns, a draining blade drains, and plain damage adds nothing", () => {
+  const { sounds } = chooser(0, FIGHT_FILES);
+  const damage = (adtyp: number): FxEvent => ({ kind: "damage", turn: 1, target: 7, x: 11, y: 5, amount: 3, seen: true, adtyp });
+  expect(sounds.event("modern", damage(AD.fire)).map((s) => s.file)).toEqual(["sounds/modern/hit_fire_1.m4a"]);
+  expect(sounds.event("modern", damage(0))).toEqual([]);
+  expect(sounds.event("modern", { kind: "weapon_effect", turn: 1, target: 7, x: 11, y: 5, adtyp: AD.drli, seen: true }).map((s) => s.file)).toEqual(["sounds/modern/wpn_layer_drain_1.m4a"]);
+});
+
+test("a death thuds, with a cry that fits what died", () => {
+  const { sounds, clock } = chooser(0, FIGHT_FILES);
+  expect(sounds.event("modern", died("d")).map((s) => [s.file, !!s.together])).toEqual([
+    ["sounds/modern/death_1.m4a", false],
+    ["sounds/modern/death_canine_1.m4a", true],
+  ]);
+  clock.now += 100;
+  // no death_giant among these files, so an orc cries as other humanoids
+  expect(sounds.event("modern", died("o", 2, 12)).map((s) => s.file)).toEqual(["sounds/modern/death_1.m4a", "sounds/modern/death_humanoid_1.m4a"]);
+  clock.now += 100;
+  expect(sounds.event("modern", died("v", 2, 13)).map((s) => s.file)).toEqual(["sounds/modern/death_1.m4a"]);
+});
+
+test("a bow twangs, and something thrown by hand whooshes lower the heavier it is", () => {
+  const { sounds } = chooser(0, FIGHT_FILES);
+  const launch = (launcher: number, weight: number): FxEvent => ({ kind: "launch", turn: 1, thrower: 0, x: 10, y: 5, weapon: 10, skill: 0, wclass: 0, launcher, weight, seen: true });
+  expect(sounds.event("modern", launch(SKILL.bow, 1)).map((s) => s.file)).toEqual(["sounds/modern/wpn_launch_bow_1.m4a"]);
+  expect(sounds.event("modern", launch(0, 40))[0]).toMatchObject({ file: "sounds/modern/wpn_launch_throw_1.m4a", pitch: 0.75 });
+});
+
+test("every fighting sound Modern's pack asks for is one its files have", () => {
+  if (!existsSync(MODERN_FILES)) throw new Error("run pnpm run build:sounds first");
+  const files = JSON.parse(readFileSync(MODERN_FILES, "utf8")) as string[];
+  const events: FxEvent[] = [
+    ...Object.values(SKILL).flatMap((skill) => [true, false].flatMap((hit) => [swing({ weapon: 1, skill, hit }), swing({ weapon: 1, skill: -skill, hit, ranged: true })])),
+    swing({ bare: true }),
+    swing({ bare: true, hit: false }),
+    swing({ attacker: 7, defender: 0, x: 10 }),
+    swing({ attacker: 7, defender: 8, hit: false }),
+    ...[AD.fire, AD.cold, AD.magm, AD.elec, AD.drst, AD.acid].map((adtyp): FxEvent => ({ kind: "damage", turn: 1, target: 7, x: 11, y: 5, amount: 1, seen: true, adtyp })),
+    ...[AD.fire, AD.cold, AD.magm, AD.elec, AD.drli].map((adtyp): FxEvent => ({ kind: "weapon_effect", turn: 1, target: 7, x: 11, y: 5, adtyp, seen: true })),
+    ...[SKILL.bow, SKILL.crossbow, SKILL.sling, 0].map((launcher): FxEvent => ({ kind: "launch", turn: 1, thrower: 0, x: 10, y: 5, weapon: 1, skill: 0, wclass: 0, launcher, weight: 1, seen: true })),
+  ];
+  const silent = events.filter((event, i) => {
+    const { sounds, clock } = chooser(0, files);
+    clock.now += i * 1000;
+    // a ranged miss with a weapon that isn't an arrow or stone is quiet on purpose
+    return !sounds.event("modern", event).length && !(event.kind === "attack" && event.ranged && !event.hit);
+  });
+  expect(silent).toEqual([]);
+  const classes = "dfasxS:NBcbjPFZMLVW D@hoHOTGkquYrC&iUe";
+  const cries = [...classes].filter((c) => chooser(0, files).sounds.event("modern", died(c)).length < 2);
+  expect(cries).toEqual([]);
 });

@@ -4,7 +4,7 @@ import { COLNO, ROWNO } from "../../src/port/state";
 import type { GameEvent, MapCell } from "../../src/protocol";
 
 const cell = (x: number, y: number, glyph: number): MapCell => ({ x, y, glyph, tile: glyph, bgTile: -1, ch: 0, color: 0, glyphFlags: 0, marks: 0, symbol: "" });
-const death = (x: number, y: number, seen = true): GameEvent => ({ type: "fx", events: [{ kind: "death", turn: 1, mon: 7, species: 3, x, y, seen }] });
+const death = (x: number, y: number, seen = true): GameEvent => ({ type: "fx", events: [{ kind: "death", turn: 1, mon: 7, species: 3, x, y, seen, mclass: 100, size: 1 }] });
 const empty = () => new Array<MapCell | null>(COLNO * ROWNO).fill(null);
 const JACKAL = 400;
 const CORPSE = 900;

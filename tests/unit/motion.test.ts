@@ -38,8 +38,12 @@ const attack = (ax: number, ay: number, x: number, y: number, hit = true, ranged
   ax,
   ay,
   ranged,
+  weapon: 0,
+  skill: 0,
+  wclass: 0,
+  bare: true,
 });
-const damage = (x: number, y: number, seen = true): FxEvent => ({ kind: "damage", turn: 1, target: 7, x, y, amount: 3, seen });
+const damage = (x: number, y: number, seen = true): FxEvent => ({ kind: "damage", turn: 1, target: 7, x, y, amount: 3, seen, adtyp: 0 });
 const board = (...cells: MapCell[]) => {
   const squares = new Array<MapCell | null>(COLNO * ROWNO).fill(null);
   for (const c of cells) squares[c.y * COLNO + c.x] = c;

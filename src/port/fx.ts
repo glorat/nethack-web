@@ -6,7 +6,9 @@ export const FX_EVENTS = {
   /**
    * A to-hit roll against the creature at `x`, `y`: it hits when `roll` < `tohit`, or regardless when engulfed, so `hit`
    * is the outcome; `seen` if the hero attacked or could spot the defender. `ax`, `ay` is the attacker's square, 0 if not
-   * known, and `ranged` a missile's.
+   * known, and `ranged` a missile's. `weapon` is the weapon or missile's object type, 0 for none; `skill` its weapon
+   * skill (negative for ammunition and missiles) and `wclass` its class's symbol, as a character code; `bare` if the
+   * hero, unpolymorphed, struck with no weapon.
    */
   attack: {
     attacker: "mon",
@@ -21,11 +23,19 @@ export const FX_EVENTS = {
     ax: "coord",
     ay: "coord",
     ranged: "bool",
+    weapon: "int",
+    skill: "int",
+    wclass: "int",
+    bare: "bool",
   },
-  /** The creature at `x`, `y` lost `amount` hit points; `seen` if the hero could spot it. */
-  damage: { target: "mon", x: "coord", y: "coord", amount: "int", seen: "bool" },
-  /** A monster died, after any life-saving; `seen` if the hero could spot it. */
-  death: { mon: "mon", species: "species", x: "coord", y: "coord", seen: "bool" },
+  /** The creature at `x`, `y` lost `amount` hit points, of damage type `adtyp` (0 if plain); `seen` if the hero could spot it. */
+  damage: { target: "mon", x: "coord", y: "coord", amount: "int", seen: "bool", adtyp: "int" },
+  /** A monster died, after any life-saving; `mclass` is its class's symbol as a character code, and `size` its size. */
+  death: { mon: "mon", species: "species", x: "coord", y: "coord", seen: "bool", mclass: "int", size: "int" },
+  /** A weapon's special effect of damage type `adtyp` landed on the creature at `x`, `y`, unresisted. */
+  weapon_effect: { target: "mon", x: "coord", y: "coord", adtyp: "int", seen: "bool" },
+  /** The creature at `x`, `y` threw or fired `weapon` (as for attack), from a launcher of skill `launcher`, 0 by hand. */
+  launch: { thrower: "mon", x: "coord", y: "coord", weapon: "int", skill: "int", wclass: "int", launcher: "int", weight: "int", seen: "bool" },
   /** One of the core's sound effects, `effect` by number, at `volume` out of 100. */
   sound_effect: { effect: "int", volume: "int" },
   /** An achievement's sound: an achievement of the hero's, or `sa2` by number with `value`, a level gained or lost. */
