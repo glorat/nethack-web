@@ -3556,8 +3556,9 @@ test("fighting shows each miss and each hit rising from its square, with no numb
   }
   const texts = await seen();
   expect(texts.some((t) => t === "miss miss" || t === "hit hit")).toBe(true);
-  // a pet attacked may bite back, and only the hero's own damage shows as a number
-  expect(texts.every((t) => t === "miss miss" || t === "hit hit" || /^taken \d+$/.test(t))).toBe(true);
+  // a pet attacked may bite back, and only the hero's own damage shows as a number; a first blow that kills it also
+  // brings experience
+  expect(texts.every((t) => t === "miss miss" || t === "hit hit" || /^taken \d+$/.test(t) || /^xp \+\d+ XP$/.test(t))).toBe(true);
 });
 
 test("the minimap sits below the inventory while the map overflows, and a click on it brings that part of the map into view", async ({ page }) => {
