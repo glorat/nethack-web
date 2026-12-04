@@ -47,9 +47,26 @@ export async function playSounds(sounds: Sound[]): Promise<void> {
   const out = audio();
   // a suspended context would queue every sound to play at once when it wakes
   if (out.state !== "running") return;
-  // started at once when they're decoded, not after the page has redrawn for the same event, which awaiting would wait for
+  // started at once when they're decoded, not after the page has redrawn for the same event, which awaiting would wait for;
+  // behind any still loading, so they keep their order
   const known = sounds.map((s) => ready.get(s.file));
-  const buffers = known.every(Boolean) ? known : await Promise.all(sounds.map((s) => load(out, s.file)));
+  if (known.every(Boolean) && !loading) start(out, sounds, known);
+  else {
+    const before = queue;
+    loading++;
+    queue = (async () => {
+      const buffers = await Promise.all(sounds.map((s) => load(out, s.file)));
+      await before;
+      start(out, sounds, buffers);
+    })().finally(() => loading--);
+    await queue;
+  }
+}
+
+let queue: Promise<void> = Promise.resolve();
+let loading = 0;
+
+function start(out: AudioContext, sounds: Sound[], buffers: (AudioBuffer | null | undefined)[]): void {
   let at = out.currentTime;
   let started = at;
   sounds.forEach((sound, i) => {
