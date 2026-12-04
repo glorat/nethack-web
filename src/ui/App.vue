@@ -7,13 +7,13 @@ import { playerName, savedName } from "../port/name";
 import { BASE_OPTIONS, configFile, keptOption, OPTIONS_KEY, savedOptions, savedOptionsFile, saveOptions as keepOptions } from "../port/options";
 import { DEFAULT_TILE_SET } from "../port/tilesets";
 import { applyEvents, initialState, nextBatch } from "../port/state";
-import { type Floater, floatersFor, statusFloaters } from "../port/floaters";
+import { type Floater, floatersFor, StatusFloats, statusFloaters } from "../port/floaters";
 import { type Dying, dyingFor } from "../port/dying";
 import { LUNGE_MS, type Motion, motionsFor, SHAKE_MS } from "../port/motion";
 import { type Walking, walksFor } from "../port/walk";
 import { SoundChooser, soundPack, type SoundPackId } from "../port/sound-packs";
 import { packFiles, playLoop, playSounds, preloadSounds, setVolumes, wakeSounds } from "./sounds";
-import type { Answer, GameEvent, GameRequest, ReplayProgress, ShadowStatus } from "../protocol";
+import type { Answer, GameEvent, GameRequest, ReplayProgress, ShadowStatus, StatusValue } from "../protocol";
 import { buildDebugPackage, debugPackageName, namedBones } from "../port/debug-package";
 import { isHighScoreList } from "../port/high-score-list";
 import { homeAddress, placeOf, playAddress } from "../port/modes";
@@ -276,6 +276,16 @@ const sendKey = (k: KeyLike) => {
 const FLOATER_MS = 900;
 const floaters = shallowRef<Floater[]>([]);
 let nextFloater = 1;
+const statusFloats = new StatusFloats();
+const floatStatus = (status: Record<string, StatusValue>) => {
+  const from = statusFloats.float(status);
+  const at = state.value.cursor;
+  if (from && at) showFloaters(statusFloaters(from, status, at, { statuses: view.statusChanges.value, xp: view.xpGained.value }, nextFloater, floaters.value, performance.now(), Math.random));
+};
+// the changes since the last command float up at the next, so a run, travel, rest or count shows where it ended up
+// rather than each step, and a status come and gone between shows nothing
+watch(commanding, (now) => now && floatStatus(state.value.status));
+
 const showFloaters = (added: Floater[]) => {
   if (!added.length) return;
   nextFloater += added.length;
@@ -344,7 +354,6 @@ const stopMotions = () => {
 const client = new GameClient({
   events: (events) => {
     const died = dyingFor(events, state.value.map, nextDying);
-    let status = state.value.status;
     const moved = motionsFor(events, state.value.map, nextMotion, lungesEnd - performance.now());
     showWalks(events);
     state.value = applyEvents(state.value, events);
@@ -356,9 +365,9 @@ const client = new GameClient({
         if (hearEffects.value) for (const fx of e.events) void playSounds(sounds.event(view.soundPack.value, fx));
       }
       if (e.type === "status") {
-        const at = state.value.cursor;
-        if (!e.past && at) showFloaters(statusFloaters(status, e.fields, at, { statuses: view.statusChanges.value, xp: view.xpGained.value }, nextFloater, floaters.value, performance.now(), Math.random));
-        status = e.fields;
+        if (e.past) statusFloats.seen(e.fields);
+        // a replay asks the page for no commands, so its changes float as they come
+        else if (replay.value) floatStatus(e.fields);
       }
       if (e.type === "message" && !e.past && hearEffects.value) void playSounds(sounds.message(view.soundPack.value, e.text));
       // on another level, or seen afresh, the squares they rose from are gone
@@ -458,6 +467,7 @@ const client = new GameClient({
   replay: (message) => {
     if (message.type === "replay_state") {
       state.value = message.state;
+      statusFloats.seen(message.state.status);
       stopMotions();
     }
     else replayProgress.value = message.progress;

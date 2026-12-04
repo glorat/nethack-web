@@ -98,3 +98,23 @@ export function statusFloaters(
   for (const c of had) if (!has.includes(c)) add(at.x, at.y, `\u2212${conditionLabel(c)}`, "ended");
   return floaters;
 }
+
+/**
+ * Where the hero's status floaters count from: the status at the last point they floated up, or one given back
+ * rather than seen happening. Changes in between float up together, as where they ended up.
+ */
+export class StatusFloats {
+  private from: Record<string, StatusValue> | null = null;
+
+  /** A status given back, as a game comes back or a replay jumps: later changes count from it. */
+  seen(status: Record<string, StatusValue>): void {
+    this.from = status;
+  }
+
+  /** The status to float the changes up from, to `status`; null before there was one. */
+  float(status: Record<string, StatusValue>): Record<string, StatusValue> | null {
+    const from = this.from;
+    this.from = status;
+    return from;
+  }
+}

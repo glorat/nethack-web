@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { type Floater, floatersFor, statusFloaters } from "../../src/port/floaters";
+import { type Floater, floatersFor, StatusFloats, statusFloaters } from "../../src/port/floaters";
 
 const attack = (hit: boolean, x: number, y: number, seen = true) =>
   ({ kind: "attack", turn: 1, attacker: 0, defender: 7, x, y, roll: 12, sides: 20, tohit: 10, hit, seen, ax: x - 1, ay: y, ranged: false, weapon: 0, skill: 0, wclass: 0, bare: true }) as const;
@@ -86,4 +86,23 @@ test("the first status of a game shows nothing, as nothing has changed yet", () 
 test("several statuses at once stack up over the hero", () => {
   const floaters = statusFloaters(status({ BL_EXP: "1" }), status({ BL_EXP: "5", BL_CONDITION: "CONF STUN" }), hero, both, 1, [], 0, middle);
   expect(floaters.map((f) => f.stack)).toEqual([0, 1, 2]);
+});
+
+test("changes between two points where floaters rise come up together, as where they ended up", () => {
+  const floats = new StatusFloats();
+  const rise = (s: ReturnType<typeof status>) => {
+    const from = floats.float(s);
+    return from ? statusFloaters(from, s, hero, both, 1, [], 0, middle).map((f) => f.text) : null;
+  };
+  expect(rise(status({ BL_EXP: "10", BL_HUNGER: "Hungry", BL_CONDITION: "" }))).toBeNull();
+  // a run: the status changed at each step, but floaters rise only where it stopped
+  expect(rise(status({ BL_EXP: "22", BL_HUNGER: "Weak", BL_CONDITION: "" }))).toEqual(["+12 XP", "Weak"]);
+  // confused and over it again in between: nothing
+  expect(rise(status({ BL_EXP: "22", BL_HUNGER: "Weak", BL_CONDITION: "" }))).toEqual([]);
+});
+
+test("a status given back rather than seen happening is where later changes count from", () => {
+  const floats = new StatusFloats();
+  floats.seen(status({ BL_EXP: "500", BL_CONDITION: "LEV" }));
+  expect(statusFloaters(floats.float(status({ BL_EXP: "510", BL_CONDITION: "LEV" }))!, status({ BL_EXP: "510", BL_CONDITION: "LEV" }), hero, both, 1, [], 0, middle).map((f) => f.text)).toEqual(["+10 XP"]);
 });
