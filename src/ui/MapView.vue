@@ -130,6 +130,9 @@ watch(
   { immediate: true },
 );
 const floaterSize = computed(() => Math.max(9, Math.round(height.value * 0.4)));
+// a status's name is smaller than a fight's numbers, so it doesn't compete with them
+const statusSize = computed(() => Math.max(9, Math.round(height.value * 0.3)));
+const sizeOf = (f: Floater) => (f.kind === "status" || f.kind === "ended" ? statusSize.value : floaterSize.value);
 const tiles = computed(() => (text.value ? null : sheetForCell(props.sheet, width.value, height.value)));
 // by square, the one that moves there first, while the square still shows that creature; with tiles only, not on the
 // Rogue level's text
@@ -624,7 +627,7 @@ const searchWiki = (term: string) => {
           :key="f.id"
           class="floater"
           :class="[f.kind, f.severity]"
-          :style="{ left: `${(f.x + 0.5 + f.shift) * width}px`, top: `${(f.y - f.stack * 0.45) * height}px`, fontSize: `${floaterSize}px` }"
+          :style="{ left: `${(f.x + 0.5 + f.shift) * width}px`, top: `${(f.y - f.stack * 0.45) * height}px`, fontSize: `${sizeOf(f)}px` }"
           >{{ f.text }}</span
         >
       </div>
