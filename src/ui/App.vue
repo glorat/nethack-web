@@ -277,13 +277,15 @@ const sendKey = (k: KeyLike) => {
 
 const floaters = useShown<Floater>();
 const showFloaters = (added: Floater[]) => floaters.show(added, FLOATER_MS);
-// where the hero stands, as the cursor shows while the game waits for the player, but not while a square is picked
+// where the hero stands: each step the core reports, a run's and travel's too, and the cursor whenever the game waits
+// for the player but not while a square is picked; null on arriving on a level until one of those says
 const heroAt = shallowRef<{ x: number; y: number } | null>(null);
-// a replay asks the page nothing, and its cursor is the hero's but for a moment while a square is picked
 const aura = computed(() => {
-  const at = replay.value ? state.value.cursor : heroAt.value;
-  const shown = view.statusAuras.value && at ? heroAura((state.value.status.BL_CONDITION?.text ?? "").split(" ").filter(Boolean)) : null;
-  return shown && at ? { ...shown, ...at } : null;
+  // a replay asks the page nothing, so until the hero steps its cursor is all there is
+  const at = heroAt.value ?? (replay.value ? state.value.cursor : null);
+  if (!view.statusAuras.value || !at || state.value.gameOver !== null) return null;
+  const shown = heroAura((state.value.status.BL_CONDITION?.text ?? "").split(" ").filter(Boolean));
+  return shown && { ...shown, ...at };
 });
 const statusFloats = new StatusFloats();
 const floatStatus = (status: Record<string, StatusValue>) => {
@@ -340,6 +342,7 @@ const client = new GameClient({
     for (const e of events) {
       if (e.type === "bell") beep();
       if (e.type === "fx") {
+        for (const fx of e.events) if (fx.kind === "move" && fx.mon === 0) heroAt.value = { x: fx.x, y: fx.y };
         if (view.combatNumbers.value) showFloaters(floatersFor(e.events, floaters.shown.value, performance.now(), Math.random));
         if (hearEffects.value) for (const fx of e.events) void playSounds(sounds.event(view.soundPack.value, fx));
       }
@@ -454,6 +457,7 @@ const client = new GameClient({
     if (message.type === "replay_state") {
       state.value = message.state;
       statusFloats.seen(message.state.status);
+      heroAt.value = null;
       stopMotions();
     }
     else replayProgress.value = message.progress;
