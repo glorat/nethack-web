@@ -282,9 +282,6 @@ const floatStatus = (status: Record<string, StatusValue>) => {
   const at = state.value.cursor;
   if (from && at) showFloaters(statusFloaters(from, status, at, { statuses: view.statusChanges.value, xp: view.xpGained.value }, nextFloater, floaters.value, performance.now(), Math.random));
 };
-// the changes since the last command float up at the next, so a run, travel, rest or count shows where it ended up
-// rather than each step, and a status come and gone between shows nothing
-watch(commanding, (now) => now && floatStatus(state.value.status));
 
 const showFloaters = (added: Floater[]) => {
   if (!added.length) return;
@@ -416,6 +413,9 @@ const client = new GameClient({
     void mode?.seed(turn).then((answer) => answer && client.seedReply(id, answer));
   },
   request: (id, request) => {
+    // the changes since the game last waited for the player float up as it waits again, so a run, travel, rest or
+    // count shows where it ended up rather than each step; not while picking a square, when the cursor isn't the hero
+    if (request.kind !== "poskey" || request.commandKey) floatStatus(state.value.status);
     if (unseen) {
       unseen = false;
       typeAhead = [];
