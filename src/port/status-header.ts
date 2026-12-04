@@ -13,3 +13,12 @@ export function levelText(description: string, dungeon: string, level: number): 
   if (Number(depth) === level) return `${dungeon}: level ${depth}`;
   return `${dungeon} ${level}: level ${depth}`;
 }
+
+/**
+ * What a banner says on arriving at a level: the dungeon, and the level within it; or a level's own name, such as the
+ * Quest's home or Fort Ludios, with its dungeon under it where that differs.
+ */
+export function levelBanner(description: string, dungeon: string): { title: string; subtitle: string } {
+  if (description.startsWith("Dlvl:")) return { title: dungeon || "The Dungeons of Doom", subtitle: `Level ${description.slice(5).trim()}` };
+  return { title: description, subtitle: dungeon && dungeon !== description ? dungeon : "" };
+}

@@ -11,6 +11,7 @@ import type { MapCell } from "../protocol";
 import { drawTile, sheetForCell, type TileSheet } from "../tiles";
 import { asciiCell, type AsciiFont, drawSymbol, MAP_BACKGROUND } from "./ascii";
 import { drawMarks } from "./marks";
+import { levelBanner } from "../port/status-header";
 import { centerOn, clipAround } from "./scroll";
 import petMarkUrl from "./petmark.png";
 import type { Viewport } from "../port/minimap";
@@ -176,6 +177,28 @@ const walkStyle = (w: Walking) => {
   const at = walkAt(w, (frame.value - w.at) / w.ms);
   return { transform: `translate(${at.x * width.value}px, ${at.y * height.value}px)` };
 };
+
+// the level's name, for a moment, on arriving at a new one; not on the game's first, or the one it came back on
+const BANNER_MS = 2200;
+const banner = shallowRef<{ id: number; title: string; subtitle: string } | null>(null);
+let banners = 0;
+let bannerEnds = 0;
+let levelShown: string | null = null;
+// by the core's own description of the level, as the dungeon's name, asked for afresh, can come first
+watch(
+  () => props.state.status.BL_LEVELDESC?.text ?? "",
+  (level) => {
+    if (!level) return;
+    if (levelShown !== null && level !== levelShown) {
+      banner.value = { id: ++banners, ...levelBanner(level, props.state.status.dungeon_name?.text ?? "") };
+      clearTimeout(bannerEnds);
+      bannerEnds = window.setTimeout(() => (banner.value = null), BANNER_MS);
+    }
+    levelShown = level;
+  },
+  { immediate: true },
+);
+onBeforeUnmount(() => clearTimeout(bannerEnds));
 
 // BL_HP is the polymorphed form's while polymorphed, as Cocoa's u.mh
 const cursorStroke = computed(() => cursorColor(Number(props.state.status.BL_HP?.text), Number(props.state.status.BL_HPMAX?.text)));
@@ -631,6 +654,10 @@ const searchWiki = (term: string) => {
       </div>
     </div>
     <button v-if="onShowInventory" class="show-inventory" @click="onShowInventory">Show Inventory</button>
+    <div v-if="banner" :key="banner.id" class="level-banner" aria-hidden="true">
+      <div class="level-banner-title">{{ banner.title }}</div>
+      <div v-if="banner.subtitle" class="level-banner-subtitle">{{ banner.subtitle }}</div>
+    </div>
     <slot name="toolbar" />
     <div class="map-zoom">
       <slot name="controls" />
@@ -666,6 +693,20 @@ const searchWiki = (term: string) => {
 .context-menu button { text-align: left; background: none; border: none; padding: 4px 10px; border-radius: 4px; }
 .context-menu button:hover { background: var(--border); }
 .show-inventory { position: absolute; top: 8px; right: 20px; font-size: 11px; padding: 2px 8px; opacity: 0.8; }
+/* over the map's upper middle, fading in and out; the status panel says the same for screen readers */
+.level-banner {
+  position: absolute; left: 0; right: 0; top: 22%; text-align: center; pointer-events: none;
+  text-shadow: 0 0 3px #000, 0 0 3px #000, 0 2px 8px #000;
+  animation: level-banner 2.2s ease-in-out forwards;
+}
+.level-banner-title { color: var(--bright); font-size: 28px; font-weight: 700; }
+.level-banner-subtitle { color: var(--text); font-size: 16px; margin-top: 4px; }
+@keyframes level-banner {
+  from { opacity: 0; transform: translateY(6px); }
+  15% { opacity: 1; transform: none; }
+  75% { opacity: 1; }
+  to { opacity: 0; }
+}
 /* a floater by the right edge mustn't widen what scrolls */
 .map-surface { position: relative; width: max-content; overflow-x: clip; }
 .floater {
@@ -731,6 +772,13 @@ const searchWiki = (term: string) => {
   to { transform: translate(-50%, -250%); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .level-banner { animation-name: level-banner-fade; }
+  @keyframes level-banner-fade {
+    from { opacity: 0; }
+    15% { opacity: 1; }
+    75% { opacity: 1; }
+    to { opacity: 0; }
+  }
   .motion.lunge, .motion.shake { animation: none; }
   .dying { animation-name: dying-fade; }
   @keyframes dying-fade {
