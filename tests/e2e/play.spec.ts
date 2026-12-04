@@ -3789,10 +3789,25 @@ test("Settings can't be opened while the game asks something", async ({ page }) 
   await expect(page.getByRole("dialog", { name: "Choose your character" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeDisabled();
 });
-for (const reduced of [false, true])
-  test(`a step ${reduced ? "doesn't slide the hero when the system asks for less motion" : "slides the hero in from the square before, with tiles"}`, async ({ page }) => {
-    if (reduced) await page.emulateMedia({ reducedMotion: "reduce" });
+const STILL = {
+  none: "slides the hero in from the square before, with tiles",
+  reduced: "doesn't slide the hero when the system asks for less motion",
+  setting: "doesn't slide the hero once Animate Movement is off in Settings, which stays off",
+};
+for (const still of ["none", "reduced", "setting"] as const)
+  test(`a step ${STILL[still]}`, async ({ page }) => {
+    if (still === "reduced") await page.emulateMedia({ reducedMotion: "reduce" });
     await startGame(page, `Slide${Date.now() % 100000}`);
+    if (still === "setting") {
+      const settings = await openSettings(page, "Display");
+      const box = settings.getByRole("checkbox", { name: "Animate Movement" });
+      await expect(box).toBeChecked();
+      await box.uncheck();
+      await page.reload();
+      await untilPlaying(page);
+      await expect((await openSettings(page, "Display")).getByRole("checkbox", { name: "Animate Movement" })).not.toBeChecked();
+      await page.keyboard.press("Escape");
+    }
     // each lasts a fraction of a second, so count them as they come rather than look for them after
     await page.evaluate(() => {
       const w = window as unknown as { slid: number };
@@ -3811,5 +3826,5 @@ for (const reduced of [false, true])
       await page.waitForTimeout(150);
     }
     expect(await canvas.getAttribute("data-cursor")).not.toBe(start);
-    expect(await page.evaluate(() => (window as unknown as { slid: number }).slid)).toBe(reduced ? 0 : 1);
+    expect(await page.evaluate(() => (window as unknown as { slid: number }).slid)).toBe(still === "none" ? 1 : 0);
   });

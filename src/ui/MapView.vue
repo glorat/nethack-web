@@ -31,6 +31,8 @@ const props = defineProps<{
   ascii: boolean;
   /** Whether the map follows the hero, centering it wherever it overflows. */
   centerHero: boolean;
+  /** Whether the hero slides from square to square and the view glides with it. */
+  animateMovement: boolean;
   /** The player's choice for the ASCII map, else the default. */
   asciiFont: AsciiFont | null;
   /** Absent until the core has read its options, which would overrule a switch made before. */
@@ -155,7 +157,7 @@ let slideEnds = 0;
 let lastStep = 0;
 /** How long the last step took to show, for the view to glide with it. */
 let stepPace = STEP_MS;
-const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const stillMap = () => !props.animateMovement || matchMedia("(prefers-reduced-motion: reduce)").matches;
 watch(
   () => props.state.map,
   (map, before) => {
@@ -165,7 +167,7 @@ watch(
       stepPace = stepMs(now - lastStep);
       lastStep = now;
     }
-    const ms = step && tiles.value && !symbols.value && !reducedMotion() ? stepPace : 0;
+    const ms = step && tiles.value && !symbols.value && !stillMap() ? stepPace : 0;
     const was = slide.value;
     clearTimeout(slideEnds);
     if (step && ms) {
@@ -374,7 +376,7 @@ const glideTo = (el: HTMLElement, left: number, top: number, ms: number) => {
   left = Math.max(0, Math.min(el.scrollWidth - el.clientWidth, left));
   top = Math.max(0, Math.min(el.scrollHeight - el.clientHeight, top));
   const from = { left: el.scrollLeft, top: el.scrollTop };
-  if (!ms || reducedMotion() || !glides(left - from.left, top - from.top, shownSize.width, shownSize.height)) {
+  if (!ms || stillMap() || !glides(left - from.left, top - from.top, shownSize.width, shownSize.height)) {
     el.scrollLeft = left;
     el.scrollTop = top;
     return;

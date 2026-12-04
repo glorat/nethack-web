@@ -19,6 +19,7 @@ const FIT_KEY = "nethack.zoomToFit";
 const NUMBERS_KEY = "nethack.combatNumbers";
 const ATTACKS_KEY = "nethack.animateAttacks";
 const DEATHS_KEY = "nethack.animateDeaths";
+const MOVEMENT_KEY = "nethack.animateMovement";
 const SOUNDS_KEY = "nethack.sounds";
 const AMBIENCE_KEY = "nethack.ambience";
 const EFFECTS_KEY = "nethack.effects";
@@ -196,6 +197,7 @@ export function useViewSettings() {
   const combatNumbers = ref(savedFlag(NUMBERS_KEY, true));
   const animateAttacks = ref(savedFlag(ATTACKS_KEY, true));
   const animateDeaths = ref(savedFlag(DEATHS_KEY, true));
+  const animateMovement = ref(savedFlag(MOVEMENT_KEY, true));
   const soundPack = ref(savedSoundPack());
   const setSoundPack = (id: SoundPackId) => {
     soundPack.value = id;
@@ -246,6 +248,10 @@ export function useViewSettings() {
   const setAnimateDeaths = (on: boolean) => {
     animateDeaths.value = on;
     saveFlag(DEATHS_KEY, on);
+  };
+  const setAnimateMovement = (on: boolean) => {
+    animateMovement.value = on;
+    saveFlag(MOVEMENT_KEY, on);
   };
 
   const textSize = ref(savedTextSize() ?? DEFAULT_TEXT_SIZE);
@@ -334,6 +340,8 @@ export function useViewSettings() {
     setAnimateAttacks,
     animateDeaths,
     setAnimateDeaths,
+    animateMovement,
+    setAnimateMovement,
     soundPack,
     setSoundPack,
     ambience,

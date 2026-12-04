@@ -160,6 +160,7 @@ const volume = (e: Event) => Number((e.target as HTMLInputElement).value);
             <button v-if="page.tileSet.imported && !page.ascii" @click="page.removeTileSet(page.tileSet)">Remove "{{ page.tileSet.file }}"…</button>
           </div>
           <div class="settings-row"><button :disabled="!page.chooseFont" @click="page.chooseFont?.()">Choose ASCII Font…</button></div>
+          <label class="settings-choice"><input type="checkbox" :checked="page.animateMovement" @change="page.setAnimateMovement(!page.animateMovement)" /> Animate Movement</label>
         </fieldset>
         <fieldset>
           <legend>Fights</legend>
