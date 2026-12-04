@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import type { FxEvent } from "../../src/port/fx";
-import { AD, MODERN_MESSAGE_SOUNDS, MODERN_PLACE_SOUNDS, SKILL } from "../../src/port/modern-sounds";
+import { AD, EARSHOT, MODERN_MESSAGE_SOUNDS, MODERN_PLACE_SOUNDS, SKILL } from "../../src/port/modern-sounds";
 import { SoundChooser, unpackNotes } from "../../src/port/sound-packs";
 
 const WAV = new URL("../../nethack/sound/wav/", import.meta.url);
@@ -179,10 +179,13 @@ test("the hero's fists, a monster's claws, and the hero being hit", () => {
   ]);
 });
 
-test("what the hero can't see makes no sound", () => {
-  const { sounds } = chooser(0, FIGHT_FILES);
-  expect(sounds.event("modern", swing({ ...SWORD, seen: false }))).toEqual([]);
-  expect(sounds.event("modern", { ...died("d"), seen: false } as FxEvent)).toEqual([]);
+test("a fight is heard within earshot, seen or not, and not beyond", () => {
+  // the hero is at 10, 5
+  const { sounds, clock } = chooser(0, FIGHT_FILES);
+  expect(sounds.event("modern", swing({ ...SWORD, seen: false, x: 10 + EARSHOT }))).toHaveLength(1);
+  clock.now += 100;
+  expect(sounds.event("modern", swing({ ...SWORD, x: 11 + EARSHOT }))).toEqual([]);
+  expect(sounds.event("modern", { ...died("d", 2, 11 + EARSHOT), seen: true } as FxEvent)).toEqual([]);
 });
 
 test("fire burns, a draining blade drains, and plain damage adds nothing", () => {
