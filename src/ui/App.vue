@@ -7,10 +7,11 @@ import { playerName, savedName } from "../port/name";
 import { BASE_OPTIONS, configFile, keptOption, OPTIONS_KEY, savedOptions, savedOptionsFile, saveOptions as keepOptions } from "../port/options";
 import { DEFAULT_TILE_SET } from "../port/tilesets";
 import { applyEvents, initialState, nextBatch } from "../port/state";
-import { type Floater, floatersFor, StatusFloats, statusFloaters } from "../port/floaters";
-import { type Dying, dyingFor } from "../port/dying";
+import { FLOATER_MS, type Floater, floatersFor, StatusFloats, statusFloaters } from "../port/floaters";
+import { type Dying, DYING_MS, dyingFor } from "../port/dying";
 import { LUNGE_MS, type Motion, motionsFor, SHAKE_MS } from "../port/motion";
-import { type Walking, walksFor } from "../port/walk";
+import { type Walk, walksFor } from "../port/walk";
+import { useShown } from "./shown";
 import { levelGained } from "../port/status-header";
 import { SoundChooser, soundPack, type SoundPackId } from "../port/sound-packs";
 import { packFiles, playLoop, playSounds, preloadSounds, setVolumes, wakeSounds } from "./sounds";
@@ -273,15 +274,13 @@ const sendKey = (k: KeyLike) => {
   if (code !== null) sendCode(code);
 };
 
-// as long as a floater's rise in MapView.vue
-const FLOATER_MS = 900;
-const floaters = shallowRef<Floater[]>([]);
-let nextFloater = 1;
+const floaters = useShown<Floater>();
+const showFloaters = (added: Floater[]) => floaters.show(added, FLOATER_MS);
 const statusFloats = new StatusFloats();
 const floatStatus = (status: Record<string, StatusValue>) => {
   const from = statusFloats.float(status);
   const at = state.value.cursor;
-  if (from && at) showFloaters(statusFloaters(from, status, at, { statuses: view.statusChanges.value, xp: view.xpGained.value }, nextFloater, floaters.value, performance.now(), Math.random));
+  if (from && at) showFloaters(statusFloaters(from, status, at, { statuses: view.statusChanges.value, xp: view.xpGained.value }, floaters.shown.value, performance.now(), Math.random));
   const level = from && levelGained(from, status);
   if (level) {
     mapView.value?.showBanner("Level Up!", `Experience level ${level}`);
@@ -289,82 +288,50 @@ const floatStatus = (status: Record<string, StatusValue>) => {
   }
 };
 
-const showFloaters = (added: Floater[]) => {
-  if (!added.length) return;
-  nextFloater += added.length;
-  floaters.value = [...floaters.value, ...added];
-  setTimeout(() => (floaters.value = floaters.value.filter((f) => !added.includes(f))), FLOATER_MS);
-};
-
-// as long as the fade in MapView.vue
-const DYING_MS = 600;
-const dying = shallowRef<Dying[]>([]);
-let nextDying = 1;
+const dying = useShown<Dying>();
 const showDying = (added: Dying[]) => {
-  if (!added.length || !view.animateDeaths.value) return;
-  nextDying += added.length;
-  dying.value = [...dying.value, ...added];
-  setTimeout(() => (dying.value = dying.value.filter((d) => !added.includes(d))), DYING_MS);
+  if (view.animateDeaths.value) dying.show(added, DYING_MS);
 };
 
-const motions = shallowRef<Motion[]>([]);
-let nextMotion = 1;
+const motions = useShown<Motion>();
 // when the lunges already started have all ended
 let lungesEnd = 0;
-const motionTimers = new Set<ReturnType<typeof setTimeout>>();
-const later = (ms: number, then: () => void) => {
-  const timer = setTimeout(() => {
-    motionTimers.delete(timer);
-    then();
-  }, ms);
-  motionTimers.add(timer);
-};
 const showMotions = (added: Motion[]) => {
-  if (!added.length || !view.animateAttacks.value) return;
-  nextMotion += added.length;
+  if (!view.animateAttacks.value) return;
   const now = performance.now();
-  for (const m of added) {
-    const ms = m.kind === "lunge" ? LUNGE_MS : SHAKE_MS;
-    if (m.kind === "lunge") lungesEnd = Math.max(lungesEnd, now + m.delay + ms);
-    later(m.delay, () => (motions.value = [...motions.value, m]));
-    later(m.delay + ms, () => (motions.value = motions.value.filter((n) => n !== m)));
-  }
+  for (const m of added) if (m.kind === "lunge") lungesEnd = Math.max(lungesEnd, now + m.delay + LUNGE_MS);
+  motions.show(added, (m) => (m.kind === "lunge" ? LUNGE_MS : SHAKE_MS), (m) => m.delay);
 };
-const walks = shallowRef<Walking[]>([]);
-let nextWalk = 1;
+const walks = useShown<Walk>();
 // when the last walk began, to keep the next up with it
 let lastWalk = 0;
 const showWalks = (events: GameEvent[]) => {
   if (!view.animateMovement.value) return;
   const now = performance.now();
-  const added = walksFor(events, state.value.map, nextWalk, now - lastWalk);
+  const added = walksFor(events, state.value.map, now - lastWalk);
   if (!added.length) return;
-  nextWalk += added.length;
   lastWalk = now;
-  const started = added.map((w) => ({ ...w, at: now }));
   // a creature walks one way at a time
-  walks.value = [...walks.value.filter((w) => !started.some((s) => s.mon === w.mon)), ...started];
-  for (const w of started) later(w.ms, () => (walks.value = walks.value.filter((n) => n !== w)));
+  walks.drop((w) => added.some((a) => a.mon === w.mon));
+  walks.show(added, (w) => w.ms);
 };
 const stopMotions = () => {
-  for (const timer of motionTimers) clearTimeout(timer);
-  motionTimers.clear();
-  motions.value = [];
-  walks.value = [];
+  motions.clear();
+  walks.clear();
   lungesEnd = 0;
 };
 
 const client = new GameClient({
   events: (events) => {
-    const died = dyingFor(events, state.value.map, nextDying);
-    const moved = motionsFor(events, state.value.map, nextMotion, lungesEnd - performance.now());
+    const died = dyingFor(events, state.value.map);
+    const moved = motionsFor(events, state.value.map, lungesEnd - performance.now());
     showWalks(events);
     state.value = applyEvents(state.value, events);
     mode?.events(events);
     for (const e of events) {
       if (e.type === "bell") beep();
       if (e.type === "fx") {
-        if (view.combatNumbers.value) showFloaters(floatersFor(e.events, nextFloater, floaters.value, performance.now(), Math.random));
+        if (view.combatNumbers.value) showFloaters(floatersFor(e.events, floaters.shown.value, performance.now(), Math.random));
         if (hearEffects.value) for (const fx of e.events) void playSounds(sounds.event(view.soundPack.value, fx));
       }
       if (e.type === "status") {
@@ -375,8 +342,8 @@ const client = new GameClient({
       if (e.type === "message" && !e.past && hearEffects.value) void playSounds(sounds.message(view.soundPack.value, e.text));
       // on another level, or seen afresh, the squares they rose from are gone
       if (e.type === "map_clear") {
-        floaters.value = [];
-        dying.value = [];
+        floaters.clear();
+        dying.clear();
         stopMotions();
       }
       if (e.type === "game_lost") gameLost.value = true;
@@ -779,10 +746,10 @@ const textDone = (next?: KeyLike) => {
         </header>
         <MapView
           :state="state"
-          :floaters="floaters"
-          :dying="dying"
-          :walks="walks"
-          :motions="motions"
+          :floaters="floaters.shown.value"
+          :dying="dying.shown.value"
+          :walks="walks.shown.value"
+          :motions="motions.shown.value"
           :sheet="sheet"
           :cell="cell"
           :scale="cell / DEFAULT_CELL"

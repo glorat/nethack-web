@@ -51,47 +51,47 @@ const board = (...cells: MapCell[]) => {
 };
 
 test("an attacker lunges at the square it attacks, and the creature hit there shakes at the lunge's peak, pushed away", () => {
-  const motions = motionsFor([fx(attack(5, 6, 6, 7), damage(6, 7))], board(cell(5, 6, HERO), cell(6, 7, JACKAL)), 1);
+  const motions = motionsFor([fx(attack(5, 6, 6, 7), damage(6, 7))], board(cell(5, 6, HERO), cell(6, 7, JACKAL)));
   expect(motions).toEqual([
-    { id: 1, x: 5, y: 6, kind: "lunge", dx: 1, dy: 1, hit: true, delay: 0, cell: cell(5, 6, HERO) },
-    { id: 2, x: 6, y: 7, kind: "shake", dx: 1, dy: 1, hit: true, delay: LUNGE_MS * 0.4, cell: cell(6, 7, JACKAL) },
+    { x: 5, y: 6, kind: "lunge", dx: 1, dy: 1, hit: true, delay: 0, cell: cell(5, 6, HERO) },
+    { x: 6, y: 7, kind: "shake", dx: 1, dy: 1, hit: true, delay: LUNGE_MS * 0.4, cell: cell(6, 7, JACKAL) },
   ]);
 });
 
 test("a missile, an attacker not beside its target, or one not drawn doesn't lunge, nor does a creature not seen shake", () => {
   const squares = board(cell(5, 6, HERO), cell(9, 6, JACKAL));
-  expect(motionsFor([fx(attack(5, 6, 6, 6, true, true), attack(5, 6, 8, 6), attack(4, 6, 5, 6), damage(9, 6, false))], squares, 1)).toEqual([]);
+  expect(motionsFor([fx(attack(5, 6, 6, 6, true, true), attack(5, 6, 8, 6), attack(4, 6, 5, 6), damage(9, 6, false))], squares)).toEqual([]);
 });
 
 test("a creature that moved in and attacked lunges, but not one that took the square of the one that attacked", () => {
-  const moved = motionsFor([fx(attack(5, 6, 6, 6)), map(cell(5, 6, JACKAL))], board(cell(5, 6, FLOOR)), 1);
+  const moved = motionsFor([fx(attack(5, 6, 6, 6)), map(cell(5, 6, JACKAL))], board(cell(5, 6, FLOOR)));
   expect(moved.map((m) => m.kind)).toEqual(["lunge"]);
-  const taken = motionsFor([fx(attack(5, 6, 6, 6)), map(cell(5, 6, KITTEN))], board(cell(5, 6, JACKAL)), 1);
+  const taken = motionsFor([fx(attack(5, 6, 6, 6)), map(cell(5, 6, KITTEN))], board(cell(5, 6, JACKAL)));
   expect(taken).toEqual([]);
 });
 
 test("one turn's lunges play one after another, after any still to come, and one square moves one way at a time", () => {
   const squares = board(cell(5, 6, JACKAL), cell(7, 6, KITTEN), cell(6, 6, HERO));
-  const motions = motionsFor([fx(attack(5, 6, 6, 6), attack(7, 6, 6, 6), attack(5, 6, 6, 6))], squares, 1, 50);
+  const motions = motionsFor([fx(attack(5, 6, 6, 6), attack(7, 6, 6, 6), attack(5, 6, 6, 6))], squares, 50);
   expect(motions.map((m) => [m.x, m.delay])).toEqual([
     [5, 50],
     [7, 160],
     [5, 270],
   ]);
-  const twice = motionsFor([fx(damage(6, 6), damage(6, 6))], squares, 1);
+  const twice = motionsFor([fx(damage(6, 6), damage(6, 6))], squares);
   expect(twice.map((m) => m.delay)).toEqual([0, 220]);
 });
 
 test("lunges far behind are dropped, so they don't play on after the fight", () => {
   const squares = board(cell(5, 6, JACKAL), cell(6, 6, HERO));
   const attacks = Array.from({ length: 8 }, () => attack(5, 6, 6, 6));
-  expect(motionsFor([fx(...attacks)], squares, 1).map((m) => m.delay)).toEqual([0, 150, 300, 450]);
-  expect(motionsFor([fx(attack(5, 6, 6, 6))], squares, 1, 1000)).toEqual([]);
+  expect(motionsFor([fx(...attacks)], squares).map((m) => m.delay)).toEqual([0, 150, 300, 450]);
+  expect(motionsFor([fx(attack(5, 6, 6, 6))], squares, 1000)).toEqual([]);
 });
 
 test("nothing lunges at a target the hero couldn't see, and a clear of the map drops what moved before it", () => {
   const squares = board(cell(5, 6, JACKAL), cell(6, 6, KITTEN));
-  expect(motionsFor([fx({ ...attack(5, 6, 6, 6), seen: false })], squares, 1)).toEqual([]);
-  const cleared = motionsFor([fx(attack(5, 6, 6, 6)), map(cell(5, 6, JACKAL)), { type: "map_clear" }, map(cell(5, 6, JACKAL))], squares, 1);
+  expect(motionsFor([fx({ ...attack(5, 6, 6, 6), seen: false })], squares)).toEqual([]);
+  const cleared = motionsFor([fx(attack(5, 6, 6, 6)), map(cell(5, 6, JACKAL)), { type: "map_clear" }, map(cell(5, 6, JACKAL))], squares);
   expect(cleared).toEqual([]);
 });

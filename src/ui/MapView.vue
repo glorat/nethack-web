@@ -4,9 +4,9 @@ import { cursorColor } from "../port/cursor";
 import { tooltipText, wikiTerm, wikiUrl } from "../port/describe";
 import { useTooltip } from "./tooltip";
 import { COLNO, ROWNO, type GameState } from "../port/state";
-import type { Floater } from "../port/floaters";
-import type { Dying } from "../port/dying";
-import type { Motion } from "../port/motion";
+import { FLOATER_MS, type Floater } from "../port/floaters";
+import { type Dying, DYING_MS } from "../port/dying";
+import { LUNGE_MS, type Motion, SHAKE_MS } from "../port/motion";
 import { drawTile, sheetForCell, type TileSheet } from "../tiles";
 import { asciiCell, type AsciiFont, MAP_BACKGROUND } from "./ascii";
 import { type CellLook, drawCell } from "./cell";
@@ -16,18 +16,19 @@ import { centerOn, clipAround } from "./scroll";
 import petMarkUrl from "./petmark.png";
 import type { Viewport } from "../port/minimap";
 import { coast } from "../port/slide";
-import type { Walking } from "../port/walk";
+import type { Walk } from "../port/walk";
+import { type Shown, useShown } from "./shown";
 
 const props = defineProps<{
   state: GameState;
   /** Hits, misses and the hero's damage rising from their squares. */
-  floaters: Floater[];
+  floaters: Shown<Floater>[];
   /** Monsters just killed, fading from their squares. */
-  dying: Dying[];
+  dying: Shown<Dying>[];
   /** Creatures walking from square to square, while they do. */
-  walks: Walking[];
+  walks: Shown<Walk>[];
   /** Creatures lunging at what they attack or shaking as they're hurt; drawn only with tiles, as NetHack Modern does. */
-  motions: Motion[];
+  motions: Shown<Motion>[];
   sheet: TileSheet;
   cell: number;
   /** How far the map is zoomed from its starting size. */
@@ -136,7 +137,7 @@ const tiles = computed(() => (text.value ? null : sheetForCell(props.sheet, widt
 // by square, the one that moves there first, while the square still shows that creature; with tiles only, not on the
 // Rogue level's text
 const moving = computed(() => {
-  const bySquare = new Map<number, Motion>();
+  const bySquare = new Map<number, Shown<Motion>>();
   if (!tiles.value || symbols.value) return bySquare;
   for (const m of props.motions) {
     const at = m.y * COLNO + m.x;
@@ -149,7 +150,7 @@ const moving = computed(() => {
 // ends on still shows it; with tiles only, as the lunges are
 const stillMap = () => !props.animateMovement || matchMedia("(prefers-reduced-motion: reduce)").matches;
 const walking = computed(() => {
-  const bySquare = new Map<number, Walking>();
+  const bySquare = new Map<number, Shown<Walk>>();
   if (!tiles.value || symbols.value || stillMap()) return bySquare;
   for (const w of props.walks) {
     const end = w.path.at(-1)!;
@@ -160,7 +161,7 @@ const walking = computed(() => {
 });
 const walked = (x: number, y: number) => walking.value.has(y * COLNO + x);
 // the cursor moves with the hero
-const walkCursor = (w: Walking) => {
+const walkCursor = (w: Walk) => {
   const { cursor } = props.state;
   const end = w.path.at(-1)!;
   return cursor?.x === end.x && cursor.y === end.y ? cursorStroke.value : null;
@@ -168,13 +169,11 @@ const walkCursor = (w: Walking) => {
 
 // a few words over the map for a moment, a newer one taking an older one's place
 const BANNER_MS = 2200;
-const banner = shallowRef<{ id: number; title: string; subtitle: string } | null>(null);
-let banners = 0;
-let bannerEnds = 0;
+const banners = useShown<{ title: string; subtitle: string }>();
+const banner = computed(() => banners.shown.value[0] ?? null);
 const showBanner = (title: string, subtitle: string) => {
-  banner.value = { id: ++banners, title, subtitle };
-  clearTimeout(bannerEnds);
-  bannerEnds = window.setTimeout(() => (banner.value = null), BANNER_MS);
+  banners.clear();
+  banners.show([{ title, subtitle }], BANNER_MS);
 };
 // the level's name, on arriving at a new one; not on the game's first, or the one it came back on
 let levelShown: string | null = null;
@@ -191,17 +190,15 @@ watch(
   },
   { immediate: true },
 );
-onBeforeUnmount(() => clearTimeout(bannerEnds));
 
 // a ring spreading out from a square, as on gaining a level
 const RING_MS = 600;
-const rings = shallowRef<{ id: number; x: number; y: number }[]>([]);
-let ringIds = 0;
-const showRing = (x: number, y: number) => {
-  const ring = { id: ++ringIds, x, y };
-  rings.value = [...rings.value, ring];
-  setTimeout(() => (rings.value = rings.value.filter((r) => r !== ring)), RING_MS);
-};
+const rings = useShown<{ x: number; y: number }>();
+const showRing = (x: number, y: number) => rings.show([{ x, y }], RING_MS);
+
+// each effect's length, for its animation below
+const ms = (n: number) => `${n}ms`;
+const lengths = { floater: ms(FLOATER_MS), dying: ms(DYING_MS), lunge: ms(LUNGE_MS), shake: ms(SHAKE_MS), ring: ms(RING_MS), banner: ms(BANNER_MS) };
 
 // BL_HP is the polymorphed form's while polymorphed, as Cocoa's u.mh
 const cursorStroke = computed(() => cursorColor(Number(props.state.status.BL_HP?.text), Number(props.state.status.BL_HPMAX?.text)));
@@ -583,7 +580,7 @@ const searchWiki = (term: string) => {
         />
         <CellSprite v-for="w in walking.values()" :key="`walk${w.id}`" :cell="w.cell" :look="look" :cursor="walkCursor(w)" :walk="w" class="walk" />
         <div
-          v-for="r in rings"
+          v-for="r in rings.shown.value"
           :key="`ring${r.id}`"
           class="hero-ring"
           :style="{ left: `${(r.x + 0.5) * width}px`, top: `${(r.y + 0.5) * height}px`, width: `${width}px`, height: `${width}px` }"
@@ -641,7 +638,7 @@ const searchWiki = (term: string) => {
 /* gold, as Animated's, from the square's middle out to well past it */
 .hero-ring {
   position: absolute; pointer-events: none; border: 3px solid #ffe14a; border-radius: 50%;
-  box-shadow: 0 0 6px #ffe14a; animation: hero-ring 0.6s ease-out forwards;
+  box-shadow: 0 0 6px #ffe14a; animation: hero-ring v-bind("lengths.ring") ease-out forwards;
 }
 @keyframes hero-ring {
   from { transform: translate(-50%, -50%) scale(0.3); opacity: 1; }
@@ -651,7 +648,7 @@ const searchWiki = (term: string) => {
 .level-banner {
   position: absolute; left: 0; right: 0; top: 22%; text-align: center; pointer-events: none;
   text-shadow: 0 0 3px #000, 0 0 3px #000, 0 2px 8px #000;
-  animation: level-banner 2.2s ease-in-out forwards;
+  animation: level-banner v-bind("lengths.banner") ease-in-out forwards;
 }
 .level-banner-title { color: var(--bright); font-size: 28px; font-weight: 700; }
 .level-banner-subtitle { color: var(--text); font-size: 16px; margin-top: 4px; }
@@ -666,10 +663,10 @@ const searchWiki = (term: string) => {
 .floater {
   position: absolute; pointer-events: none; white-space: nowrap; font-weight: 700; line-height: 1;
   color: var(--text); text-shadow: 0 0 2px #000, 0 0 2px #000, 0 1px 3px #000;
-  animation: floater-rise 0.9s ease-out forwards;
+  animation: floater-rise v-bind("lengths.floater") ease-out forwards;
 }
 /* a flash, then a fade to what's left on the square */
-.dying { position: absolute; pointer-events: none; animation: dying 0.6s ease-in forwards; }
+.dying { position: absolute; pointer-events: none; animation: dying v-bind("lengths.dying") ease-in forwards; }
 @keyframes dying {
   from { filter: brightness(1); opacity: 1; }
   12% { filter: brightness(2.2); opacity: 1; }
@@ -678,7 +675,7 @@ const searchWiki = (term: string) => {
 }
 /* out to the target quickly, back more softly */
 .motion { position: absolute; pointer-events: none; }
-.motion.lunge { animation: lunge 150ms forwards; }
+.motion.lunge { animation: lunge v-bind("lengths.lunge") forwards; }
 @keyframes lunge {
   from { transform: none; animation-timing-function: ease-out; }
   40% { transform: translate(calc(var(--dx) * var(--reach) * 100%), calc(var(--dy) * var(--reach) * 100%)); animation-timing-function: ease-in-out; }
@@ -686,7 +683,7 @@ const searchWiki = (term: string) => {
 }
 .walk { position: absolute; left: 0; top: 0; pointer-events: none; }
 /* a jitter that dies away, pushed back from the blow */
-.motion.shake { animation: shake 220ms linear forwards; }
+.motion.shake { animation: shake v-bind("lengths.shake") linear forwards; }
 @keyframes shake {
   0% { transform: translate(calc(0.0% + var(--dx) * 11.0%), calc(var(--dy) * 11.0%)); }
   5% { transform: translate(calc(6.9% + var(--dx) * 9.9%), calc(var(--dy) * 9.9%)); }

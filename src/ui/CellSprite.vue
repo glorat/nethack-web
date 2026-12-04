@@ -3,7 +3,8 @@ import { onMounted, ref, watch } from "vue";
 import type { MapCell } from "../protocol";
 import { MAP_BACKGROUND } from "./ascii";
 import { type CellLook, drawCell } from "./cell";
-import { WALK_EASING, walkFrames, type Walking } from "../port/walk";
+import { WALK_EASING, walkFrames, type Walk } from "../port/walk";
+import type { Shown } from "./shown";
 
 /** One square's picture drawn over the map, as a creature dies, lunges, shakes or walks. */
 const props = defineProps<{
@@ -14,7 +15,7 @@ const props = defineProps<{
   /** The cursor's colour, to draw it round the square. */
   cursor?: string | null;
   /** Slides along the walk's path, from the square at the map's top left. */
-  walk?: Pick<Walking, "path" | "ms" | "at">;
+  walk?: Pick<Shown<Walk>, "path" | "ms" | "at">;
 }>();
 
 const canvas = ref<HTMLCanvasElement | null>(null);

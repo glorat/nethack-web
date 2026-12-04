@@ -419,9 +419,9 @@ export class Session {
           this.failPost = null;
           throw new Error("failPost");
         }
-        this.dying.push(...dyingFor(events, this.state.map, this.dying.length + 1));
-        this.motions.push(...motionsFor(events, this.state.map, this.motions.length + 1));
-        this.walks.push(...walksFor(events, this.state.map, this.walks.length + 1, 10_000));
+        this.dying.push(...dyingFor(events, this.state.map));
+        this.motions.push(...motionsFor(events, this.state.map));
+        this.walks.push(...walksFor(events, this.state.map, 10_000));
         this.state = applyEvents(this.state, events);
         for (const e of events) {
           if (e.type === "map") this.drawn.push(...e.cells);

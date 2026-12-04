@@ -34,7 +34,7 @@ const LONG_AGO = 10_000;
 
 test("a step walks the creature from its square to the next, as the map shows it there", () => {
   const before = mapOf(cell(10, 5, HERO), cell(20, 5, JACKAL));
-  const walks = walksFor([fx(move(0, 10, 5, 11, 5), move(7, 20, 5, 19, 6)), map(cell(10, 5, FLOOR), cell(11, 5, HERO), cell(20, 5, FLOOR), cell(19, 6, JACKAL))], before, 1, LONG_AGO);
+  const walks = walksFor([fx(move(0, 10, 5, 11, 5), move(7, 20, 5, 19, 6)), map(cell(10, 5, FLOOR), cell(11, 5, HERO), cell(20, 5, FLOOR), cell(19, 6, JACKAL))], before, LONG_AGO);
   expect(walks.map((w) => [w.mon, w.path, w.cell.glyph, w.ms])).toEqual([
     [0, [{ x: 10, y: 5 }, { x: 11, y: 5 }], HERO, STEP_MS],
     [7, [{ x: 20, y: 5 }, { x: 19, y: 6 }], JACKAL, STEP_MS],
@@ -43,7 +43,7 @@ test("a step walks the creature from its square to the next, as the map shows it
 
 test("the steps of a run or travel between screen updates make one walk along the way it went", () => {
   const steps = [move(0, 10, 5, 11, 5), move(0, 11, 5, 12, 6), move(0, 12, 6, 13, 6)];
-  const [walk] = walksFor([fx(...steps), map(cell(10, 5, FLOOR), cell(13, 6, HERO))], mapOf(cell(10, 5, HERO)), 1, 50);
+  const [walk] = walksFor([fx(...steps), map(cell(10, 5, FLOOR), cell(13, 6, HERO))], mapOf(cell(10, 5, HERO)), 50);
   expect(walk!.path).toEqual([{ x: 10, y: 5 }, { x: 11, y: 5 }, { x: 12, y: 6 }, { x: 13, y: 6 }]);
   // no longer than the time since the last walk, to keep up
   expect(walk!.ms).toBe(50);
@@ -52,15 +52,15 @@ test("the steps of a run or travel between screen updates make one walk along th
 test("a teleport, a creature the map didn't or doesn't show, or one that turned into another doesn't walk", () => {
   const before = mapOf(cell(10, 5, HERO), cell(20, 5, JACKAL));
   // teleported
-  expect(walksFor([fx(move(0, 10, 5, 30, 12)), map(cell(30, 12, HERO))], before, 1, LONG_AGO)).toEqual([]);
+  expect(walksFor([fx(move(0, 10, 5, 30, 12)), map(cell(30, 12, HERO))], before, LONG_AGO)).toEqual([]);
   // stepped, then teleported
-  expect(walksFor([fx(move(0, 10, 5, 11, 5), move(0, 11, 5, 30, 12)), map(cell(30, 12, HERO))], before, 1, LONG_AGO)).toEqual([]);
+  expect(walksFor([fx(move(0, 10, 5, 11, 5), move(0, 11, 5, 30, 12)), map(cell(30, 12, HERO))], before, LONG_AGO)).toEqual([]);
   // out of sight where it went
-  expect(walksFor([fx(move(7, 20, 5, 21, 5)), map(cell(20, 5, FLOOR))], before, 1, LONG_AGO)).toEqual([]);
+  expect(walksFor([fx(move(7, 20, 5, 21, 5)), map(cell(20, 5, FLOOR))], before, LONG_AGO)).toEqual([]);
   // unseen where it came from
-  expect(walksFor([fx(move(8, 30, 5, 31, 5)), map(cell(31, 5, JACKAL))], before, 1, LONG_AGO)).toEqual([]);
+  expect(walksFor([fx(move(8, 30, 5, 31, 5)), map(cell(31, 5, JACKAL))], before, LONG_AGO)).toEqual([]);
   // something else there now
-  expect(walksFor([fx(move(7, 20, 5, 21, 5)), map(cell(21, 5, HERO + 1))], before, 1, LONG_AGO)).toEqual([]);
+  expect(walksFor([fx(move(7, 20, 5, 21, 5)), map(cell(21, 5, HERO + 1))], before, LONG_AGO)).toEqual([]);
 });
 
 test("steps quicker than the slides keep up, and very quick ones don't walk", () => {

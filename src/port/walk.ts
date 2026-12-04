@@ -4,18 +4,12 @@ import { COLNO } from "./state";
 
 /** A creature, the hero (mon 0) or a monster, sliding along the squares it stepped through. */
 export interface Walk {
-  id: number;
   mon: number;
   /** Every square from where it stood to where it is, one step apart. */
   path: { x: number; y: number }[];
   /** Its picture, as its last square shows it. */
   cell: MapCell;
   ms: number;
-}
-
-/** A walk being shown, since `at` on the page's clock. */
-export interface Walking extends Walk {
-  at: number;
 }
 
 // a walk quicker than this isn't slid at all
@@ -31,12 +25,12 @@ export function walkMs(steps: number, sinceLast: number): number {
 }
 
 /**
- * The walks a batch of events shows, numbered on from `firstId`; `map` is the map before the batch. Each creature's
+ * The walks a batch of events shows; `map` is the map before the batch. Each creature's
  * moves make one walk, if each was a step on from the last, and the map showed the same creature at its first square
  * before and shows it at its last after, so nothing the hero couldn't see walks. A teleport, or anything else that isn't a
  * step, leaves that creature where it lands.
  */
-export function walksFor(events: GameEvent[], map: (MapCell | null)[], firstId: number, sinceLast: number): Walk[] {
+export function walksFor(events: GameEvent[], map: (MapCell | null)[], sinceLast: number): Walk[] {
   let current = map;
   const chains = new Map<number, { path: { x: number; y: number }[]; first: MapCell | null } | null>();
   for (const event of events) {
@@ -65,7 +59,7 @@ export function walksFor(events: GameEvent[], map: (MapCell | null)[], firstId: 
     const cell = current[end.y * COLNO + end.x];
     if (!cell?.creature || !chain.first?.creature || cell.glyph !== chain.first.glyph) continue;
     const ms = walkMs(chain.path.length - 1, sinceLast);
-    if (ms) walks.push({ id: firstId + walks.length, mon, path: chain.path, cell, ms });
+    if (ms) walks.push({ mon, path: chain.path, cell, ms });
   }
   return walks;
 }

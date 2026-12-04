@@ -3,18 +3,20 @@ import { COLNO } from "./state";
 
 /** A monster seen to die, as its square looked just before: drawn over the map while it fades. */
 export interface Dying {
-  id: number;
   x: number;
   y: number;
   cell: MapCell;
 }
 
+/** How long a monster takes to fade. */
+export const DYING_MS = 600;
+
 /**
- * The monsters a batch of events shows dying, numbered on from `firstId`; `map` is the map before the batch. The core
+ * The monsters a batch of events shows dying; `map` is the map before the batch. The core
  * sends its events at the start of a screen update, before that update's map changes, so a monster's square still
  * shows it when its death comes, unless a beam or explosion is passing over it.
  */
-export function dyingFor(events: GameEvent[], map: (MapCell | null)[], firstId: number): Dying[] {
+export function dyingFor(events: GameEvent[], map: (MapCell | null)[]): Dying[] {
   const dying: Dying[] = [];
   let current = map;
   for (const event of events) {
@@ -28,7 +30,7 @@ export function dyingFor(events: GameEvent[], map: (MapCell | null)[], firstId: 
         if (e.kind !== "death" || !e.seen) continue;
         const shown = current[e.y * COLNO + e.x];
         const cell = shown?.under ?? shown;
-        if (cell) dying.push({ id: firstId + dying.length, x: e.x, y: e.y, cell });
+        if (cell) dying.push({ x: e.x, y: e.y, cell });
       }
     }
   }
