@@ -37,14 +37,17 @@ function savedFlag(key: string, unset: boolean): boolean {
   }
 }
 
+/** As NetHack Modern sets them, ambience under the effects. */
+const DEFAULT_VOLUMES = { effects: 100, ambience: 60 };
+
 /** A volume from 0 to 100. */
-function savedVolume(key: string): number {
+function savedVolume(key: string, fallback: number): number {
   try {
     const saved = localStorage.getItem(key);
     const volume = saved === null ? NaN : Number(saved);
     if (volume >= 0 && volume <= 100) return volume;
   } catch {}
-  return 100;
+  return fallback;
 }
 
 function saveFlag(key: string, on: boolean) {
@@ -215,8 +218,8 @@ export function useViewSettings() {
     effects.value = on;
     saveFlag(EFFECTS_KEY, on);
   };
-  const effectsVolume = ref(savedVolume(EFFECTS_VOLUME_KEY));
-  const ambienceVolume = ref(savedVolume(AMBIENCE_VOLUME_KEY));
+  const effectsVolume = ref(savedVolume(EFFECTS_VOLUME_KEY, DEFAULT_VOLUMES.effects));
+  const ambienceVolume = ref(savedVolume(AMBIENCE_VOLUME_KEY, DEFAULT_VOLUMES.ambience));
   const setVolume = (which: "effects" | "ambience", volume: number) => {
     const [kept, key] = which === "effects" ? [effectsVolume, EFFECTS_VOLUME_KEY] : [ambienceVolume, AMBIENCE_VOLUME_KEY];
     kept.value = volume;
@@ -234,8 +237,8 @@ export function useViewSettings() {
     setSoundPack(DEFAULT_SOUND_PACK);
     setEffects(true);
     setAmbience(true);
-    setVolume("effects", 100);
-    setVolume("ambience", 100);
+    setVolume("effects", DEFAULT_VOLUMES.effects);
+    setVolume("ambience", DEFAULT_VOLUMES.ambience);
   };
   const setCombatNumbers = (on: boolean) => {
     combatNumbers.value = on;

@@ -3731,6 +3731,9 @@ test("the map's sound button turns all sound off and on, as the Game menu's Play
   // Settings says so, and can turn it back on
   let settings = await openSettings(page, "Sound");
   await expect(settings).toContainText("All sound is off.");
+  const ambience = settings.getByRole("slider", { name: "Level ambience volume" });
+  await expect(ambience).toHaveValue("60");
+  await ambience.fill("80");
   await settings.getByRole("slider", { name: "Effects volume" }).fill("40");
   await settings.screenshot({ path: "test-results/settings-sound.png" });
   await page.screenshot({ path: "test-results/settings-panel.png" });
@@ -3746,6 +3749,7 @@ test("the map's sound button turns all sound off and on, as the Game menu's Play
   await expect(settings).not.toContainText("All sound is off.");
   await settings.getByRole("button", { name: "Restore Defaults" }).click();
   await expect(settings.getByRole("slider", { name: "Effects volume" })).toHaveValue("100");
+  await expect(settings.getByRole("slider", { name: "Level ambience volume" })).toHaveValue("60");
   // the panel reopens on the tab last used
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Settings" }).click();
