@@ -6,6 +6,7 @@
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
     "build:wasm": "scripts/build-wasm.sh",
+    "build:sounds": "scripts/build-modern-sounds.sh",
     "dev": "vite",
     "build": "node scripts/vue-tsc.cjs --noEmit && vite build",
     "preview": "vite preview",

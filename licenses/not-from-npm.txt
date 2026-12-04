@@ -384,3 +384,8 @@ NetHack's sounds for squeaky boards and gaining or losing a level, in
 sounds/nethack/, are from freesound.org under CC0 1.0 and Creative Commons
 Attribution 4.0; each one's author, source, licence and changes are in
 sounds/nethack/attributions.txt.
+
+NetHack Modern's sounds, in sounds/modern/, are from its repository
+(https://github.com/TheMetabee/NethackModern), converted here from Ogg Vorbis
+to AAC; each one's author, source and licence are in
+sounds/modern/attributions.txt.

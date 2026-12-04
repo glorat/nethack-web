@@ -10,3 +10,5 @@ playwright-report/
 .wrangler/
 tools/bot/nhdata.json
 tools/bot/.env
+.modern-sounds/
+public/sounds/modern/

@@ -1,19 +1,47 @@
 import type { FxEvent } from "./fx";
+import { MODERN } from "./modern-sounds";
 
-/** One file to play, at a volume from 0 to 1; its path is the site's. */
+/** One file to play, at a volume from 0 to 1; its path is the site's. Pitch scales the speed, 1 as recorded; pan is -1 left to 1 right. */
 export interface Sound {
+  file: string;
+  volume: number;
+  pitch?: number;
+  pan?: number;
+}
+
+/** A sound that loops for as long as the hero stays in a place. */
+export interface Loop {
   file: string;
   volume: number;
 }
 
-export type SoundPackId = "none" | "nethack";
+export type SoundPackId = "none" | "nethack" | "modern";
+
+/** What a pack can look up and remember while choosing. */
+export interface SoundContext {
+  /** The pack's files, as `<stem>` or `<stem>_<n>` without the extension; empty until they're known. */
+  files: ReadonlySet<string>;
+  /** In milliseconds. */
+  now: number;
+  random(): number;
+  /** When each key last sounded, for packs that space sounds out. */
+  last: Map<string, number>;
+}
 
 export interface SoundPack {
   id: SoundPackId;
   /** As the View menu lists it. */
   title: string;
+  /** Where its files are, under the site; one with a files.json there lists them. */
+  dir?: string;
   /** What to play for an event, one after another; none for an event it has no sound for. */
-  sounds(event: FxEvent): Sound[];
+  sounds(event: FxEvent, context: SoundContext): Sound[];
+  /** What to play as a message is shown. */
+  message?(text: string, context: SoundContext): Sound[];
+  /** The loop for a kind of place, as the place event names it. */
+  loop?(place: string, context: SoundContext): Loop | null;
+  /** Now and then, a distant sound that belongs to the place; asked once a turn. */
+  accent?(place: string, context: SoundContext): Sound[];
   /** The pack that sounds whatever this one has nothing for. */
   fallback?: SoundPackId;
 }
@@ -71,17 +99,60 @@ const NETHACK: SoundPack = {
   },
 };
 
-export const SOUND_PACKS: readonly SoundPack[] = [{ id: "none", title: "No Sounds", sounds: () => [] }, NETHACK];
+export const SOUND_PACKS: readonly SoundPack[] = [{ id: "none", title: "No Sounds", sounds: () => [] }, NETHACK, MODERN];
 
 export function isSoundPackId(id: unknown): id is SoundPackId {
   return SOUND_PACKS.some((p) => p.id === id);
 }
 
-/** What the chosen pack plays for an event, or its fallback if it has nothing. */
-export function soundsFor(id: SoundPackId, event: FxEvent): Sound[] {
-  for (let pack = SOUND_PACKS.find((p) => p.id === id); pack; pack = SOUND_PACKS.find((p) => p.id === pack!.fallback)) {
-    const sounds = pack.sounds(event);
-    if (sounds.length) return sounds;
+export function soundPack(id: SoundPackId): SoundPack {
+  return SOUND_PACKS.find((p) => p.id === id) ?? SOUND_PACKS[0];
+}
+
+/** Chooses what to play from the chosen pack, or else its fallbacks in turn, keeping what each pack needs between sounds. */
+export class SoundChooser {
+  private readonly files = new Map<SoundPackId, ReadonlySet<string>>();
+  private readonly last = new Map<SoundPackId, Map<string, number>>();
+
+  constructor(
+    private readonly clock: () => number = () => performance.now(),
+    private readonly random: () => number = Math.random,
+  ) {}
+
+  /** The files a pack has, from its files.json. */
+  knowFiles(id: SoundPackId, names: string[]): void {
+    this.files.set(id, new Set(names));
   }
-  return [];
+
+  event(id: SoundPackId, event: FxEvent): Sound[] {
+    return this.first(id, (pack, context) => pack.sounds(event, context));
+  }
+
+  message(id: SoundPackId, text: string): Sound[] {
+    return this.first(id, (pack, context) => pack.message?.(text, context) ?? []);
+  }
+
+  loop(id: SoundPackId, place: string): Loop | null {
+    const pack = soundPack(id);
+    return pack.loop?.(place, this.context(pack)) ?? null;
+  }
+
+  accent(id: SoundPackId, place: string): Sound[] {
+    const pack = soundPack(id);
+    return pack.accent?.(place, this.context(pack)) ?? [];
+  }
+
+  private context(pack: SoundPack): SoundContext {
+    let last = this.last.get(pack.id);
+    if (!last) this.last.set(pack.id, (last = new Map()));
+    return { files: this.files.get(pack.id) ?? new Set(), now: this.clock(), random: this.random, last };
+  }
+
+  private first(id: SoundPackId, sounds: (pack: SoundPack, context: SoundContext) => Sound[]): Sound[] {
+    for (let pack: SoundPack | undefined = soundPack(id); pack; pack = pack.fallback && soundPack(pack.fallback)) {
+      const found = sounds(pack, this.context(pack));
+      if (found.length) return found;
+    }
+    return [];
+  }
 }
