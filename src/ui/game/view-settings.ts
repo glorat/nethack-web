@@ -98,7 +98,7 @@ function savedSoundPack(): SoundPackId {
     const saved = localStorage.getItem(SOUNDS_KEY);
     if (isSoundPackId(saved)) return saved;
   } catch {}
-  return "none";
+  return "nethack";
 }
 
 function savedCenterHero(): boolean {
