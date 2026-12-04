@@ -14,6 +14,7 @@ import { drawMarks } from "./marks";
 import { centerOn, clipAround } from "./scroll";
 import petMarkUrl from "./petmark.png";
 import type { Viewport } from "../port/minimap";
+import { easeOut, glides, heroStep, STEP_MS, stepMs } from "../port/slide";
 
 const props = defineProps<{
   state: GameState;
@@ -137,6 +138,46 @@ const moving = computed(() => {
   return bySquare;
 });
 
+// the hero sliding onto its square from the one before, as NetHack Modern and NetHack Animated draw a step; with tiles
+// only, as the lunges are
+interface Slide {
+  id: number;
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  ms: number;
+  cell: MapCell;
+}
+const slide = shallowRef<Slide | null>(null);
+let slides = 0;
+let slideEnds = 0;
+let lastStep = 0;
+/** How long the last step took to show, for the view to glide with it. */
+let stepPace = STEP_MS;
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+watch(
+  () => props.state.map,
+  (map, before) => {
+    const step = before ? heroStep(before, map) : null;
+    const now = performance.now();
+    if (step) {
+      stepPace = stepMs(now - lastStep);
+      lastStep = now;
+    }
+    const ms = step && tiles.value && !symbols.value && !reducedMotion() ? stepPace : 0;
+    const was = slide.value;
+    clearTimeout(slideEnds);
+    if (step && ms) {
+      slide.value = { ...step, ms, id: ++slides, cell: map[step.y * COLNO + step.x]! };
+      slideEnds = window.setTimeout(() => (slide.value = null), ms);
+    } else if (step || (was && map[was.y * COLNO + was.x]?.glyph !== was.cell.glyph)) slide.value = null;
+    else if (was) slideEnds = window.setTimeout(() => (slide.value = null), Math.max(0, was.ms - (now - lastStep)));
+  },
+);
+onBeforeUnmount(() => clearTimeout(slideEnds));
+const sliding = (x: number, y: number) => slide.value?.x === x && slide.value.y === y && !moving.value.has(y * COLNO + x);
+
 // BL_HP is the polymorphed form's while polymorphed, as Cocoa's u.mh
 const cursorStroke = computed(() => cursorColor(Number(props.state.status.BL_HP?.text), Number(props.state.status.BL_HPMAX?.text)));
 
@@ -174,11 +215,11 @@ const draw = () => {
       const c = state.map[y * COLNO + x];
       if (!c) continue;
       // a creature moving is drawn over the map, so only its floor stays behind
-      if (moving.value.has(y * COLNO + x) && tiles.value) drawTile(ctx, tiles.value, c.bgTile, x * w, y * h, w, h);
+      if ((moving.value.has(y * COLNO + x) || sliding(x, y)) && tiles.value) drawTile(ctx, tiles.value, c.bgTile, x * w, y * h, w, h);
       else drawCell(ctx, c, x * w, y * h);
     }
   }
-  if (state.cursor) {
+  if (state.cursor && !sliding(state.cursor.x, state.cursor.y)) {
     ctx.strokeStyle = cursorStroke.value;
     ctx.lineWidth = 1;
     ctx.strokeRect(state.cursor.x * w + 0.5, state.cursor.y * h + 0.5, w - 1, h - 1);
@@ -203,6 +244,24 @@ const drawMoving = (el: unknown, m: Motion) => {
   if (m.cell.marks) drawMarks(ctx, m.cell.marks, 0, 0, width.value, height.value, petMark.value);
 };
 
+// the cursor moves with the hero
+const drawSlide = (el: unknown, s: Slide) => {
+  const ctx = el instanceof HTMLCanvasElement ? el.getContext("2d") : null;
+  if (!ctx || !tiles.value) return;
+  const w = width.value;
+  const h = height.value;
+  ctx.imageSmoothingEnabled = w < props.sheet.width || h < props.sheet.height;
+  ctx.clearRect(0, 0, w, h);
+  drawTile(ctx, tiles.value, s.cell.tile, 0, 0, w, h);
+  if (s.cell.marks) drawMarks(ctx, s.cell.marks, 0, 0, w, h, petMark.value);
+  const { cursor } = props.state;
+  if (cursor?.x === s.x && cursor.y === s.y) {
+    ctx.strokeStyle = cursorStroke.value;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(0.5, 0.5, w - 1, h - 1);
+  }
+};
+
 // before paint: resizing the canvas has cleared it
 onMounted(draw);
 watch(
@@ -210,6 +269,7 @@ watch(
     () => props.state.map,
     () => props.state.cursor,
     moving,
+    slide,
     cursorStroke,
     () => props.sheet,
     tiles,
@@ -247,6 +307,7 @@ watch(
     if (!middle) recordMiddle();
     shownSize = { width: w, height: h };
     if (!el || !middle) return;
+    stopGlide();
     el.scrollLeft = middle.x * w - el.clientWidth / 2;
     el.scrollTop = middle.y * h - el.clientHeight / 2;
     const { cursor } = props.state;
@@ -301,27 +362,75 @@ onBeforeUnmount(() => {
   clearTimeout(idle);
 });
 
-// follow the hero, centering it whenever the map overflows and the setting asks for it
-const follow = () => {
+// the view easing to where it's going, a step or two at a time, with the hero's slide
+let glide: { left: number; top: number; frame: number } | null = null;
+const stopGlide = () => {
+  if (glide) cancelAnimationFrame(glide.frame);
+  glide = null;
+};
+onBeforeUnmount(stopGlide);
+const glideTo = (el: HTMLElement, left: number, top: number, ms: number) => {
+  stopGlide();
+  left = Math.max(0, Math.min(el.scrollWidth - el.clientWidth, left));
+  top = Math.max(0, Math.min(el.scrollHeight - el.clientHeight, top));
+  const from = { left: el.scrollLeft, top: el.scrollTop };
+  if (!ms || reducedMotion() || !glides(left - from.left, top - from.top, shownSize.width, shownSize.height)) {
+    el.scrollLeft = left;
+    el.scrollTop = top;
+    return;
+  }
+  const start = performance.now();
+  const tick = (now: number) => {
+    const p = Math.min(1, (now - start) / ms);
+    el.scrollLeft = from.left + (left - from.left) * easeOut(p);
+    el.scrollTop = from.top + (top - from.top) * easeOut(p);
+    if (p < 1 && glide) glide.frame = requestAnimationFrame(tick);
+    else glide = null;
+  };
+  glide = { left, top, frame: requestAnimationFrame(tick) };
+};
+// a hand on the map takes over from a glide
+const takeOver = (e: Event) => {
+  if (!(e instanceof WheelEvent && e.ctrlKey)) stopGlide();
+};
+
+// follow the hero, centering it whenever the map overflows and the setting asks for it, from where a glide is going;
+// only a move of the cursor glides
+const follow = (glided: boolean) => {
   const el = scroller.value;
   const { cursor } = props.state;
   if (!el || !cursor) return;
-  if (props.centerHero) centerOn(el, cursor.x, cursor.y, shownSize.width, shownSize.height);
-  else clipAround(el, cursor.x, cursor.y, shownSize.width, shownSize.height);
+  const view = {
+    scrollLeft: glide?.left ?? el.scrollLeft,
+    scrollTop: glide?.top ?? el.scrollTop,
+    clientWidth: el.clientWidth,
+    clientHeight: el.clientHeight,
+    scrollWidth: el.scrollWidth,
+    scrollHeight: el.scrollHeight,
+  };
+  if (props.centerHero) centerOn(view, cursor.x, cursor.y, shownSize.width, shownSize.height);
+  else clipAround(view, cursor.x, cursor.y, shownSize.width, shownSize.height);
+  // a cursor moved but not by a step glides at a step's pace
+  const ms = !glided ? 0 : performance.now() - lastStep < 2 * STEP_MS ? stepPace : STEP_MS;
+  if (view.scrollLeft !== (glide?.left ?? el.scrollLeft) || view.scrollTop !== (glide?.top ?? el.scrollTop)) glideTo(el, view.scrollLeft, view.scrollTop, ms);
 };
 // after the next paint, once the panels above have taken their size, and once for changes that come together
 let following = 0;
-const followSoon = () => {
+let jumps = false;
+const followSoon = (glided: boolean) => {
+  jumps ||= !glided;
   if (following) return;
   following = requestAnimationFrame(() =>
     setTimeout(() => {
       following = 0;
-      follow();
+      follow(!jumps);
+      jumps = false;
     }),
   );
 };
-onMounted(followSoon);
-watch([() => props.state.cursor, () => props.centerHero], followSoon);
+onMounted(() => followSoon(false));
+watch(() => props.state.cursor, () => followSoon(true));
+watch(() => props.centerHero, () => followSoon(false));
 onBeforeUnmount(() => cancelAnimationFrame(following));
 
 const square = (e: MouseEvent) => {
@@ -441,6 +550,7 @@ watch([width, height], measureView, { flush: "post" });
 const goTo = (x: number, y: number) => {
   const el = scroller.value;
   if (!el) return;
+  stopGlide();
   el.scrollLeft = x * width.value - el.clientWidth / 2;
   el.scrollTop = y * height.value - el.clientHeight / 2;
 };
@@ -457,7 +567,7 @@ const searchWiki = (term: string) => {
 
 <template>
   <div ref="pane" class="map-pane">
-    <div ref="scroller" class="map" @scroll="scrolled">
+    <div ref="scroller" class="map" @scroll="scrolled" @wheel.passive="takeOver" @pointerdown="takeOver" @touchstart.passive="takeOver">
       <div class="map-surface">
         <canvas
           ref="canvas"
@@ -487,6 +597,15 @@ const searchWiki = (term: string) => {
           :width="width"
           :height="height"
           :style="{ left: `${m.x * width}px`, top: `${m.y * height}px`, '--dx': m.dx, '--dy': m.dy, '--reach': m.hit ? 0.28 : 0.2 }"
+        />
+        <canvas
+          v-if="slide && sliding(slide.x, slide.y)"
+          :key="`slide${slide.id}`"
+          :ref="(el) => drawSlide(el, slide!)"
+          class="slide"
+          :width="width"
+          :height="height"
+          :style="{ left: `${slide.x * width}px`, top: `${slide.y * height}px`, '--dx': slide.dx, '--dy': slide.dy, animationDuration: `${slide.ms}ms` }"
         />
         <span
           v-for="f in floaters"
@@ -557,6 +676,12 @@ const searchWiki = (term: string) => {
 @keyframes lunge {
   from { transform: none; animation-timing-function: ease-out; }
   40% { transform: translate(calc(var(--dx) * var(--reach) * 100%), calc(var(--dy) * var(--reach) * 100%)); animation-timing-function: ease-in-out; }
+  to { transform: none; }
+}
+/* in from the square before, as quickly as it eases into a glide */
+.slide { position: absolute; pointer-events: none; animation: slide cubic-bezier(0.33, 1, 0.68, 1) both; }
+@keyframes slide {
+  from { transform: translate(calc(var(--dx) * -100%), calc(var(--dy) * -100%)); }
   to { transform: none; }
 }
 /* a jitter that dies away, pushed back from the blow */

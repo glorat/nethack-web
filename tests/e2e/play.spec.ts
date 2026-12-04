@@ -3789,3 +3789,27 @@ test("Settings can't be opened while the game asks something", async ({ page }) 
   await expect(page.getByRole("dialog", { name: "Choose your character" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeDisabled();
 });
+for (const reduced of [false, true])
+  test(`a step ${reduced ? "doesn't slide the hero when the system asks for less motion" : "slides the hero in from the square before, with tiles"}`, async ({ page }) => {
+    if (reduced) await page.emulateMedia({ reducedMotion: "reduce" });
+    await startGame(page, `Slide${Date.now() % 100000}`);
+    // each lasts a fraction of a second, so count them as they come rather than look for them after
+    await page.evaluate(() => {
+      const w = window as unknown as { slid: number };
+      w.slid = 0;
+      new MutationObserver((changes) => {
+        for (const change of changes)
+          for (const node of change.addedNodes) if (node instanceof HTMLCanvasElement && node.classList.contains("slide")) w.slid++;
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    const canvas = page.locator(".map canvas").first();
+    const start = await canvas.getAttribute("data-cursor");
+    // walk each way round until the hero has stepped off its square
+    for (let i = 0; i < 8 && (await canvas.getAttribute("data-cursor")) === start; i++) {
+      await untilCommand(page);
+      await page.keyboard.press("hjklyubn"[i]);
+      await page.waitForTimeout(150);
+    }
+    expect(await canvas.getAttribute("data-cursor")).not.toBe(start);
+    expect(await page.evaluate(() => (window as unknown as { slid: number }).slid)).toBe(reduced ? 0 : 1);
+  });
