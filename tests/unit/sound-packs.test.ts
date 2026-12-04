@@ -237,3 +237,11 @@ test("every fighting sound Modern's pack asks for is one its files have", () => 
   const cries = [...classes].filter((c) => chooser(0, files).sounds.event("modern", died(c)).length < 2);
   expect(cries).toEqual([]);
 });
+
+test("what happens to the hero sounds from where the hero is, wherever the cursor has gone", () => {
+  // the chooser's hero is at 10, 5; this hero was at 30, 5 when burned
+  const { sounds } = chooser(0, FIGHT_FILES);
+  expect(sounds.event("modern", { kind: "damage", turn: 1, target: 0, x: 30, y: 5, amount: 3, seen: true, adtyp: AD.fire })).toEqual([
+    { file: "sounds/modern/hit_fire_1.m4a", volume: 0.7 * 0.8, pitch: 0.92, pan: 0 },
+  ]);
+});

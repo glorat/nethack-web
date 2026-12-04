@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { FX_EVENTS, parseFxSchema } from "../../src/port/fx";
-import { SKILL } from "../../src/port/modern-sounds";
+import { AD, SKILL } from "../../src/port/modern-sounds";
 import { Session } from "./harness";
 
 const DIRS: Record<string, [number, number]> = { h: [-1, 0], l: [1, 0], k: [0, -1], j: [0, 1], y: [-1, -1], u: [1, -1], b: [-1, 1], n: [1, 1] };
@@ -151,4 +151,18 @@ test("the front end hears what kind of place the hero is in, as it changes", asy
     await g.skipText();
     expect(g.state.place).toBe(place);
   }
+});
+
+test("a fire ant's bite reaches the hero as fire damage", async () => {
+  const g = await (await Session.start({ wizard: true })).skipText();
+  await g.send("\x07");
+  await g.getlin("fire ant");
+  for (let i = 0; i < 60 && !g.fx.some((e) => e.kind === "damage" && e.target === 0 && e.adtyp === AD.fire); i++) {
+    // searching beside a monster needs the m prefix
+    await g.send("ms");
+    // wizard mode asks before letting the hero die
+    while (g.prompt?.kind === "text" || g.prompt?.kind === "yn") await (g.prompt.kind === "yn" ? g.yn("n") : g.dismiss());
+    if (g.ended) break;
+  }
+  expect(g.fx).toContainEqual(expect.objectContaining({ kind: "damage", target: 0, x: g.hero.x, y: g.hero.y, adtyp: AD.fire }));
 });
