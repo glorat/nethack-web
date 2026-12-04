@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { MapCell } from "../../src/protocol";
 import { HERO } from "../../src/port/minimap";
-import { coast, glides, heroStep, STEP_MS, stepMs } from "../../src/port/slide";
+import { coast, heroStep, STEP_MS, stepMs } from "../../src/port/slide";
 import { COLNO, ROWNO } from "../../src/port/state";
 
 const cell = (x: number, y: number, kind: number): MapCell => ({ x, y, glyph: 1, tile: 1, bgTile: 0, ch: 64, color: 0, glyphFlags: 0, marks: 0, symbol: "@", kind });
@@ -26,13 +26,6 @@ test("quick steps slide only as long as the time between them, and very quick on
   expect(stepMs(5000)).toBe(STEP_MS);
   expect(stepMs(60)).toBe(60);
   expect(stepMs(10)).toBe(0);
-});
-
-test("the view glides a square or two, and jumps any further", () => {
-  expect(glides(32, 0, 32, 32)).toBe(true);
-  expect(glides(-64, 64, 32, 32)).toBe(true);
-  expect(glides(0, 0, 32, 32)).toBe(false);
-  expect(glides(65, 0, 32, 32)).toBe(false);
 });
 
 test("the view coasts as NetHack Animated's camera does: about 63% of the way in 0.13s, about 99% in 0.6s", () => {

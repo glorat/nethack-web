@@ -14,7 +14,7 @@ import { drawMarks } from "./marks";
 import { centerOn, clipAround } from "./scroll";
 import petMarkUrl from "./petmark.png";
 import type { Viewport } from "../port/minimap";
-import { coast, glides, heroStep, STEP_MS, stepMs } from "../port/slide";
+import { coast, heroStep, STEP_MS, stepMs } from "../port/slide";
 
 const props = defineProps<{
   state: GameState;
@@ -376,7 +376,7 @@ const glideTo = (el: HTMLElement, left: number, top: number, glided: boolean) =>
   top = Math.max(0, Math.min(el.scrollHeight - el.clientHeight, top));
   const was = { left: glide?.left ?? el.scrollLeft, top: glide?.top ?? el.scrollTop };
   if (left === was.left && top === was.top) return;
-  if (!glided || stillMap() || !glides(left - was.left, top - was.top, shownSize.width, shownSize.height)) {
+  if (!glided || stillMap()) {
     stopGlide();
     el.scrollLeft = left;
     el.scrollTop = top;
@@ -407,11 +407,15 @@ const takeOver = (e: Event) => {
 };
 
 // follow the hero, centering it whenever the map overflows and the setting asks for it, from where a glide is going;
-// only a move of the cursor glides
+// only a move of the cursor glides, however far, as on a teleport, but not onto another level
+let followed: string | null = null;
 const follow = (glided: boolean) => {
   const el = scroller.value;
-  const { cursor } = props.state;
+  const { cursor, status } = props.state;
   if (!el || !cursor) return;
+  const level = [status.dungeon_name?.text, status.dungeon_level?.text, status.BL_LEVELDESC?.text].join("|");
+  if (level !== followed) glided = false;
+  followed = level;
   const view = {
     scrollLeft: glide?.left ?? el.scrollLeft,
     scrollTop: glide?.top ?? el.scrollTop,
