@@ -48,8 +48,8 @@ const props = defineProps<{
   onFit?: (cell: number) => void;
   onSetFit?: (on: boolean) => void;
 }>();
-/** `toolbar`: buttons over the map's bottom-left corner. */
-defineSlots<{ toolbar(): unknown }>();
+/** `toolbar`: buttons over the map's bottom-left corner; `controls`: more beside the zoom buttons, at the right. */
+defineSlots<{ toolbar(): unknown; controls(): unknown }>();
 
 interface ContextMenu {
   x: number;
@@ -501,6 +501,7 @@ const searchWiki = (term: string) => {
     <button v-if="onShowInventory" class="show-inventory" @click="onShowInventory">Show Inventory</button>
     <slot name="toolbar" />
     <div class="map-zoom">
+      <slot name="controls" />
       <button class="ascii-toggle" :aria-pressed="ascii" :disabled="!onAscii" @click="onAscii?.(!ascii)">ASCII</button>
       <button class="fit-toggle" aria-label="Zoom to fit" title="Zoom to fit" :aria-pressed="fit" @click="onSetFit?.(!fit)">
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4" /></svg>

@@ -6,11 +6,37 @@ let context: AudioContext | null = null;
 const decoded = new Map<string, Promise<AudioBuffer | null>>();
 const ready = new Map<string, AudioBuffer>();
 
+let buses: { effects: GainNode; ambience: GainNode } | null = null;
+const volumes = { effects: 1, ambience: 1 };
+
 function audio(): AudioContext {
   context ??= new AudioContext();
   // until the player first clicks or presses a key, a browser keeps it suspended
   if (context.state === "suspended") void context.resume().catch(() => {});
   return context;
+}
+
+/** Where effects and loops go, through their own volume. */
+function bus(out: AudioContext, which: keyof typeof volumes): GainNode {
+  if (!buses) {
+    const make = (volume: number) => {
+      const gain = out.createGain();
+      gain.gain.value = volume;
+      gain.connect(out.destination);
+      return gain;
+    };
+    buses = { effects: make(volumes.effects), ambience: make(volumes.ambience) };
+  }
+  return buses[which];
+}
+
+/** Each channel's volume, from 0 to 1; a loop already playing follows at once. */
+export function setVolumes(effects: number, ambience: number): void {
+  volumes.effects = clamp(effects, 0, 1);
+  volumes.ambience = clamp(ambience, 0, 1);
+  if (!buses || !context) return;
+  buses.effects.gain.setTargetAtTime(volumes.effects, context.currentTime, 0.05);
+  buses.ambience.gain.setTargetAtTime(volumes.ambience, context.currentTime, 0.05);
 }
 
 /** Safari starts audio only within a gesture, and sounds come from the worker, outside one: call in one. */
@@ -41,8 +67,8 @@ function load(audio: AudioContext, file: string): Promise<AudioBuffer | null> {
 
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
 
-/** Plays sounds one straight after another, such as an instrument's notes, or together as each asks. A browser that won't play yet stays silent. */
-export async function playSounds(sounds: Sound[]): Promise<void> {
+/** Plays sounds one straight after another, such as an instrument's notes, or together as each asks, at the channel's volume. A browser that won't play yet stays silent. */
+export async function playSounds(sounds: Sound[], channel: keyof typeof volumes = "effects"): Promise<void> {
   if (!sounds.length) return;
   const out = audio();
   // a suspended context would queue every sound to play at once when it wakes
@@ -50,14 +76,14 @@ export async function playSounds(sounds: Sound[]): Promise<void> {
   // started at once when they're decoded, not after the page has redrawn for the same event, which awaiting would wait for;
   // behind any still loading, so they keep their order
   const known = sounds.map((s) => ready.get(s.file));
-  if (known.every(Boolean) && !loading) start(out, sounds, known);
+  if (known.every(Boolean) && !loading) start(out, sounds, known, channel);
   else {
     const before = queue;
     loading++;
     queue = (async () => {
       const buffers = await Promise.all(sounds.map((s) => load(out, s.file)));
       await before;
-      start(out, sounds, buffers);
+      start(out, sounds, buffers, channel);
     })().finally(() => loading--);
     await queue;
   }
@@ -66,7 +92,7 @@ export async function playSounds(sounds: Sound[]): Promise<void> {
 let queue: Promise<void> = Promise.resolve();
 let loading = 0;
 
-function start(out: AudioContext, sounds: Sound[], buffers: (AudioBuffer | null | undefined)[]): void {
+function start(out: AudioContext, sounds: Sound[], buffers: (AudioBuffer | null | undefined)[], channel: keyof typeof volumes): void {
   let at = out.currentTime;
   let started = at;
   sounds.forEach((sound, i) => {
@@ -79,7 +105,7 @@ function start(out: AudioContext, sounds: Sound[], buffers: (AudioBuffer | null 
     gain.gain.value = clamp(sound.volume, 0, 1);
     const pan = out.createStereoPanner();
     pan.pan.value = clamp(sound.pan ?? 0, -1, 1);
-    source.connect(gain).connect(pan).connect(out.destination);
+    source.connect(gain).connect(pan).connect(bus(out, channel));
     if (sound.together) at = started;
     source.start(at);
     started = at;
@@ -123,7 +149,7 @@ export async function playLoop(loop: Loop | null, fadeMs: number): Promise<void>
   const gain = out.createGain();
   gain.gain.setValueAtTime(0, out.currentTime);
   gain.gain.linearRampToValueAtTime(clamp(loop.volume, 0, 1), out.currentTime + seconds);
-  source.connect(gain).connect(out.destination);
+  source.connect(gain).connect(bus(out, "ambience"));
   source.start();
   playing = { file: loop.file, source, gain };
 }

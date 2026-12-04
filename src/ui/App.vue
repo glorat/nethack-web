@@ -5,12 +5,13 @@ import { commandToRun, listCommands } from "../port/extcmd";
 import { ArrowChords, commandInputKey, keyCode, takeLine, type KeyLike } from "../port/keys";
 import { playerName, savedName } from "../port/name";
 import { BASE_OPTIONS, configFile, keptOption, OPTIONS_KEY, savedOptions, savedOptionsFile, saveOptions as keepOptions } from "../port/options";
+import { DEFAULT_TILE_SET } from "../port/tilesets";
 import { applyEvents, initialState, nextBatch } from "../port/state";
 import { type Floater, floatersFor } from "../port/floaters";
 import { type Dying, dyingFor } from "../port/dying";
 import { LUNGE_MS, type Motion, motionsFor, SHAKE_MS } from "../port/motion";
 import { SoundChooser, soundPack, type SoundPackId } from "../port/sound-packs";
-import { packFiles, playLoop, playSounds, preloadSounds, wakeSounds } from "./sounds";
+import { packFiles, playLoop, playSounds, preloadSounds, setVolumes, wakeSounds } from "./sounds";
 import type { Answer, GameRequest, ReplayProgress, ShadowStatus } from "../protocol";
 import { buildDebugPackage, debugPackageName, namedBones } from "../port/debug-package";
 import { isHighScoreList } from "../port/high-score-list";
@@ -23,7 +24,7 @@ import { onlineMode } from "../online/ui/mode";
 import { watchedGame } from "../online/results";
 import { type Chapter, loadChapters, startingPoint } from "../online/story";
 import { finishedGameRecording } from "../online/server/api";
-import { beep, wakeBeep } from "./beep";
+import { beep, setBeepOn, wakeBeep } from "./beep";
 import type { AsciiFont } from "./ascii";
 import AboutDialog from "./dialogs/AboutDialog.vue";
 import DirectionDialog from "./dialogs/DirectionDialog.vue";
@@ -32,7 +33,6 @@ import FontDialog from "./dialogs/FontDialog.vue";
 import GameOverDialog from "./dialogs/GameOverDialog.vue";
 import InputDialog from "./dialogs/InputDialog.vue";
 import MenuDialog from "./dialogs/MenuDialog.vue";
-import GameSettingsDialog from "./dialogs/GameSettingsDialog.vue";
 import PlayerDialog from "./dialogs/PlayerDialog.vue";
 import TextDialog from "./dialogs/TextDialog.vue";
 import YesNoDialog from "./dialogs/YesNoDialog.vue";
@@ -41,6 +41,7 @@ import ComingBackPanel from "./ComingBackPanel.vue";
 import EquipmentView from "./EquipmentView.vue";
 import InventoryView from "./InventoryView.vue";
 import QuickActions from "./QuickActions.vue";
+import SettingsPanel from "./SettingsPanel.vue";
 import { keyLike } from "./keyevent";
 import { type FinishedScore, type PageMode, SAVED_FAREWELL } from "./mode";
 import MapView from "./MapView.vue";
@@ -57,6 +58,7 @@ import StatsView from "./StatsView.vue";
 import TipPopover from "./TipPopover.vue";
 import { gameMenus } from "./game/menus";
 import { useShortcuts } from "./game/shortcuts";
+import type { SettingsPage } from "./game/settings";
 import { useTileSets } from "./game/tile-sets";
 import { DEFAULT_CELL, saveAscii, savedAscii, useViewSettings } from "./game/view-settings";
 
@@ -144,17 +146,11 @@ watch(
 );
 const pending = shallowRef<Pending | null>(null);
 const playing = ref(false);
-const editingOptions = ref(false);
+const settingsOpen = ref(false);
 const about = ref(false);
 const choosingFont = ref(false);
 // the browser's own dialogs, during which the game hears no keys
-const ownDialog = computed(() => editingOptions.value || about.value || choosingFont.value);
-/** False if the browser wouldn't keep it, which the editor says. */
-const saveOptions = (text: string | null): boolean => {
-  if (text !== null && !keepOptions(text)) return false;
-  editingOptions.value = false;
-  return true;
-};
+const ownDialog = computed(() => settingsOpen.value || about.value || choosingFont.value);
 const view = useViewSettings();
 const mapView = ref<InstanceType<typeof MapView> | null>(null);
 const mapViewport = shallowRef<Viewport | null>(null);
@@ -163,6 +159,13 @@ useShortcuts(playing, view);
 // the cursor is on the hero whenever the game waits for a command
 const sounds = new SoundChooser(undefined, undefined, () => state.value.cursor);
 const deaf = computed(() => (state.value.status.BL_CONDITION?.text ?? "").split(" ").includes("DEAF"));
+const hearEffects = computed(() => view.soundOn.value && view.effects.value && !deaf.value);
+watch(view.soundOn, setBeepOn, { immediate: true });
+watch(
+  [view.soundOn, view.effects, view.effectsVolume, view.ambienceVolume],
+  ([on, effects, effectsVolume, ambienceVolume]) => setVolumes(on && effects ? effectsVolume / 100 : 0, on ? ambienceVolume / 100 : 0),
+  { immediate: true },
+);
 const packKnown = ref(new Set<string>());
 const knownFiles = new Map<string, string[]>();
 const loading = new Set<string>();
@@ -189,7 +192,7 @@ watch([view.soundPack, () => state.value.place], ([id]) => void knowPack(id), { 
 const loop = computed(() => {
   void packKnown.value;
   const { started, gameOver, place } = state.value;
-  if (!view.ambience.value || deaf.value || !started || gameOver !== null) return null;
+  if (!view.soundOn.value || !view.ambience.value || deaf.value || !started || gameOver !== null) return null;
   return sounds.loop(view.soundPack.value, place);
 });
 watch(
@@ -201,7 +204,7 @@ watch(
   () => state.value.status.BL_TIME?.text,
   (turn, before) => {
     if (turn === undefined || before === undefined || !loop.value) return;
-    void playSounds(sounds.accent(view.soundPack.value, state.value.place));
+    void playSounds(sounds.accent(view.soundPack.value, state.value.place), "ambience");
   },
 );
 // what the hero can do where they stand, as of the last command prompt
@@ -330,9 +333,9 @@ const client = new GameClient({
       if (e.type === "bell") beep();
       if (e.type === "fx") {
         showFloaters(floatersFor(e.events, nextFloater, floaters.value, performance.now(), Math.random));
-        if (!deaf.value) for (const fx of e.events) void playSounds(sounds.event(view.soundPack.value, fx));
+        if (hearEffects.value) for (const fx of e.events) void playSounds(sounds.event(view.soundPack.value, fx));
       }
-      if (e.type === "message" && !e.past && !deaf.value) void playSounds(sounds.message(view.soundPack.value, e.text));
+      if (e.type === "message" && !e.past && hearEffects.value) void playSounds(sounds.message(view.soundPack.value, e.text));
       // on another level, or seen afresh, the squares they rose from are gone
       if (e.type === "map_clear") {
         floaters.value = [];
@@ -598,31 +601,17 @@ const menus = computed(() =>
     runCommand,
     // a new online game is chosen at home, where its time zone is
     newGame: () => (replay.value ? location.assign(PLACE.mode === "online" ? LANDING_PATH : playAddress("offline")) : location.reload()),
-    editSettings: () => (editingOptions.value = true),
+    openSettings: () => (settingsOpen.value = true),
+    soundOn: view.soundOn.value,
+    setSoundOn: view.setSoundOn,
     about: () => (about.value = true),
-    chooseFont: () => (choosingFont.value = true),
     ascii: ascii.value,
     toggleAscii: toggleAscii.value,
-    tileSet: tileSet.value,
-    imported: imported.value,
-    setTileSet,
-    importTileSet: () => importInput.value?.click(),
-    removeTileSet: (set) => void removeTileSet(set),
     centerHero: centerHero.value,
     setCenterHero: view.setCenterHero,
     zoom,
     fit: view.fit.value,
     setFit: view.setFit,
-    combatNumbers: view.combatNumbers.value,
-    setCombatNumbers: view.setCombatNumbers,
-    animateAttacks: view.animateAttacks.value,
-    setAnimateAttacks: view.setAnimateAttacks,
-    animateDeaths: view.animateDeaths.value,
-    setAnimateDeaths: view.setAnimateDeaths,
-    soundPack: view.soundPack.value,
-    setSoundPack: view.setSoundPack,
-    ambience: view.ambience.value,
-    setAmbience: view.setAmbience,
     textSize: textSize.value,
     setTextSize,
     showInventory: showInventory.value,
@@ -631,9 +620,51 @@ const menus = computed(() =>
     setShowToolbar: view.setShowToolbar,
     showMinimap: showMinimap.value,
     setShowMinimap: view.setShowMinimap,
-    hints: { show: hints.show.value, anySeen: hints.anySeen.value, setShow: hints.setShow, reset: hints.reset },
   }),
 );
+// as the menu's Settings item: not over a question, whose keys the panel's text would answer
+const settingsAllowed = computed(() => !pending.value && !ownDialog.value);
+const settingsPage = computed<SettingsPage>(() => ({
+  soundOn: view.soundOn.value,
+  setSoundOn: view.setSoundOn,
+  soundPack: view.soundPack.value,
+  setSoundPack: view.setSoundPack,
+  effects: view.effects.value,
+  setEffects: view.setEffects,
+  effectsVolume: view.effectsVolume.value,
+  ambience: view.ambience.value,
+  setAmbience: view.setAmbience,
+  ambienceVolume: view.ambienceVolume.value,
+  setVolume: view.setVolume,
+  playSample: () => void playSounds(sounds.sample(view.soundPack.value)),
+  restoreSoundDefaults: view.restoreSoundDefaults,
+  ascii: ascii.value,
+  toggleAscii: toggleAscii.value,
+  tileSet: tileSet.value,
+  imported: imported.value,
+  setTileSet,
+  importTileSet: () => importInput.value?.click(),
+  removeTileSet: (set) => void removeTileSet(set),
+  // it switches to ASCII mode, and no question should come up over it
+  chooseFont: (ascii.value || toggleAscii.value) && (commanding.value || state.value.gameOver !== null) ? () => (choosingFont.value = true) : undefined,
+  combatNumbers: view.combatNumbers.value,
+  setCombatNumbers: view.setCombatNumbers,
+  animateAttacks: view.animateAttacks.value,
+  setAnimateAttacks: view.setAnimateAttacks,
+  animateDeaths: view.animateDeaths.value,
+  setAnimateDeaths: view.setAnimateDeaths,
+  restoreDisplayDefaults: () => {
+    view.setCombatNumbers(true);
+    view.setAnimateAttacks(true);
+    view.setAnimateDeaths(true);
+    view.setAsciiFont(null);
+    setTileSet(DEFAULT_TILE_SET, true);
+    toggleAscii.value?.(false);
+  },
+  hints: { show: hints.show.value, anySeen: hints.anySeen.value, setShow: hints.setShow, reset: hints.reset },
+  options: savedOptions,
+  saveOptions: keepOptions,
+}));
 
 const fontChosen = (font: AsciiFont | null | undefined) => {
   choosingFont.value = false;
@@ -717,6 +748,21 @@ const textDone = (next?: KeyLike) => {
           :on-set-fit="view.setFit"
           ref="mapView"
         >
+          <template #controls>
+            <button class="map-button" :aria-label="view.soundOn.value ? 'Turn Sound Off' : 'Turn Sound On'" :title="view.soundOn.value ? 'Turn Sound Off' : 'Turn Sound On'" @click="view.setSoundOn(!view.soundOn.value)">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+                <path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor" />
+                <path v-if="view.soundOn.value" d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.5a6 6 0 0 1 0 9" stroke-linecap="round" />
+                <path v-else d="M11 6l4 4M15 6l-4 4" stroke-linecap="round" />
+              </svg>
+            </button>
+            <button class="map-button" aria-label="Settings" title="Settings" :disabled="!settingsAllowed" @click="settingsOpen = true">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3">
+                <path d="M13.10 6.23 L15.03 6.46 L15.03 9.54 L13.10 9.77 L12.86 10.36 L14.06 11.88 L11.88 14.06 L10.36 12.86 L9.77 13.10 L9.54 15.03 L6.46 15.03 L6.23 13.10 L5.64 12.86 L4.12 14.06 L1.94 11.88 L3.14 10.36 L2.90 9.77 L0.97 9.54 L0.97 6.46 L2.90 6.23 L3.14 5.64 L1.94 4.12 L4.12 1.94 L5.64 3.14 L6.23 2.90 L6.46 0.97 L9.54 0.97 L9.77 2.90 L10.36 3.14 L11.88 1.94 L14.06 4.12 L12.86 5.64Z" stroke-linejoin="round" />
+                <circle cx="8" cy="8" r="2.2" />
+              </svg>
+            </button>
+          </template>
           <template #toolbar>
             <!-- the core waits for a key, but not a command: a map position, say -->
             <CancelAction v-if="waiting && !commanding && !pending && !replay && state.gameOver === null" @cancel="sendCode(27)" />
@@ -745,7 +791,7 @@ const textDone = (next?: KeyLike) => {
         :scoring="scoring ?? undefined"
       />
       <TipPopover v-if="hintOpen" :open="hintOpen" @dismiss="hints.toggletip.dismiss" @close="hints.toggletip.close" />
-      <GameSettingsDialog v-if="editingOptions" :text="savedOptions()" :on-done="saveOptions" />
+      <SettingsPanel v-if="settingsOpen" :page="settingsPage" :covered="choosingFont" @close="settingsOpen = false" />
       <AboutDialog v-if="about" @close="about = false" />
       <FontDialog v-if="choosingFont" :font="asciiFont" @done="fontChosen" />
       <template v-if="pending">
@@ -791,7 +837,11 @@ const textDone = (next?: KeyLike) => {
 </template>
 
 <style scoped>
+/* the Settings panel's edges */
+.game { position: relative; }
 .main-area { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+/* as the map's own zoom buttons */
+.map-button { width: 28px; padding: 2px 0; opacity: 0.8; display: inline-flex; align-items: center; justify-content: center; }
 .fatal { color: var(--danger); white-space: pre-wrap; font-family: var(--mono); padding: 24px; }
 .overlay-note { position: fixed; bottom: 12px; left: 12px; color: var(--muted); }
 .server-waiting {

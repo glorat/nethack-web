@@ -260,3 +260,10 @@ test("Modern loads its fighting and level sounds ahead, and nothing else", () =>
     "sounds/modern/lvl_up_1.m4a",
   ]);
 });
+
+test("each pack's sample, to try the volume with, is its sound for gaining a level", () => {
+  const { sounds } = chooser();
+  expect(sounds.sample("nethack")).toEqual([{ file: "sounds/nethack/sa2_xplevelup.wav", volume: 1 }]);
+  expect(sounds.sample("modern")).toEqual([expect.objectContaining({ file: "sounds/modern/lvl_up_1.m4a" })]);
+  expect(sounds.sample("none")).toEqual([]);
+});

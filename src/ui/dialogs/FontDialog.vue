@@ -27,7 +27,12 @@ const onKey = (e: KeyboardEvent) => {
   else return;
   e.preventDefault();
 };
-onMounted(() => window.addEventListener("keydown", onKey, true));
+const fontList = ref<HTMLSelectElement | null>(null);
+onMounted(() => {
+  window.addEventListener("keydown", onKey, true);
+  // off whatever opened it, which Return would press again
+  fontList.value?.focus();
+});
 onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
 </script>
 
@@ -36,7 +41,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
     <div class="dialog font-dialog" role="dialog" aria-label="ASCII map font">
       <div class="dialog-title">ASCII map font</div>
       <div class="font-choice">
-        <select v-model="family" aria-label="Font">
+        <select ref="fontList" v-model="family" aria-label="Font">
           <option value="">Default</option>
           <option v-for="f in families" :key="f" :value="f">{{ f }}</option>
         </select>

@@ -69,7 +69,7 @@ Decided for the web:
 - [x] Choose the ASCII map's font and size, remembered; choosing one switches to ASCII (`changeFont`).
 - [x] An About box: NetHack, this port and the painted tiles by Kevin Tam, the Cocoa interface it follows, the classic tiles, the licence.
 - [x] Closing the tab mid-game keeps the game (Cocoa saves on ⌘Q or closing the window, `terminateApplication`). A page can't wait on a save as it unloads, so the recording is kept as the game goes, and the next start brings the game back by replaying it, asking first only if the last replay didn't finish or another tab is open; see `docs/recording.md`.
-- [x] Importing a tile set, kept in the browser (`importTileSet`), in offline and online games alike, as tiles only change how the map is drawn. A set the browser won't keep, such as in a private window or with storage full, lasts until the page closes, and the View menu says so. Unlike Cocoa, which has a folder to delete from, the View menu removes the set in use.
+- [x] Importing a tile set, kept in the browser (`importTileSet`), in offline and online games alike, as tiles only change how the map is drawn. A set the browser won't keep, such as in a private window or with storage full, lasts until the page closes, and Settings says so. Unlike Cocoa, which has a folder to delete from, Settings removes the set in use.
 
 ## Third pass
 

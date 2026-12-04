@@ -31,7 +31,7 @@ export function useTileSets({ say, broken, tileFile }: { say: (text: string) => 
   const imported = shallowRef<string[]>([]);
   const listImported = () => importedTileSets().then((sets) => (imported.value = sets));
   void listImported();
-  /** save: chosen in the View menu; tile_file's choice isn't kept, as it is the option's. */
+  /** save: chosen in Settings; tile_file's choice isn't kept, as it is the option's. */
   const setTileSet = (set: TileSet, save: boolean) => {
     tileSet.value = set;
     if (save)
@@ -76,7 +76,7 @@ export function useTileSets({ say, broken, tileFile }: { say: (text: string) => 
     },
     { immediate: true },
   );
-  // tile_file overrides the menu's choice, as the Guidebook says it overrides the default
+  // tile_file overrides Settings' choice, as the Guidebook says it overrides the default
   watch(tileFile, (file) => {
     if (file === null) return;
     void importedTileSets().then((mine) => {
