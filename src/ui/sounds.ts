@@ -111,6 +111,16 @@ export async function playLoop(loop: Loop | null, fadeMs: number): Promise<void>
   playing = { file: loop.file, source, gain };
 }
 
+/** Fetches and decodes files ahead of their first use, a few at a time. */
+export async function preloadSounds(files: string[]): Promise<void> {
+  const out = audio();
+  const queue = [...files];
+  const worker = async () => {
+    for (let file = queue.shift(); file; file = queue.shift()) await load(out, file);
+  };
+  await Promise.all(Array.from({ length: 4 }, worker));
+}
+
 /** The files a pack lists in its files.json; none if it can't be had yet. */
 export async function packFiles(dir: string): Promise<string[]> {
   try {
