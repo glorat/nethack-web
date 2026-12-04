@@ -21,6 +21,11 @@ const ATTACKS_KEY = "nethack.animateAttacks";
 const DEATHS_KEY = "nethack.animateDeaths";
 const SOUNDS_KEY = "nethack.sounds";
 const AMBIENCE_KEY = "nethack.ambience";
+const EFFECTS_KEY = "nethack.effects";
+const EFFECTS_VOLUME_KEY = "nethack.effectsVolume";
+const AMBIENCE_VOLUME_KEY = "nethack.ambienceVolume";
+const SOUND_ON_KEY = "nethack.soundOn";
+export const DEFAULT_SOUND_PACK: SoundPackId = "modern";
 
 function savedFlag(key: string, unset: boolean): boolean {
   try {
@@ -29,6 +34,16 @@ function savedFlag(key: string, unset: boolean): boolean {
   } catch {
     return unset;
   }
+}
+
+/** A volume from 0 to 100. */
+function savedVolume(key: string): number {
+  try {
+    const saved = localStorage.getItem(key);
+    const volume = saved === null ? NaN : Number(saved);
+    if (volume >= 0 && volume <= 100) return volume;
+  } catch {}
+  return 100;
 }
 
 function saveFlag(key: string, on: boolean) {
@@ -99,7 +114,7 @@ function savedSoundPack(): SoundPackId {
     const saved = localStorage.getItem(SOUNDS_KEY);
     if (isSoundPackId(saved)) return saved;
   } catch {}
-  return "modern";
+  return DEFAULT_SOUND_PACK;
 }
 
 function savedCenterHero(): boolean {
@@ -192,6 +207,33 @@ export function useViewSettings() {
   const setAmbience = (on: boolean) => {
     ambience.value = on;
     saveFlag(AMBIENCE_KEY, on);
+  };
+  const effects = ref(savedFlag(EFFECTS_KEY, true));
+  const setEffects = (on: boolean) => {
+    effects.value = on;
+    saveFlag(EFFECTS_KEY, on);
+  };
+  const effectsVolume = ref(savedVolume(EFFECTS_VOLUME_KEY));
+  const ambienceVolume = ref(savedVolume(AMBIENCE_VOLUME_KEY));
+  const setVolume = (which: "effects" | "ambience", volume: number) => {
+    const [kept, key] = which === "effects" ? [effectsVolume, EFFECTS_VOLUME_KEY] : [ambienceVolume, AMBIENCE_VOLUME_KEY];
+    kept.value = volume;
+    try {
+      localStorage.setItem(key, String(volume));
+    } catch {}
+  };
+  /** All of the page's sounds, beeps too, whatever else is chosen. */
+  const soundOn = ref(savedFlag(SOUND_ON_KEY, true));
+  const setSoundOn = (on: boolean) => {
+    soundOn.value = on;
+    saveFlag(SOUND_ON_KEY, on);
+  };
+  const restoreSoundDefaults = () => {
+    setSoundPack(DEFAULT_SOUND_PACK);
+    setEffects(true);
+    setAmbience(true);
+    setVolume("effects", 100);
+    setVolume("ambience", 100);
   };
   const setCombatNumbers = (on: boolean) => {
     combatNumbers.value = on;
@@ -296,6 +338,14 @@ export function useViewSettings() {
     setSoundPack,
     ambience,
     setAmbience,
+    effects,
+    setEffects,
+    effectsVolume,
+    ambienceVolume,
+    setVolume,
+    soundOn,
+    setSoundOn,
+    restoreSoundDefaults,
     textSize,
     setTextSize,
     optionsTextSize,

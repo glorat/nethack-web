@@ -6,6 +6,7 @@ import { sortKey } from "../../src/port/sort";
 import { clipAround } from "../../src/ui/scroll";
 import { TOOLTIP_DELAY } from "../../src/ui/tooltip";
 import { Session } from "../headless/harness";
+import { openSettings } from "./settings";
 
 /** Answers the character-creation prompts until the map is showing. */
 async function startGame(page: Page, name: string) {
@@ -992,12 +993,12 @@ test("a hint shows until it's read, stays read on this device, and can be hidden
   await untilPlaying(page);
   await expect(page.locator(".stats-level")).toBeVisible();
   await expect(marker).toBeHidden();
-  const view = page.getByRole("menubar").getByRole("menuitem", { name: "View" });
-  await view.click();
-  await page.getByRole("menuitem", { name: "Reset Hints" }).click();
+  const settings = await openSettings(page, "Help");
+  await settings.getByRole("button", { name: "Reset Hints" }).click();
+  await page.keyboard.press("Escape");
   await expect(marker).toBeVisible();
-  await view.click();
-  await page.getByRole("menuitem", { name: "Hide Hints" }).click();
+  await (await openSettings(page, "Help")).getByRole("checkbox", { name: "Show Hints" }).uncheck();
+  await page.keyboard.press("Escape");
   await expect(marker).toBeHidden();
   await page.reload();
   await untilPlaying(page);
@@ -1199,7 +1200,7 @@ test("ASCII mode draws the map as text and is kept across a reload", async ({ pa
 
   await enterGame(page, `${name}b`);
   await untilPlaying(page);
-  await expect(page.getByRole("button", { name: "ASCII" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "ASCII", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(canvas).toHaveAttribute("width", ascii!);
   // the core was started with ascii_map too
   await page.keyboard.press("#");
@@ -2176,11 +2177,10 @@ test("a short question from the game shows a button for each answer, and not ask
 
   // kept in the options file, where Game Settings shows it
   expect(await page.evaluate(() => localStorage.getItem("nethack.options"))).toMatch(/^OPTIONS=!tutorial$/m);
-  await page.getByRole("menubar").getByRole("menuitem", { name: "Game" }).click();
-  await page.getByRole("menu", { name: "Game" }).getByRole("menuitem", { name: /Game Settings/ }).click();
-  const settings = page.getByRole("dialog", { name: "Game Settings" });
+  const settings = await openSettings(page, "NetHack Options");
   await expect(settings.getByLabel("Tutorial")).toHaveValue("2");
-  await settings.getByRole("button", { name: "Cancel" }).click();
+  await page.keyboard.press("Escape");
+  await expect(settings).toBeHidden();
 });
 
 test("a read-only list's Close is its default button", async ({ page }) => {
@@ -2516,16 +2516,18 @@ test("the options file is edited in the browser and read when a game starts", as
   await expect(page.locator(".stat-label", { hasText: /^Exp$/ })).toHaveCount(1);
   await expect(page.locator(".messages")).not.toContainText(/multiple times|error/i);
 
-  // typing in the editor is text, not play
-  await page.getByRole("menubar").getByRole("menuitem", { name: "Game" }).click();
-  await page.getByRole("menu", { name: "Game" }).getByRole("menuitem", { name: /Game Settings/ }).click();
-  await expect(text).toHaveValue(/OPTIONS=!time/);
-  await text.press("End");
+  // typing in the editor is text, not play, and Revert drops it
+  const settings = await openSettings(page, "NetHack Options");
+  const inGame = settings.getByLabel("Options file", { exact: true });
+  await expect(inGame).toHaveValue(/OPTIONS=!time/);
+  await inGame.press("End");
   await page.keyboard.type("i");
-  await expect(text).toHaveValue(/i$/);
+  await expect(inGame).toHaveValue(/i$/);
   await expect(page.locator(".menu-dialog")).toHaveCount(0);
-  await editor.getByRole("button", { name: "Cancel" }).click();
-  await expect(editor).toBeHidden();
+  await settings.getByRole("button", { name: "Revert" }).click();
+  await expect(inGame).toHaveValue(/OPTIONS=!time\n$/);
+  await page.keyboard.press("Escape");
+  await expect(settings).toBeHidden();
 });
 
 test("a terminal windowtype line doesn't block saving the options file", async ({ page }) => {
@@ -2586,16 +2588,14 @@ test("Game Settings' choices and the options file show each other's changes, and
   expect(await page.evaluate(() => localStorage.getItem("nethack.options"))).toMatch(/\nOPTIONS=tutorial\n/);
 });
 
-test("the View menu switches between the painted and classic tiles, and the choice is kept", async ({ page }) => {
+test("Settings switches between the painted and classic tiles, and the choice is kept", async ({ page }) => {
   const name = `Tiles${Date.now() % 100000}`;
   await startGame(page, name);
   const icon = page.locator(".inv-icon").first();
   await expect(icon).toHaveCSS("background-image", /tiles64\.png/);
-  const bar = page.getByRole("menubar");
-  await bar.getByRole("menuitem", { name: "View" }).click();
-  const view = page.getByRole("menu", { name: "View" });
-  await expect(view.getByRole("menuitemcheckbox", { name: /Painted Tiles/ })).toHaveAttribute("aria-checked", "true");
-  await view.getByRole("menuitemcheckbox", { name: /Classic Tiles/ }).click();
+  const settings = await openSettings(page, "Display");
+  await expect(settings.getByRole("radio", { name: /Painted Tiles/ })).toBeChecked();
+  await settings.getByRole("radio", { name: /Classic Tiles/ }).check();
   await expect(icon).toHaveCSS("background-image", /tiles16\.bmp/);
   await page.screenshot({ path: "test-results/classic-tiles.png" });
 
@@ -2609,12 +2609,10 @@ test("an imported tile set is kept in the browser, used, and can be removed", as
   await startGame(page, name);
   const classic = readFileSync("public/tiles/tiles16.bmp");
   const icon = page.locator(".inv-icon").first();
-  const bar = page.getByRole("menubar");
-  const view = page.getByRole("menu", { name: "View" });
   const importSets = async (files: { name: string; mimeType: string; buffer: Buffer }[]) => {
-    await bar.getByRole("menuitem", { name: "View" }).click();
+    const settings = await openSettings(page, "Display");
     const chooser = page.waitForEvent("filechooser");
-    await view.getByRole("menuitem", { name: "Import Tile Set…" }).click();
+    await settings.getByRole("button", { name: "Import Tile Set…" }).click();
     await (await chooser).setFiles(files);
   };
 
@@ -2624,9 +2622,10 @@ test("an imported tile set is kept in the browser, used, and can be removed", as
   ]);
   await expect(page.locator(".messages")).toContainText(/"notes\.png" can't be used as a tile set\. It isn't an image/);
   await expect(icon).toHaveCSS("background-image", /blob:/);
-  await bar.getByRole("menuitem", { name: "View" }).click();
-  await expect(view.getByRole("menuitemcheckbox", { name: "mine.bmp" })).toHaveAttribute("aria-checked", "true");
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  await expect(settings.getByRole("radio", { name: "mine.bmp" })).toBeChecked();
   await page.keyboard.press("Escape");
+  await expect(settings).toBeHidden();
 
   // kept for the next game
   await enterGame(page, `${name}b`);
@@ -2634,19 +2633,17 @@ test("an imported tile set is kept in the browser, used, and can be removed", as
   await expect(page.locator(".inv-icon").first()).toHaveCSS("background-image", /blob:/);
 
   page.on("dialog", (d) => d.accept());
-  await bar.getByRole("menuitem", { name: "View" }).click();
-  await view.getByRole("menuitem", { name: 'Remove "mine.bmp"...' }).click();
+  await (await openSettings(page, "Display")).getByRole("button", { name: 'Remove "mine.bmp"…' }).click();
   await expect(page.locator(".inv-icon").first()).toHaveCSS("background-image", /tiles64\.png/);
-  await bar.getByRole("menuitem", { name: "View" }).click();
-  await expect(view.getByRole("menuitemcheckbox", { name: "mine.bmp" })).toHaveCount(0);
+  await expect(settings.getByRole("radio", { name: "mine.bmp" })).toHaveCount(0);
 });
 
 test("an imported tile set the browser can't read this time stays the saved choice", async ({ page }) => {
   const name = `Kept${Date.now() % 100000}`;
   await startGame(page, name);
-  await page.getByRole("menubar").getByRole("menuitem", { name: "View" }).click();
+  const settings = await openSettings(page, "Display");
   const chooser = page.waitForEvent("filechooser");
-  await page.getByRole("menu", { name: "View" }).getByRole("menuitem", { name: "Import Tile Set…" }).click();
+  await settings.getByRole("button", { name: "Import Tile Set…" }).click();
   await (await chooser).setFiles({ name: "mine.bmp", mimeType: "image/bmp", buffer: readFileSync("public/tiles/tiles16.bmp") });
   await expect(page.locator(".inv-icon").first()).toHaveCSS("background-image", /blob:/);
 
@@ -2672,16 +2669,13 @@ test("a tile set the browser won't keep is used until the page closes, and says 
     };
   });
   await startGame(page, `Visit${Date.now() % 100000}`);
-  const bar = page.getByRole("menubar");
-  const view = page.getByRole("menu", { name: "View" });
-  await bar.getByRole("menuitem", { name: "View" }).click();
+  const settings = await openSettings(page, "Display");
   const chooser = page.waitForEvent("filechooser");
-  await view.getByRole("menuitem", { name: "Import Tile Set…" }).click();
+  await settings.getByRole("button", { name: "Import Tile Set…" }).click();
   await (await chooser).setFiles({ name: "mine.bmp", mimeType: "image/bmp", buffer: readFileSync("public/tiles/tiles16.bmp") });
   await expect(page.locator(".messages")).toContainText(/the tile set "mine\.bmp" will be gone when you close this page/);
   await expect(page.locator(".inv-icon").first()).toHaveCSS("background-image", /blob:/);
-  await bar.getByRole("menuitem", { name: "View" }).click();
-  await expect(view.getByRole("menuitemcheckbox", { name: "mine.bmp (until you close this page)" })).toHaveAttribute("aria-checked", "true");
+  await expect(settings.getByRole("radio", { name: "mine.bmp (until you close this page)" })).toBeChecked();
   // not kept as the choice, which the next page couldn't load
   expect(await page.evaluate(() => localStorage.getItem("nethack.tileSet"))).toBeNull();
 });
@@ -2720,13 +2714,10 @@ test("when the game ends, a dialog offers a new game under the same name, or the
   await quitGame();
 
   // the options editor's keys are its own, not the dialog's
-  const bar = page.getByRole("menubar");
-  await bar.getByRole("menuitem", { name: "Game" }).click();
-  await page.getByRole("menu", { name: "Game" }).getByRole("menuitem", { name: /Game Settings/ }).click();
-  const editor = page.getByRole("dialog", { name: "Game Settings" });
-  await editor.getByLabel("Options file", { exact: true }).press("Enter");
-  await expect(editor).toBeVisible();
-  await editor.getByRole("button", { name: "Cancel" }).click();
+  const settings = await openSettings(page, "NetHack Options");
+  await settings.getByLabel("Options file", { exact: true }).press("Enter");
+  await expect(settings).toBeVisible();
+  await settings.getByRole("button", { name: "Close" }).click();
 
   // Return starts another game at once, without going through the landing page
   await page.keyboard.press("Enter");
@@ -3055,9 +3046,11 @@ test("Choose Font sets the ASCII map's font and size, switches to ASCII, and is 
   const canvas = page.locator(".map canvas");
   const height = async () => Number(await canvas.getAttribute("height"));
   const tiled = await height();
+  const settings = page.getByRole("dialog", { name: "Settings" });
   const choose = async () => {
-    await page.getByRole("menubar").getByRole("menuitem", { name: "View" }).click();
-    await page.getByRole("menu", { name: "View" }).getByRole("menuitem", { name: "Choose Font…" }).click();
+    // the panel stays open under the font's dialog
+    if (!(await settings.isVisible())) await openSettings(page, "Display");
+    await settings.getByRole("button", { name: "Choose ASCII Font…" }).click();
     return page.getByRole("dialog", { name: "ASCII map font" });
   };
 
@@ -3068,7 +3061,7 @@ test("Choose Font sets the ASCII map's font and size, switches to ASCII, and is 
   await font.selectOption(family!);
   await dialog.getByLabel("Size").selectOption("24");
   await dialog.getByRole("button", { name: "OK" }).click();
-  await expect(page.getByRole("button", { name: "ASCII" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "ASCII", exact: true })).toHaveAttribute("aria-pressed", "true");
   // the font's lines set the rows, not the tiles
   await expect.poll(height).not.toBe(tiled);
   const chosen = await height();
@@ -3645,15 +3638,15 @@ test("Zoom to Fit shows the whole level as the window changes, stays on, and zoo
   await expect(button).toHaveAttribute("aria-pressed", "true");
 });
 
-test("combat numbers, attack motion and death fades can each be turned off from the View menu", async ({ page }) => {
+test("combat numbers, attack motion and death fades can each be turned off in Settings", async ({ page }) => {
   await startGame(page, `Calm${Date.now() % 100000}`);
-  const view = page.getByRole("menubar").getByRole("menuitem", { name: "View" });
+  const settings = await openSettings(page, "Display");
   for (const name of ["Show Combat Numbers", "Animate Attacks", "Animate Deaths"]) {
-    await view.click();
-    const item = page.getByRole("menu", { name: "View" }).getByRole("menuitemcheckbox", { name });
-    await expect(item).toHaveAttribute("aria-checked", "true");
-    await item.click();
+    const box = settings.getByRole("checkbox", { name });
+    await expect(box).toBeChecked();
+    await box.uncheck();
   }
+  await page.keyboard.press("Escape");
   await page.evaluate(() => {
     const w = window as unknown as { effects: number };
     w.effects = 0;
@@ -3675,20 +3668,18 @@ test("combat numbers, attack motion and death fades can each be turned off from 
   expect(await page.evaluate(() => (window as unknown as { effects: number }).effects)).toBe(0);
 });
 
-test("NetHack's own sounds can be chosen in the View menu instead, and the choice is kept", async ({ page }) => {
+test("NetHack's own sounds can be chosen in Settings instead, and the choice is kept", async ({ page }) => {
   await startGame(page, `Sound${Date.now() % 100000}`);
-  const view = page.getByRole("menubar").getByRole("menuitem", { name: "View" });
-  const pack = (name: string) => page.getByRole("menu", { name: "View" }).getByRole("menuitemcheckbox", { name });
-  await view.click();
-  await expect(pack("NetHack Modern Sounds")).toHaveAttribute("aria-checked", "true");
-  await pack("NetHack Sounds").click();
+  let settings = await openSettings(page, "Sound");
+  await expect(settings.getByRole("radio", { name: "NetHack Modern Sounds" })).toBeChecked();
+  await settings.getByRole("radio", { name: "NetHack Sounds", exact: true }).check();
   await page.reload();
   await untilPlaying(page);
-  await view.click();
-  await expect(pack("NetHack Sounds")).toHaveAttribute("aria-checked", "true");
-  await expect(pack("NetHack Modern Sounds")).toHaveAttribute("aria-checked", "false");
+  settings = await openSettings(page, "Sound");
+  await expect(settings.getByRole("radio", { name: "NetHack Sounds", exact: true })).toBeChecked();
+  await expect(settings.getByRole("radio", { name: "NetHack Modern Sounds" })).not.toBeChecked();
   // NetHack's own sounds have no loops
-  await expect(pack("Level Ambience")).toBeDisabled();
+  await expect(settings.getByRole("checkbox", { name: "Level Ambience" })).toBeDisabled();
   // the build puts NetHack's sound files beside the game, in a form the browser's Web Audio decodes
   const seconds = await page.evaluate(async () => {
     const bytes = await (await fetch("/sounds/nethack/sa2_xplevelup.wav")).arrayBuffer();
@@ -3711,16 +3702,52 @@ test("NetHack Modern's sounds play by default, with the level's ambience, which 
     return (await new AudioContext().decodeAudioData(bytes)).duration;
   });
   expect(seconds).toBeGreaterThan(1);
-  const view = page.getByRole("menubar").getByRole("menuitem", { name: "View" });
-  const item = (name: string) => page.getByRole("menu", { name: "View" }).getByRole("menuitemcheckbox", { name });
-  await view.click();
-  await expect(item("NetHack Modern Sounds")).toHaveAttribute("aria-checked", "true");
-  await expect(item("Level Ambience")).toHaveAttribute("aria-checked", "true");
-  await item("Level Ambience").click();
+  let settings = await openSettings(page, "Sound");
+  await expect(settings.getByRole("radio", { name: "NetHack Modern Sounds" })).toBeChecked();
+  await expect(settings.getByRole("checkbox", { name: "Level Ambience" })).toBeChecked();
+  await settings.getByRole("checkbox", { name: "Level Ambience" }).uncheck();
+  await expect(settings.getByRole("slider", { name: "Level ambience volume" })).toBeDisabled();
   await page.reload();
   await untilPlaying(page);
-  await view.click();
-  await expect(item("NetHack Modern Sounds")).toHaveAttribute("aria-checked", "true");
-  await expect(item("Level Ambience")).toHaveAttribute("aria-checked", "false");
+  settings = await openSettings(page, "Sound");
+  await expect(settings.getByRole("radio", { name: "NetHack Modern Sounds" })).toBeChecked();
+  await expect(settings.getByRole("checkbox", { name: "Level Ambience" })).not.toBeChecked();
+});
+
+test("the map's sound button turns all sound off and on, as the Game menu's Play Sounds does, and volumes are kept", async ({ page }) => {
+  await startGame(page, `Hush${Date.now() % 100000}`);
+  const off = page.getByRole("button", { name: "Turn Sound Off" });
+  await off.click();
+  const on = page.getByRole("button", { name: "Turn Sound On" });
+  await expect(on).toBeVisible();
+  await page.getByRole("menubar").getByRole("menuitem", { name: "Game" }).click();
+  const play = page.getByRole("menu", { name: "Game" }).getByRole("menuitemcheckbox", { name: "Play Sounds" });
+  await expect(play).toHaveAttribute("aria-checked", "false");
+  await page.keyboard.press("Escape");
+
+  // Settings says so, and can turn it back on
+  let settings = await openSettings(page, "Sound");
+  await expect(settings).toContainText("All sound is off.");
+  await settings.getByRole("slider", { name: "Effects volume" }).fill("40");
+  await settings.screenshot({ path: "test-results/settings-sound.png" });
+  await page.screenshot({ path: "test-results/settings-panel.png" });
+  await page.keyboard.press("Escape");
+  await expect(settings).toBeHidden();
+
+  await page.reload();
+  await untilPlaying(page);
+  await expect(on).toBeVisible();
+  settings = await openSettings(page, "Sound");
+  await expect(settings.getByRole("slider", { name: "Effects volume" })).toHaveValue("40");
+  await settings.getByRole("button", { name: "Turn Sound On" }).click();
+  await expect(settings).not.toContainText("All sound is off.");
+  await settings.getByRole("button", { name: "Restore Defaults" }).click();
+  await expect(settings.getByRole("slider", { name: "Effects volume" })).toHaveValue("100");
+  // the panel reopens on the tab last used
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(settings.getByRole("tab", { name: "Sound" })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Escape");
+  await expect(off).toBeVisible();
 });
 

@@ -36,7 +36,7 @@ export interface SoundContext {
 
 export interface SoundPack {
   id: SoundPackId;
-  /** As the View menu lists it. */
+  /** As Settings lists it. */
   title: string;
   /** Where its files are, under the site; one with a files.json there lists them. */
   dir?: string;
@@ -144,6 +144,11 @@ export class SoundChooser {
   loop(id: SoundPackId, place: string): Loop | null {
     const pack = soundPack(id);
     return pack.loop?.(place, this.context(pack)) ?? null;
+  }
+
+  /** A sound to try the volume with: gaining a level, which every pack with sounds has. */
+  sample(id: SoundPackId): Sound[] {
+    return this.event(id, { kind: "sound_achievement", turn: 0, achievement: 0, sa2: 0, value: 0, name: "xplevelup" });
   }
 
   accent(id: SoundPackId, place: string): Sound[] {

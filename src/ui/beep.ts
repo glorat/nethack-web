@@ -1,5 +1,11 @@
 // The browser has no system alert sound, so a short tone stands in for NSBeep.
 let audio: AudioContext | null = null;
+let on = true;
+
+/** Off silences every beep, with the rest of the page's sounds. */
+export function setBeepOn(sound: boolean) {
+  on = sound;
+}
 
 function wake(): AudioContext | null {
   try {
@@ -17,6 +23,7 @@ export function wakeBeep() {
 }
 
 export function beep() {
+  if (!on) return;
   const ctx = wake();
   // a suspended context would queue every beep to sound at once when it wakes
   if (ctx?.state !== "running") return;

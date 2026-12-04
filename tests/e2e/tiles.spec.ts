@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { openSettings } from "./settings";
 
 /** Answers the character-creation prompts until the map is showing. */
 async function startGame(page: Page, name: string) {
@@ -44,17 +45,13 @@ async function untilPlaying(page: Page) {
 const mapCellRatio = (page: Page) =>
   page.locator(".map canvas").evaluate((canvas) => canvas.height / 21 / (canvas.width / 80));
 
-test("the View menu switches to rectangular Geoduck tiles and back", async ({ page }) => {
+test("Settings switches to rectangular Geoduck tiles and back", async ({ page }) => {
   await startGame(page, `Tiles${Date.now() % 100000}`);
   const icon = page.locator(".inv-icon").first();
-  const bar = page.getByRole("menubar");
-  const view = page.getByRole("menu", { name: "View" });
-  const openView = () => bar.getByRole("menuitem", { name: "View" }).click();
+  const settings = await openSettings(page, "Display");
+  await expect(settings.getByRole("radio", { name: /Geoduck Tiles/ })).not.toBeChecked();
 
-  await openView();
-  await expect(view.getByRole("menuitemcheckbox", { name: /Geoduck Tiles/ })).toHaveAttribute("aria-checked", "false");
-
-  await view.getByRole("menuitemcheckbox", { name: /Geoduck Tiles/ }).click();
+  await settings.getByRole("radio", { name: /Geoduck Tiles/ }).check();
   await expect(icon).toHaveCSS("background-image", /geoduck15x25\.bmp/);
   // Geoduck's items keep their 15:25 shape by getting narrower, not taller
   await expect(icon).toHaveCSS("width", "14px");
@@ -70,8 +67,7 @@ test("the View menu switches to rectangular Geoduck tiles and back", async ({ pa
   await expect.poll(() => mapCellRatio(page)).toBeLessThan(1.78);
   await page.screenshot({ path: "test-results/geoduck-tiles.png" });
 
-  await openView();
-  await view.getByRole("menuitemcheckbox", { name: /Painted Tiles/ }).click();
+  await settings.getByRole("radio", { name: /Painted Tiles/ }).check();
   await expect(icon).toHaveCSS("background-image", /tiles64\.png/);
   await expect.poll(() => mapCellRatio(page)).toBeCloseTo(1, 3);
 });
@@ -81,8 +77,7 @@ test.describe("on a phone", () => {
 
   test("Geoduck's tall tiles keep their shape", async ({ page }) => {
     await startGame(page, `Phone${Date.now() % 100000}`);
-    await page.getByRole("menubar").getByRole("menuitem", { name: "View" }).click();
-    await page.getByRole("menu", { name: "View" }).getByRole("menuitemcheckbox", { name: /Geoduck Tiles/ }).click();
+    await (await openSettings(page, "Display")).getByRole("radio", { name: /Geoduck Tiles/ }).check();
     await expect(page.locator(".inv-icon").first()).toHaveCSS("background-image", /geoduck15x25\.bmp/);
     await expect.poll(() => mapCellRatio(page)).toBeGreaterThan(1.55);
     await page.screenshot({ path: "test-results/geoduck-phone.png" });
