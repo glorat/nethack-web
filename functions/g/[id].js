@@ -3,8 +3,7 @@ import { gameOf } from "../../src/online/game-id";
 import { sharePage } from "../../src/online/share";
 import { cached, onlyGet, upstream } from "../../edge/public-data.js";
 
-const unavailable = () =>
-  new Response("The game couldn't be loaded. Try again in a moment.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+const unavailable = () => new Response("The game couldn't be loaded. Try again in a moment.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
 
 export const onRequest = (context) => {
   const refused = onlyGet(context.request);
@@ -19,7 +18,13 @@ export const onRequest = (context) => {
     if (game && !found?.ok && found?.status !== 404) return unavailable();
     const data = found?.ok ? await found.json() : null;
     // the story is extra: without it the page still says how the game went
-    const story = data && told?.ok ? await told.json().then((s) => (Array.isArray(s?.chronicle) && Array.isArray(s?.achievements) ? s : null), () => null) : null;
+    const story =
+      data && told?.ok
+        ? await told.json().then(
+            (s) => (Array.isArray(s?.chronicle) && Array.isArray(s?.achievements) ? s : null),
+            () => null,
+          )
+        : null;
     return new Response(sharePage(origin, id, data, story), {
       status: data ? 200 : 404,
       // kept only whole, as a page kept for an hour without its story would hide it that long

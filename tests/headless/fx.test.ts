@@ -7,9 +7,7 @@ const DIRS: Record<string, [number, number]> = { h: [-1, 0], l: [1, 0], k: [0, -
 
 test("the front end's list of events is the core's", async () => {
   const g = await Session.start();
-  const core = Object.fromEntries(
-    parseFxSchema(g.fxSchema()).map((e) => [e.name, Object.fromEntries(e.fields.map((f) => [f.name, f.kind]))]),
-  );
+  const core = Object.fromEntries(parseFxSchema(g.fxSchema()).map((e) => [e.name, Object.fromEntries(e.fields.map((f) => [f.name, f.kind]))]));
   expect(core).toEqual(FX_EVENTS);
 });
 
@@ -90,9 +88,7 @@ test("throwing a dagger reports its to-hit roll against the monster in its way",
   await g.yn(key);
 
   const thrown = g.fx.filter((e) => e.kind === "attack" && e.attacker === 0);
-  expect(thrown).toEqual([
-    expect.objectContaining({ defender: expect.any(Number), x: x + dx, y: y + dy, sides: 20, seen: true, skill: SKILL.dagger, ranged: true }),
-  ]);
+  expect(thrown).toEqual([expect.objectContaining({ defender: expect.any(Number), x: x + dx, y: y + dy, sides: 20, seen: true, skill: SKILL.dagger, ranged: true })]);
   // thrown by hand, not fired
   expect(g.fx).toContainEqual(expect.objectContaining({ kind: "launch", thrower: 0, x, y, skill: SKILL.dagger, launcher: 0, seen: true }));
 });

@@ -22,7 +22,19 @@ const messages = [...omens(new Date()), ...cookie(pick(rumors(RUMORS)))];
 </template>
 
 <style scoped>
-.scene-messages { padding: 24px 16px 10px; font-size: 13px; }
-.scene-messages p { margin: 0; }
-.scene-map { display: flex; justify-content: center; padding: 16px; border-top: 1px dashed var(--rule); border-bottom: 1px dashed var(--rule); overflow: hidden; }
+.scene-messages {
+  padding: 24px 16px 10px;
+  font-size: 13px;
+}
+.scene-messages p {
+  margin: 0;
+}
+.scene-map {
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+  border-top: 1px dashed var(--rule);
+  border-bottom: 1px dashed var(--rule);
+  overflow: hidden;
+}
 </style>

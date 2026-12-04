@@ -9,9 +9,7 @@ import { headlessBoot, until } from "./harness";
 
 const TEXT = readFileSync(resolve(__dirname, "golden/valkyrie.txt"), "utf8");
 // the last turn of the recording's first session, where a pause would take hold if the core never let go
-const FIRST_SESSION_END = Math.max(
-  ...[...TEXT.slice(0, TEXT.indexOf(" end save")).matchAll(/^\d+ T (\d+)\b/gm)].map((m) => Number(m[1])),
-);
+const FIRST_SESSION_END = Math.max(...[...TEXT.slice(0, TEXT.indexOf(" end save")).matchAll(/^\d+ T (\d+)\b/gm)].map((m) => Number(m[1])));
 
 // a runner left going would boot cores that take over the shim's shared helpers from the next test's
 const running: ReplayRunner[] = [];
@@ -23,13 +21,15 @@ type Boots = (current: () => boolean) => BootCore;
 
 /** Changes what the core posts, or how long it takes, as a long game's core would. */
 function postingThrough(wrap: (post: (events: GameEvent[]) => void, events: GameEvent[]) => void) {
-  return (boots: Boots): Boots => (current) => (session, files, makeHost) =>
-    boots(current)(session, files, (m) => {
-      const host = makeHost(m);
-      const post = host.post.bind(host);
-      host.post = (events) => wrap(post, events);
-      return host;
-    });
+  return (boots: Boots): Boots =>
+    (current) =>
+    (session, files, makeHost) =>
+      boots(current)(session, files, (m) => {
+        const host = makeHost(m);
+        const post = host.post.bind(host);
+        host.post = (events) => wrap(post, events);
+        return host;
+      });
 }
 
 // the recording's first session can otherwise finish within one of the runner's yields
@@ -44,12 +44,17 @@ async function runner(turnsPerSecond: number, onEvents: (events: GameEvent[]) =>
   const seen: { progress: ReplayProgress } = {
     progress: { turn: 0, line: 0, playing: true, seeking: false, ended: null },
   };
-  const r = new ReplayRunner(TEXT, through(await headlessBoot()), {
-    events: onEvents,
-    replay: (m) => {
-      if (m.type === "replay_progress") seen.progress = m.progress;
+  const r = new ReplayRunner(
+    TEXT,
+    through(await headlessBoot()),
+    {
+      events: onEvents,
+      replay: (m) => {
+        if (m.type === "replay_progress") seen.progress = m.progress;
+      },
     },
-  }, turnsPerSecond);
+    turnsPerSecond,
+  );
   running.push(r);
   r.start();
   return { r, seen };
@@ -74,7 +79,12 @@ test("a seek to a recording line stops just past it, so what it did has happened
   await until(() => r.idle);
   expect(seen.progress.playing).toBe(false);
   expect(seen.progress.line - target).toBeLessThan(10);
-  const turnsBefore = [...lines.slice(0, seen.progress.line - 1).join("\n").matchAll(/^\d+ T (\d+)\b/gm)];
+  const turnsBefore = [
+    ...lines
+      .slice(0, seen.progress.line - 1)
+      .join("\n")
+      .matchAll(/^\d+ T (\d+)\b/gm),
+  ];
   expect(seen.progress.turn).toBe(Number(turnsBefore.at(-1)![1]));
 }, 30000);
 
@@ -88,7 +98,12 @@ test("a seek to a line after a save and restore arrives in the later session, at
   await until(() => r.idle);
   expect(seen.progress.line).toBeGreaterThan(restored + 1);
   expect(seen.progress.turn).toBeGreaterThanOrEqual(FIRST_SESSION_END);
-  const turnsBefore = [...lines.slice(0, seen.progress.line - 1).join("\n").matchAll(/^\d+ T (\d+)\b/gm)];
+  const turnsBefore = [
+    ...lines
+      .slice(0, seen.progress.line - 1)
+      .join("\n")
+      .matchAll(/^\d+ T (\d+)\b/gm),
+  ];
   expect(seen.progress.turn).toBe(Number(turnsBefore.at(-1)![1]));
 }, 30000);
 
@@ -150,15 +165,19 @@ test("a step left pending doesn't stop the replay after a seek to its first turn
 test("at speed, the page gets the game in a few sends, and ends up showing the same", async () => {
   let everyEvent = 0;
   let expected = initialState();
-  await replay(TEXT, (await headlessBoot())(() => true), {
-    post: (events) => {
-      everyEvent += events.length;
-      expected = applyEvents(expected, events);
+  await replay(
+    TEXT,
+    (await headlessBoot())(() => true),
+    {
+      post: (events) => {
+        everyEvent += events.length;
+        expected = applyEvents(expected, events);
+      },
+      pace: () => Promise.resolve(),
+      delay: () => Promise.resolve(),
+      bones: () => undefined,
     },
-    pace: () => Promise.resolve(),
-    delay: () => Promise.resolve(),
-    bones: () => undefined,
-  });
+  );
 
   let shown = initialState();
   let sends = 0;
@@ -177,9 +196,13 @@ test("at speed, the page gets the game in a few sends, and ends up showing the s
 
 test("a pause at speed shows the page all that has happened", async () => {
   let shown = initialState();
-  const { r, seen } = await runner(Infinity, (events) => {
-    shown = applyEvents(shown, events);
-  }, slowCore);
+  const { r, seen } = await runner(
+    Infinity,
+    (events) => {
+      shown = applyEvents(shown, events);
+    },
+    slowCore,
+  );
   await until(() => seen.progress.turn > 5);
   r.control({ action: "pause" });
   await until(() => r.idle);
@@ -192,9 +215,13 @@ test("a pause at speed shows the page all that has happened", async () => {
 test("bells are left out at speed, and kept at 1×", async () => {
   const bellFirst = async (turnsPerSecond: number) => {
     const bells: number[] = [];
-    const { seen } = await runner(turnsPerSecond, (events) => {
-      if (events.some((e) => e.type === "bell")) bells.push(1);
-    }, withBells);
+    const { seen } = await runner(
+      turnsPerSecond,
+      (events) => {
+        if (events.some((e) => e.type === "bell")) bells.push(1);
+      },
+      withBells,
+    );
     await until(() => seen.progress.turn >= 1);
     return bells.length;
   };

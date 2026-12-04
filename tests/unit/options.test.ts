@@ -2,9 +2,7 @@ import { expect, test } from "vitest";
 import { configFile, keptOption, OPTIONS_TEMPLATE, optionNames, optionSettings, savedOptionsFile, webOptions, withOption } from "../../src/port/options";
 
 test("the game's options go after the player's, leaving out any the player sets, so theirs win without a duplicate", () => {
-  expect(configFile("time,!autopickup,menucolors", "OPTIONS=autopickup,pickup_types:$\nOPTIONS=!time\n")).toBe(
-    "OPTIONS=autopickup,pickup_types:$\nOPTIONS=!time\nOPTIONS=menucolors\n",
-  );
+  expect(configFile("time,!autopickup,menucolors", "OPTIONS=autopickup,pickup_types:$\nOPTIONS=!time\n")).toBe("OPTIONS=autopickup,pickup_types:$\nOPTIONS=!time\nOPTIONS=menucolors\n");
   expect(configFile("time", "OPTIONS=notime")).toBe("OPTIONS=notime");
   expect(configFile("time", "")).toBe("\nOPTIONS=time\n");
 });
@@ -31,9 +29,7 @@ test("a file #saveoptions wrote keeps the player's menu colors but not the game'
 test("a saved file leaves the game's own options, the name and ascii_map to the game, and keeps the player's opt-outs", () => {
   // as the core writes it: only what differs from its defaults, so the player's !time and autopickup show as absences
   const saved = "# NetHack config\nOPTIONS=name:Agnes\nOPTIONS=role:random\nOPTIONS=ascii_map\nOPTIONS=menucolors\nOPTIONS=autodig\n";
-  expect(savedOptionsFile(saved, "time,!autopickup,menucolors")).toBe(
-    "# NetHack config\nOPTIONS=role:random\nOPTIONS=autodig\nOPTIONS=!time,autopickup\n",
-  );
+  expect(savedOptionsFile(saved, "time,!autopickup,menucolors")).toBe("# NetHack config\nOPTIONS=role:random\nOPTIONS=autodig\nOPTIONS=!time,autopickup\n");
 });
 
 test("an option is read as written, past !, no and spaces, in any case", () => {
@@ -57,9 +53,7 @@ test("an option the file doesn't set goes on a line at the end", () => {
 });
 
 test("an option set more than once is left set once, where it was first", () => {
-  expect(withOption("OPTIONS=number_pad:1\nOPTIONS=autodig,number_pad:3\n", "number_pad", "number_pad:-1")).toBe(
-    "OPTIONS=number_pad:-1\nOPTIONS=autodig\n",
-  );
+  expect(withOption("OPTIONS=number_pad:1\nOPTIONS=autodig,number_pad:3\n", "number_pad", "number_pad:-1")).toBe("OPTIONS=number_pad:-1\nOPTIONS=autodig\n");
 });
 
 test("an option the game asks to keep is kept as written, in place of how the file set it", () => {

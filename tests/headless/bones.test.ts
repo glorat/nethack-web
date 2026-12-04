@@ -63,7 +63,10 @@ test("a game that loaded bones replays them from the database, but not without i
   const saves = (await die(dead)).saves();
   const { g } = await haunted(saves);
   await g.send("ss");
-  const text = [...g.persisted].filter(([k]) => k.startsWith("replay/")).map(([, v]) => new TextDecoder().decode(v)).join("");
+  const text = [...g.persisted]
+    .filter(([k]) => k.startsWith("replay/"))
+    .map(([, v]) => new TextDecoder().decode(v))
+    .join("");
   expect(text.length).toBeLessThan(20000);
 
   expect((await replayRecording(text, g.persisted)).error).toBeNull();
@@ -94,5 +97,9 @@ test("a debug-mode game leaves waiting bones for a real game", async () => {
 test("a look for bones that finds none is recorded", async () => {
   const g = await (await Session.start({ pageSeed: 104, seedsVary: true })).skipText();
   await g.send("s");
-  expect(bare(g).filter((l) => l.startsWith("bones ")).every((l) => / -$/.test(l))).toBe(true);
+  expect(
+    bare(g)
+      .filter((l) => l.startsWith("bones "))
+      .every((l) => / -$/.test(l)),
+  ).toBe(true);
 });

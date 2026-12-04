@@ -73,8 +73,7 @@ export const loadLeaderboard = async (): Promise<LeaderboardEntry[]> => (await (
 export const loadAchievements = async (): Promise<Achievement[]> => (await (await server()).achievements()).achievements;
 
 /** A finished game's recording, or null if the server won't give one yet. */
-export const finishedGameRecording = async (game: string): Promise<string | null> =>
-  (await (await server()).watchGame({ game, sentAt: Date.now() }))?.recording ?? null;
+export const finishedGameRecording = async (game: string): Promise<string | null> => (await (await server()).watchGame({ game, sentAt: Date.now() }))?.recording ?? null;
 
 /** Whether the player is signed in, their handle, and their latest request for one. */
 export const loadProfile = async (): Promise<Profile> => (await server()).profile();

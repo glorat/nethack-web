@@ -37,7 +37,15 @@ const go = (chapter: ReplayChapter) => {
       <option v-for="s in REPLAY_SPEEDS" :key="s.label" :value="String(s.turnsPerSecond)">{{ s.label }}</option>
     </select>
     <span class="replay-track">
-      <input type="range" aria-label="Turn" min="0" :max="lastTurn" :value="progress.turn" :disabled="progress.seeking" @change="control({ action: 'seek', turn: Number(($event.target as HTMLInputElement).value) })" />
+      <input
+        type="range"
+        aria-label="Turn"
+        min="0"
+        :max="lastTurn"
+        :value="progress.turn"
+        :disabled="progress.seeking"
+        @change="control({ action: 'seek', turn: Number(($event.target as HTMLInputElement).value) })"
+      />
       <template v-if="lastTurn > 0">
         <!-- the chapter row below offers the same, for keyboards and screen readers -->
         <button
@@ -62,17 +70,47 @@ const go = (chapter: ReplayChapter) => {
     <button @click="emit('download')">Download</button>
     <button @click="emit('exit')">Exit Replay</button>
     <div v-if="chapters.length" class="replay-chapters" role="group" aria-label="Chapters">
-      <button v-for="(c, i) in chapters" :key="i" type="button" :class="`replay-chapter ${c.kind}`" :aria-current="i === current ? 'step' : undefined" :disabled="progress.seeking" @click="go(c)"><small>T{{ c.turn }}</small> {{ c.text }}</button>
+      <button v-for="(c, i) in chapters" :key="i" type="button" :class="`replay-chapter ${c.kind}`" :aria-current="i === current ? 'step' : undefined" :disabled="progress.seeking" @click="go(c)">
+        <small>T{{ c.turn }}</small> {{ c.text }}
+      </button>
     </div>
   </div>
 </template>
 
 <style scoped>
-.replay-track { position: relative; display: flex; flex: 1 1 160px; min-width: 120px; }
-.replay-track input[type="range"] { flex: 1; min-width: 0; }
-.replay-mark:disabled { cursor: default; opacity: 0.6; }
-.replay-chapters { display: flex; gap: 6px; overflow-x: auto; flex: 1 0 100%; padding: 2px 0; }
-.replay-chapter { flex: none; padding: 2px 10px; border-radius: 999px; font-size: 12px; }
-.replay-chapter small { color: var(--muted); font-variant-numeric: tabular-nums; }
-.replay-turn { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.replay-track {
+  position: relative;
+  display: flex;
+  flex: 1 1 160px;
+  min-width: 120px;
+}
+.replay-track input[type="range"] {
+  flex: 1;
+  min-width: 0;
+}
+.replay-mark:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.replay-chapters {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  flex: 1 0 100%;
+  padding: 2px 0;
+}
+.replay-chapter {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+.replay-chapter small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.replay-turn {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 </style>

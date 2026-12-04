@@ -74,7 +74,9 @@ const onKey = (e: KeyboardEvent) => {
       <div class="dialog-title">#</div>
       <input ref="input" autocomplete="off" placeholder="Extended command" @input="onInput" @keydown="onKey" />
       <div ref="list" class="ext-list">
-        <button v-for="c in shown" :key="c.index" :class="c === pick ? 'ext-item active' : 'ext-item'" @click="emit('done', c.index)"><span class="ext-name">{{ c.name }}</span><span class="ext-desc">{{ c.description }}</span></button>
+        <button v-for="c in shown" :key="c.index" :class="c === pick ? 'ext-item active' : 'ext-item'" @click="emit('done', c.index)">
+          <span class="ext-name">{{ c.name }}</span><span class="ext-desc">{{ c.description }}</span>
+        </button>
       </div>
       <div class="hint">Return runs the highlighted command, Esc cancels.</div>
       <div class="dialog-buttons">
@@ -85,6 +87,11 @@ const onKey = (e: KeyboardEvent) => {
 </template>
 
 <style scoped>
-.ext-name { font-family: var(--mono); min-width: 110px; }
-.ext-desc { color: var(--muted); }
+.ext-name {
+  font-family: var(--mono);
+  min-width: 110px;
+}
+.ext-desc {
+  color: var(--muted);
+}
 </style>

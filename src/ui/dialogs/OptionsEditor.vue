@@ -74,7 +74,11 @@ defineExpose({ checking, dirty });
     <div ref="common" class="settings-common">
       <label v-for="{ setting, written, choice: now } in settings" :key="setting.name" class="setting">
         <span class="setting-label">{{ setting.label }}</span>
-        <select :disabled="checking" :value="now === null ? -1 : setting.choices.indexOf(now)" @change="edit(choose(value, setting, setting.choices[Number(($event.target as HTMLSelectElement).value)]))">
+        <select
+          :disabled="checking"
+          :value="now === null ? -1 : setting.choices.indexOf(now)"
+          @change="edit(choose(value, setting, setting.choices[Number(($event.target as HTMLSelectElement).value)]))"
+        >
           <option v-if="written !== null" :value="-1" disabled>As in the file: {{ written }}</option>
           <option v-for="(choice, i) in setting.choices" :key="choice.label" :value="i">{{ choice.label }}</option>
         </select>
@@ -89,26 +93,71 @@ defineExpose({ checking, dirty });
     <ul>
       <template v-for="(p, i) in problems" :key="i">
         <li v-if="p.line === null">{{ p.message }}</li>
-        <li v-else><button type="button" class="link-inline" @click="showLine(p.line)">Line {{ p.line }}</button>: {{ p.message }}</li>
+        <li v-else>
+          <button type="button" class="link-inline" @click="showLine(p.line)">Line {{ p.line }}</button>: {{ p.message }}
+        </li>
       </template>
     </ul>
   </div>
   <div class="dialog-buttons">
-    <span class="hint">{{ failed ? "This browser won't keep the file; copy it somewhere safe." : problems.length ? "Fix these lines to save." : saved ? "Saved. Changes take effect when you start a new game." : "Changes take effect when you start a new game." }}</span>
+    <span class="hint">{{
+      failed
+        ? "This browser won't keep the file; copy it somewhere safe."
+        : problems.length
+          ? "Fix these lines to save."
+          : saved
+            ? "Saved. Changes take effect when you start a new game."
+            : "Changes take effect when you start a new game."
+    }}</span>
     <button :disabled="checking" @click="onDone(null)">{{ cancelLabel }}</button>
     <button class="primary" :disabled="checking" @click="void save()">{{ checking ? "Checking…" : saveLabel }}</button>
   </div>
 </template>
 
 <style scoped>
-.settings-body { display: grid; grid-template-columns: minmax(220px, 1fr) 2fr; gap: 14px; min-height: 0; }
-@media (max-width: 640px) {
-  .settings-body { grid-template-columns: 1fr; }
+.settings-body {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 2fr;
+  gap: 14px;
+  min-height: 0;
 }
-.settings-common { display: flex; flex-direction: column; gap: 12px; }
-.setting-label { font-size: 12px; color: var(--muted); }
-.options-text { font: 12px/1.4 var(--mono); height: 50vh; resize: vertical; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px; user-select: text; }
-.settings-problems ul { margin: 0; padding-left: 18px; }
-.settings-problems { color: var(--danger); font-size: 13px; max-height: 20vh; overflow: auto; }
-.hint { margin-right: auto; font-size: 12px; }
+@media (max-width: 640px) {
+  .settings-body {
+    grid-template-columns: 1fr;
+  }
+}
+.settings-common {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.setting-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.options-text {
+  font: 12px/1.4 var(--mono);
+  height: 50vh;
+  resize: vertical;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  user-select: text;
+}
+.settings-problems ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.settings-problems {
+  color: var(--danger);
+  font-size: 13px;
+  max-height: 20vh;
+  overflow: auto;
+}
+.hint {
+  margin-right: auto;
+  font-size: 12px;
+}
 </style>

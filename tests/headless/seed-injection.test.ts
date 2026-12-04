@@ -29,7 +29,11 @@ function once(from: number, seed: number): (turn: number) => number | null {
   };
 }
 
-const lines = (text: string) => text.split("\n").filter(Boolean).map((l) => l.slice(l.indexOf(" ") + 1));
+const lines = (text: string) =>
+  text
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => l.slice(l.indexOf(" ") + 1));
 const turns = (text: string) => lines(text).filter((l) => l.startsWith("T "));
 const lastTurn = (g: Session) => Number(turns(g.recorded.join("\n")).at(-1)!.split(" ")[1]);
 
@@ -47,7 +51,10 @@ test("a seed injected between turns changes the game from there, and the recordi
   expect(at).toBeGreaterThan(0);
   expect(recorded.filter((l) => l.startsWith("reseed "))).toHaveLength(1);
   // after that turn's checks, before its first command
-  const turn = recorded.slice(0, at).filter((l) => l.startsWith("T ")).at(-1)!;
+  const turn = recorded
+    .slice(0, at)
+    .filter((l) => l.startsWith("T "))
+    .at(-1)!;
   expect(Number(turn.split(" ")[1])).toBeGreaterThanOrEqual(10);
   expect(recorded[at + 1]).toMatch(/^[kc] /);
 
@@ -94,7 +101,14 @@ test("a game left open after injected seeds comes back by replaying them, and go
 test("a seed the core can't take, or a hook that fails, leaves the game as it would have been", async () => {
   const plain = await (await Session.start({ pageSeed: 7, options: "time" })).skipText();
   await play(plain);
-  for (const injectSeed of [once(10, 2 ** 32), once(10, -1), once(10, 1.5), () => { throw new Error("no seed"); }]) {
+  for (const injectSeed of [
+    once(10, 2 ** 32),
+    once(10, -1),
+    once(10, 1.5),
+    () => {
+      throw new Error("no seed");
+    },
+  ]) {
     const g = await (await Session.start({ pageSeed: 7, options: "time", injectSeed })).skipText();
     await play(g);
     expect(g.recorded.join("\n")).not.toMatch(/ reseed /);

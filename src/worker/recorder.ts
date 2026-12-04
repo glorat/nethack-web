@@ -102,7 +102,10 @@ function lastLine(text: string): string {
 /** The files a game's recording is kept in, in order. */
 export function chunkNames(fs: FS, dir: string): string[] {
   if (!fs.analyzePath(dir).exists) return [];
-  return fs.readdir(dir).filter((f) => /^\d+$/.test(f)).sort();
+  return fs
+    .readdir(dir)
+    .filter((f) => /^\d+$/.test(f))
+    .sort();
 }
 
 export function readRecording(fs: FS, dir: string): string {
@@ -183,8 +186,7 @@ export class Recorder implements GameHost {
   }
 
   post(events: GameEvent[]): void {
-    for (const e of events)
-      if (e.type === "status") for (const [k, v] of Object.entries(e.fields)) this.status[k] = v.text;
+    for (const e of events) if (e.type === "status") for (const [k, v] of Object.entries(e.fields)) this.status[k] = v.text;
     this.send();
     this.inner.post(events);
   }
@@ -367,10 +369,7 @@ export class Recorder implements GameHost {
       for (const f of chunks) this.fs.unlink(`${dir}/${f}`);
       if (!this.fs.analyzePath(dir).exists) this.fs.mkdir(dir);
       this.lastInjection = null;
-      lines.push(
-        `nhrec ${FORMAT}`,
-        `session ${resumed ? "unrecorded" : "new"} ${time} tz=${zoneText(this.utcOffset())}`,
-      );
+      lines.push(`nhrec ${FORMAT}`, `session ${resumed ? "unrecorded" : "new"} ${time} tz=${zoneText(this.utcOffset())}`);
     }
     // read again at every start, so they can change between sessions
     lines.push(`opt ${JSON.stringify(this.start.options)}`, `rc ${JSON.stringify(this.start.config)}`);

@@ -12,13 +12,36 @@ const MINOR_TROUBLES = new Set(["BLIND", "CONF", "DEAF", "HALLU", "PARLYZ", "SUB
 const MOVEMENT = new Set(["LEV", "FLY", "RIDE"]);
 
 const CONDITION_LABELS: Record<string, string> = {
-  BAREH: "Bare-handed", BLIND: "Blind", BUSY: "Busy", CONF: "Confused", DEAF: "Deaf",
-  ELF_IRON: "Iron", FLY: "Flying", FOODPOIS: "Food poisoned", GLOWHANDS: "Glowing hands",
-  GRAB: "Grabbed", HALLU: "Hallucinating", HELD: "Held", ICY: "Icy", INLAVA: "In lava",
-  LEV: "Levitating", PARLYZ: "Paralyzed", RIDE: "Riding", SLEEPING: "Asleep", SLIME: "Slimed",
-  SLIPPERY: "Slippery", STONE: "Stoning", STRNGL: "Strangled", STUN: "Stunned",
-  SUBMERGED: "Underwater", TERMILL: "Ill", TETHERED: "Tethered", TRAPPED: "Trapped",
-  UNCONSC: "Unconscious", WOUNDEDL: "Wounded legs", HOLDING: "Holding",
+  BAREH: "Bare-handed",
+  BLIND: "Blind",
+  BUSY: "Busy",
+  CONF: "Confused",
+  DEAF: "Deaf",
+  ELF_IRON: "Iron",
+  FLY: "Flying",
+  FOODPOIS: "Food poisoned",
+  GLOWHANDS: "Glowing hands",
+  GRAB: "Grabbed",
+  HALLU: "Hallucinating",
+  HELD: "Held",
+  ICY: "Icy",
+  INLAVA: "In lava",
+  LEV: "Levitating",
+  PARLYZ: "Paralyzed",
+  RIDE: "Riding",
+  SLEEPING: "Asleep",
+  SLIME: "Slimed",
+  SLIPPERY: "Slippery",
+  STONE: "Stoning",
+  STRNGL: "Strangled",
+  STUN: "Stunned",
+  SUBMERGED: "Underwater",
+  TERMILL: "Ill",
+  TETHERED: "Tethered",
+  TRAPPED: "Trapped",
+  UNCONSC: "Unconscious",
+  WOUNDEDL: "Wounded legs",
+  HOLDING: "Holding",
 };
 
 const HUNGER_TIPS: Record<string, string> = {
@@ -32,10 +55,8 @@ const HUNGER_TIPS: Record<string, string> = {
 
 const ENCUMBRANCE_TIPS: Record<string, string> = {
   Burdened: "You're carrying a lot, so you move more slowly. Drop something to speed up.",
-  Stressed:
-    "You're carrying too much: you're slow, can't go upstairs, don't heal while you move, and can't move at all when badly hurt. Drop something.",
-  Strained:
-    "You're carrying far too much: you're very slow, can't go upstairs, moving and fighting hurt you, and you can't move at all when badly hurt. Drop things.",
+  Stressed: "You're carrying too much: you're slow, can't go upstairs, don't heal while you move, and can't move at all when badly hurt. Drop something.",
+  Strained: "You're carrying far too much: you're very slow, can't go upstairs, moving and fighting hurt you, and you can't move at all when badly hurt. Drop things.",
   Overtaxed: "You can barely move under all you carry, and can't fight, pick things up, eat, read or cast spells. Drop things now.",
   Overloaded: "You can't move under all you carry. Drop things now.",
 };
@@ -62,11 +83,9 @@ const CONDITION_TIPS: Record<string, string> = {
   PARLYZ: "You can't move or act until this wears off.",
   RIDE: "You're riding, so you move at your steed's speed.",
   SLEEPING: "You're asleep and can't act until you wake.",
-  SLIME:
-    "You're turning into green slime and will die in a few turns unless you're cured. Burning it off, such as by zapping fire at yourself or reading a scroll of fire, or praying can save you.",
+  SLIME: "You're turning into green slime and will die in a few turns unless you're cured. Burning it off, such as by zapping fire at yourself or reading a scroll of fire, or praying can save you.",
   SLIPPERY: "Your fingers are slippery, so you'll drop the weapon you hold, and rings may slide off bare hands. It wears off.",
-  STONE:
-    "You're turning to stone and will die in a few turns. Eating a lizard or acidic corpse, drinking acid, or praying can save you.",
+  STONE: "You're turning to stone and will die in a few turns. Eating a lizard or acidic corpse, drinking acid, or praying can save you.",
   STRNGL: "You're being strangled and will die in a few turns. If it's your amulet, take it off; otherwise pray.",
   STUN: "You're stunned, so you'll stagger in random directions and can't cast spells.",
   SUBMERGED: "You're underwater, so you can't see far.",
@@ -100,18 +119,54 @@ export type StatName = keyof typeof STAT_TIPS;
 
 /** What to search the NetHack Wiki for, for each stat. */
 export const STAT_WIKI: Record<StatName, string> = {
-  BL_HP: "Hit points", BL_ENE: "Energy", BL_STR: "Strength", BL_DX: "Dexterity", BL_CO: "Constitution",
-  BL_IN: "Intelligence", BL_WI: "Wisdom", BL_CH: "Charisma", BL_AC: "Armor class", BL_XP: "Experience level",
-  BL_HD: "Hit dice", BL_GOLD: "Gold", BL_EXP: "Experience points", BL_TIME: "Turn", BL_SCORE: "Score",
+  BL_HP: "Hit points",
+  BL_ENE: "Energy",
+  BL_STR: "Strength",
+  BL_DX: "Dexterity",
+  BL_CO: "Constitution",
+  BL_IN: "Intelligence",
+  BL_WI: "Wisdom",
+  BL_CH: "Charisma",
+  BL_AC: "Armor class",
+  BL_XP: "Experience level",
+  BL_HD: "Hit dice",
+  BL_GOLD: "Gold",
+  BL_EXP: "Experience points",
+  BL_TIME: "Turn",
+  BL_SCORE: "Score",
 };
 
 const CONDITION_WIKI: Record<string, string> = {
-  BAREH: "Bare-handed combat", BLIND: "Blindness", BUSY: "Occupation", CONF: "Confusion", DEAF: "Deafness",
-  ELF_IRON: "Iron", FLY: "Flying", FOODPOIS: "Food poisoning", GLOWHANDS: "Scroll of confuse monster",
-  GRAB: "Drowning", HALLU: "Hallucination", HELD: "Sticky", HOLDING: "Sticky", ICY: "Ice", INLAVA: "Lava",
-  LEV: "Levitation", PARLYZ: "Paralysis", RIDE: "Riding", SLEEPING: "Sleep", SLIME: "Sliming",
-  SLIPPERY: "Slippery fingers", STONE: "Stoning", STRNGL: "Strangulation", STUN: "Stun", SUBMERGED: "Underwater",
-  TERMILL: "Illness", TETHERED: "Heavy iron ball", TRAPPED: "Trap", UNCONSC: "Fainting", WOUNDEDL: "Wounded legs",
+  BAREH: "Bare-handed combat",
+  BLIND: "Blindness",
+  BUSY: "Occupation",
+  CONF: "Confusion",
+  DEAF: "Deafness",
+  ELF_IRON: "Iron",
+  FLY: "Flying",
+  FOODPOIS: "Food poisoning",
+  GLOWHANDS: "Scroll of confuse monster",
+  GRAB: "Drowning",
+  HALLU: "Hallucination",
+  HELD: "Sticky",
+  HOLDING: "Sticky",
+  ICY: "Ice",
+  INLAVA: "Lava",
+  LEV: "Levitation",
+  PARLYZ: "Paralysis",
+  RIDE: "Riding",
+  SLEEPING: "Sleep",
+  SLIME: "Sliming",
+  SLIPPERY: "Slippery fingers",
+  STONE: "Stoning",
+  STRNGL: "Strangulation",
+  STUN: "Stun",
+  SUBMERGED: "Underwater",
+  TERMILL: "Illness",
+  TETHERED: "Heavy iron ball",
+  TRAPPED: "Trap",
+  UNCONSC: "Fainting",
+  WOUNDEDL: "Wounded legs",
 };
 
 /** Fainting, Fainted and Starved are dangerous. */
@@ -142,14 +197,12 @@ export interface Badge {
 
 /** Hunger first, then encumbrance, then the conditions in the core's order. */
 export function statusBadges(conditions: string[], hunger: string, encumbrance: string): Badge[] {
-  const badges = conditions.map(
-    (c): Badge => ({
-      label: CONDITION_LABELS[c] ?? c,
-      severity: conditionSeverity(c),
-      tip: CONDITION_TIPS[c],
-      wiki: CONDITION_WIKI[c],
-    }),
-  );
+  const badges = conditions.map((c): Badge => ({
+    label: CONDITION_LABELS[c] ?? c,
+    severity: conditionSeverity(c),
+    tip: CONDITION_TIPS[c],
+    wiki: CONDITION_WIKI[c],
+  }));
   const cap = encumbrance.trim();
   if (cap) badges.unshift({ label: cap, severity: encumbranceSeverity(cap), tip: ENCUMBRANCE_TIPS[cap], wiki: "Encumbrance" });
   const hu = hunger.trim();

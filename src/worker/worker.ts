@@ -245,12 +245,16 @@ async function start({ assetBase, options, config, shadowed, authority }: StartO
   const replaySaved = async (text: string) => {
     const progress = comingBack(text, true);
     try {
-      return await replay(text, replayBoot(createModule, assetBase, () => true), {
-        post: () => {},
-        pace: paceTurns(progress.turn),
-        delay: () => Promise.resolve(),
-        bones: () => undefined,
-      });
+      return await replay(
+        text,
+        replayBoot(createModule, assetBase, () => true),
+        {
+          post: () => {},
+          pace: paceTurns(progress.turn),
+          delay: () => Promise.resolve(),
+          bones: () => undefined,
+        },
+      );
     } finally {
       progress.done();
     }
@@ -404,14 +408,10 @@ self.onmessage = (ev: MessageEvent<UiMessage>) => {
   const msg = ev.data;
   switch (msg.type) {
     case "start":
-      start(msg.start).catch((e) =>
-        send({ type: "events", events: [{ type: "error", text: String(e?.stack ?? e) }] }),
-      );
+      start(msg.start).catch((e) => send({ type: "events", events: [{ type: "error", text: String(e?.stack ?? e) }] }));
       break;
     case "replay":
-      startReplay(msg.assetBase, msg.text, msg.turnsPerSecond).catch((e) =>
-        send({ type: "events", events: [{ type: "error", text: String(e?.stack ?? e) }] }),
-      );
+      startReplay(msg.assetBase, msg.text, msg.turnsPerSecond).catch((e) => send({ type: "events", events: [{ type: "error", text: String(e?.stack ?? e) }] }));
       break;
     case "replay_control":
       // one sent with the replay, such as a seek to where a link points, comes before the core has loaded
@@ -419,9 +419,7 @@ self.onmessage = (ev: MessageEvent<UiMessage>) => {
       else early.push(msg.control);
       break;
     case "shadow":
-      startShadow(msg.assetBase).catch((e) =>
-        send({ type: "shadow_status", status: { state: "mismatch", turn: 0, message: String(e?.stack ?? e) } }),
-      );
+      startShadow(msg.assetBase).catch((e) => send({ type: "shadow_status", status: { state: "mismatch", turn: 0, message: String(e?.stack ?? e) } }));
       break;
     case "shadow_before":
     case "shadow_lines":
@@ -429,10 +427,12 @@ self.onmessage = (ev: MessageEvent<UiMessage>) => {
       break;
     case "debug_files": {
       const db = module && new BonesDb(module.FS);
-      const bones = Object.fromEntries(msg.hashes.flatMap((h) => {
-        const data = db?.get(h);
-        return data ? [[h, data]] : [];
-      }));
+      const bones = Object.fromEntries(
+        msg.hashes.flatMap((h) => {
+          const data = db?.get(h);
+          return data ? [[h, data]] : [];
+        }),
+      );
       send({ type: "debug_files", id: msg.id, files: module ? gameFiles(module) : {}, bones });
       break;
     }

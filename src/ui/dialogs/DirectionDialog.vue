@@ -85,10 +85,15 @@ const vertical = computed(() => [
     <div ref="panel" class="dialog direction-dialog" role="dialog">
       <div class="dialog-title">{{ query }}</div>
       <div class="direction-grid">
-        <button v-for="(b, i) in grid" :key="i" class="direction" @click="emit('done', b.key)"><span class="direction-key">{{ b.key }}</span><span v-if="b.arrow" class="direction-arrow">{{ b.arrow }}</span><span v-if="b.label">{{ b.label }}</span></button>
+        <button v-for="(b, i) in grid" :key="i" class="direction" @click="emit('done', b.key)">
+          <span class="direction-key">{{ b.key }}</span><span v-if="b.arrow" class="direction-arrow">{{ b.arrow }}</span
+          ><span v-if="b.label">{{ b.label }}</span>
+        </button>
       </div>
       <div class="direction-vertical">
-        <button v-for="(b, i) in vertical" :key="i" class="direction" @click="emit('done', b.key)"><span class="direction-key">{{ b.key }}</span><span v-if="b.label">{{ b.label }}</span></button>
+        <button v-for="(b, i) in vertical" :key="i" class="direction" @click="emit('done', b.key)">
+          <span class="direction-key">{{ b.key }}</span><span v-if="b.label">{{ b.label }}</span>
+        </button>
       </div>
       <div class="hint">s also means self, ? lists the directions, Esc cancels.</div>
       <div class="dialog-buttons">
@@ -99,9 +104,29 @@ const vertical = computed(() => [
 </template>
 
 <style scoped>
-.direction-dialog { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 0; width: calc(3 * 64px + 2 * 6px + 28px + 2px); }
-.direction-grid { display: grid; grid-template-columns: repeat(3, 64px); gap: 6px; }
-.direction-vertical { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.direction-key { font-family: var(--mono); color: var(--muted); }
-.direction-arrow { font-size: 18px; }
+.direction-dialog {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 0;
+  width: calc(3 * 64px + 2 * 6px + 28px + 2px);
+}
+.direction-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 64px);
+  gap: 6px;
+}
+.direction-vertical {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.direction-key {
+  font-family: var(--mono);
+  color: var(--muted);
+}
+.direction-arrow {
+  font-size: 18px;
+}
 </style>

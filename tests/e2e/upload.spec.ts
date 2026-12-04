@@ -23,7 +23,10 @@ async function untilPlaying(page: Page, name: string, mode: "online" | "offline"
   await picker.waitFor();
   // a human can be any role, and roles the race can\'t play are disabled
   await picker.getByRole("listbox", { name: "Race" }).getByRole("option", { name: "human" }).click();
-  await picker.getByRole("listbox", { name: "Role" }).getByRole("option", { name: /Valkyrie/ }).click();
+  await picker
+    .getByRole("listbox", { name: "Role" })
+    .getByRole("option", { name: /Valkyrie/ })
+    .click();
   await picker.getByRole("listbox", { name: "Race" }).locator("button:not([disabled])").first().click();
   for (const group of ["Gender", "Alignment"]) await picker.getByRole("radiogroup", { name: group }).locator("button:not([disabled])").first().click();
   await picker.getByRole("button", { name: "Play" }).click();
@@ -180,7 +183,15 @@ async function expectUploaded(page: Page, game: string, text: string): Promise<S
 }
 
 /** Sweeps everything on the emulators, as the server's schedule would, and reads the game back. */
-function sweepAndRead(game: string): { recording: string; batches: number; segments: number; finished?: boolean; validation?: Record<string, unknown>; xlog?: string; result?: Record<string, unknown> } {
+function sweepAndRead(game: string): {
+  recording: string;
+  batches: number;
+  segments: number;
+  finished?: boolean;
+  validation?: Record<string, unknown>;
+  xlog?: string;
+  result?: Record<string, unknown>;
+} {
   const out = execFileSync("node", ["lib/scripts/sweep-and-read.js", game], { cwd: "../nethack-server/functions", encoding: "utf8" });
   // the server's own logging goes to stdout too, ahead of the answer
   return JSON.parse(out.trim().split("\n").at(-1)!);
@@ -234,10 +245,9 @@ test("a whole game can be rebuilt from the server and replayed", async ({ page }
   // the one sign-in serves both the database and the function
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.serverUid)).toBeTruthy();
   const uid = await page.evaluate(() => document.documentElement.dataset.serverUid!);
-  const direct = await page.request.get(
-    `${FIRESTORE}/v1/projects/demo-nethack/databases/(default)/documents/users/${uid}/games/${game}/batches?pageSize=1`,
-    { headers: { Authorization: "Bearer owner" } },
-  );
+  const direct = await page.request.get(`${FIRESTORE}/v1/projects/demo-nethack/databases/(default)/documents/users/${uid}/games/${game}/batches?pageSize=1`, {
+    headers: { Authorization: "Bearer owner" },
+  });
   expect(((await direct.json()) as { documents?: unknown[] }).documents).toHaveLength(1);
 
   await page.evaluate((rebuilt) => localStorage.setItem("nethack.lastGame", rebuilt), rebuildRecording(batches));
@@ -634,7 +644,10 @@ test.describe("in Tokyo", () => {
     await picker.waitFor({ timeout: 15_000 });
     // a human can be any role, and roles the race can\'t play are disabled
     await picker.getByRole("listbox", { name: "Race" }).getByRole("option", { name: "human" }).click();
-    await picker.getByRole("listbox", { name: "Role" }).getByRole("option", { name: /Valkyrie/ }).click();
+    await picker
+      .getByRole("listbox", { name: "Role" })
+      .getByRole("option", { name: /Valkyrie/ })
+      .click();
     await picker.getByRole("listbox", { name: "Race" }).locator("button:not([disabled])").first().click();
     for (const group of ["Gender", "Alignment"]) await picker.getByRole("radiogroup", { name: group }).locator("button:not([disabled])").first().click();
     await picker.getByRole("button", { name: "Play" }).click();
@@ -649,7 +662,10 @@ test.describe("in Tokyo", () => {
     await expect(first).toHaveText(`Continue Online as ${name}`);
     await expect(first).toHaveClass(/primary/);
     await page.getByRole("button", { name: `Play Online as ${name}` }).click();
-    await page.locator(".online-games").getByRole("link", { name: new RegExp(name) }).click();
+    await page
+      .locator(".online-games")
+      .getByRole("link", { name: new RegExp(name) })
+      .click();
     await page.locator(".stats-title").waitFor({ timeout: 15_000 });
     await afterPrompts(page);
     expect(await gameId(page)).toBe(game);
@@ -702,7 +718,11 @@ test("a long name fits on a phone", async ({ page }) => {
   await page.getByLabel("Who are you?").fill("W".repeat(31));
   await page.getByRole("button", { name: "Play Online" }).click();
   await page.getByRole("button", { name: /^Start New Game/ }).waitFor();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && !!document.querySelector(".landing") && document.querySelector(".landing")!.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth && !!document.querySelector(".landing") && document.querySelector(".landing")!.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
 });
 
 test("the landing page says when it can't reach the server, and offline still plays", async ({ page }) => {
@@ -1209,7 +1229,27 @@ test("the leaderboard ranks a game under its player's handle, never the characte
       data: { fields },
     });
   const text = (value: string) => ({ stringValue: value });
-  await result({ projection: { mapValue: { fields: { result: { mapValue: { fields: { points: { integerValue: String(points) }, role: text("Val"), race: text("Hum"), death: text("ascended"), name: text(name), game: text(game), endedAt: text(new Date().toISOString()) } } } } } } });
+  await result({
+    projection: {
+      mapValue: {
+        fields: {
+          result: {
+            mapValue: {
+              fields: {
+                points: { integerValue: String(points) },
+                role: text("Val"),
+                race: text("Hum"),
+                death: text("ascended"),
+                name: text(name),
+                game: text(game),
+                endedAt: text(new Date().toISOString()),
+              },
+            },
+          },
+        },
+      },
+    },
+  });
   try {
     await page.reload();
     const first = page.locator(".leaderboard li").first();
@@ -1245,7 +1285,12 @@ test("the landing page lists every online game in progress, latest first, once t
     localStorage.setItem("nethack-web.lastMode", "online");
     localStorage.setItem("nethack-web.onlineName", "Someone");
   });
-  const game = (n: number, name: string) => ({ game: `${n}${n}${n}${n}${n}${n}${n}${n}-${n}${n}${n}${n}-4${n}${n}${n}-8${n}${n}${n}-${`${n}`.repeat(12)}`, name, startedAt: Date.UTC(2026, 10, n), lastPlayedAt: Date.UTC(2026, 10, n, 12) });
+  const game = (n: number, name: string) => ({
+    game: `${n}${n}${n}${n}${n}${n}${n}${n}-${n}${n}${n}${n}-4${n}${n}${n}-8${n}${n}${n}-${`${n}`.repeat(12)}`,
+    name,
+    startedAt: Date.UTC(2026, 10, n),
+    lastPlayedAt: Date.UTC(2026, 10, n, 12),
+  });
   let games = [game(1, "Older")];
   await page.route(/\/europe-west1\/user$/, async (route) => {
     if ((route.request().postDataJSON() as { data?: { method?: string } }).data?.method !== "listGames") return route.fallback();

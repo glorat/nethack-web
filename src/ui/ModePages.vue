@@ -90,5 +90,11 @@ watchEffect(() => {
 </template>
 
 <style scoped>
-.landing-bar-end { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 4px 18px; }
+.landing-bar-end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 4px 18px;
+}
 </style>

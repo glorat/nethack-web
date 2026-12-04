@@ -5,16 +5,7 @@ import type { Answer, GameEvent, GameRequest } from "../protocol";
 import { Game, type GameHost, type Input, RESUMING } from "./game";
 import type { NetHackModule } from "./memory";
 import type { Recorder } from "./recorder";
-import {
-  type BootCore,
-  parseRecording,
-  type RecordedSession,
-  replay,
-  ReplayError,
-  type ReplayHooks,
-  type ReplayHost,
-  writeSaveFiles,
-} from "./replayer";
+import { type BootCore, parseRecording, type RecordedSession, replay, ReplayError, type ReplayHooks, type ReplayHost, writeSaveFiles } from "./replayer";
 
 const OUT: unique symbol = Symbol("out");
 // as long as Game pauses for the core's delay_output
@@ -136,12 +127,7 @@ export interface ResumeCores {
  * Replays `text` up to its end. Rejects, with /save untouched, if the game
  * goes differently; the core for the last session is then to be abandoned.
  */
-export async function resumeGame(
-  text: string,
-  cores: ResumeCores,
-  post: (events: GameEvent[]) => void,
-  turn?: (turn: number) => void,
-): Promise<void> {
+export async function resumeGame(text: string, cores: ResumeCores, post: (events: GameEvent[]) => void, turn?: (turn: number) => void): Promise<void> {
   const { sessions } = parseRecording(text);
   const last = sessions.length - 1;
   let at = 0;
@@ -172,12 +158,7 @@ export async function resumeToLastGood(text: string, play: (text: string) => Pro
 }
 
 /** The host for the core that carries on: hides the replay, then shows the player where it got to. */
-export function resumedHost(
-  replayed: ReplayHost,
-  text: string,
-  recorder: Recorder,
-  flush: () => void,
-): ResumedHost {
+export function resumedHost(replayed: ReplayHost, text: string, recorder: Recorder, flush: () => void): ResumedHost {
   return new ResumedHost(replayed, () => {
     const cut = recorder.carryOn(text, replayed.status);
     flush();
@@ -206,23 +187,28 @@ export interface ResumeHere {
 /** Brings the game in `text` back unseen, going back to its last good line if it must. Rejects if it can't. */
 export function resumeUnseen(text: string, here: ResumeHere): Promise<void> {
   let held = new HeldEvents();
-  return resumeToLastGood(text, async (text) => resumeGame(
-    text,
-    {
-      bones: here.bones,
-      boot: await here.boot(),
-      bootLast: async (session, files, makeHost) => {
-        held = new HeldEvents();
-        let replayed: ReplayHost | null = null;
-        const m = await here.load(session, (why) => replayed?.stopped(why));
-        here.place(m, files);
-        replayed = makeHost(m);
-        const game = new Game(m, resumedHost(replayed, text, here.recorder(m, session), () => here.show(held.all())));
-        replayed.game = game;
-        here.run(m, game);
+  return resumeToLastGood(text, async (text) =>
+    resumeGame(
+      text,
+      {
+        bones: here.bones,
+        boot: await here.boot(),
+        bootLast: async (session, files, makeHost) => {
+          held = new HeldEvents();
+          let replayed: ReplayHost | null = null;
+          const m = await here.load(session, (why) => replayed?.stopped(why));
+          here.place(m, files);
+          replayed = makeHost(m);
+          const game = new Game(
+            m,
+            resumedHost(replayed, text, here.recorder(m, session), () => here.show(held.all())),
+          );
+          replayed.game = game;
+          here.run(m, game);
+        },
       },
-    },
-    (events) => held.add(events),
-    here.turn,
-  ));
+      (events) => held.add(events),
+      here.turn,
+    ),
+  );
 }

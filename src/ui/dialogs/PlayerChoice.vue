@@ -5,7 +5,9 @@ const emit = defineEmits<{ activate: []; change: [i: number] }>();
 
 <template>
   <div :class="active ? 'player-choice active' : 'player-choice'" role="radiogroup" :aria-label="label" :aria-keyshortcuts="jump" @pointerdown="emit('activate')" @focus.capture="emit('activate')">
-    <span class="player-choice-label">{{ label }} <kbd aria-hidden="true">{{ jump }}</kbd></span>
+    <span class="player-choice-label"
+      >{{ label }} <kbd aria-hidden="true">{{ jump }}</kbd></span
+    >
     <button
       v-for="(name, i) in names"
       :key="i"
@@ -15,15 +17,30 @@ const emit = defineEmits<{ activate: []; change: [i: number] }>();
       :class="i === value ? 'selected' : undefined"
       :disabled="!allowed[i]"
       @click="emit('change', i)"
-    ><span class="player-key" aria-hidden="true">{{ keys[i] }}</span> {{ name }}</button>
+    >
+      <span class="player-key" aria-hidden="true">{{ keys[i] }}</span> {{ name }}
+    </button>
   </div>
 </template>
 
 <style scoped>
-.player-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-radius: 6px; align-self: flex-start; }
-.player-choice button:disabled { opacity: 0.35; }
+.player-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  border-radius: 6px;
+  align-self: flex-start;
+}
+.player-choice button:disabled {
+  opacity: 0.35;
+}
 @media (max-width: 520px) {
-  .player-choice { gap: 4px; }
-  .player-choice-label { width: 70px; }
+  .player-choice {
+    gap: 4px;
+  }
+  .player-choice-label {
+    width: 70px;
+  }
 }
 </style>

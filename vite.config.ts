@@ -39,8 +39,7 @@ function withHead(app: string, directory: string, head: Head): string {
   };
   const site = /<meta property="og:url" content="([^"]*)"/.exec(app)?.[1] ?? "";
   replace(/<title>[^<]*<\/title>/, `<title>${attribute(head.title)}</title>`);
-  for (const key of ['name="description"', 'property="og:description"'])
-    replace(new RegExp(`<meta ${key} content="[^"]*"`), `<meta ${key} content="${attribute(head.description)}"`);
+  for (const key of ['name="description"', 'property="og:description"']) replace(new RegExp(`<meta ${key} content="[^"]*"`), `<meta ${key} content="${attribute(head.description)}"`);
   replace(/<meta property="og:title" content="[^"]*"/, `<meta property="og:title" content="${attribute(head.title)}"`);
   replace(/<meta property="og:url" content="[^"]*"/, `<meta property="og:url" content="${attribute(new URL(directory, site).href)}"`);
   return page;
@@ -82,27 +81,32 @@ function serviceWorker(): Plugin {
       publicDir = config.publicDir;
     },
     // after Vite's own, which drops the empty chunk of each page whose script another page shares
-    generateBundle: { order: "post", handler(_options, bundle) {
-      const publicPaths = publicFiles(publicDir).map((f) => relative(publicDir, f).split("\\").join("/"));
-      const files = [
-        ...[...PAGES, ...APP_COPIES.map(([directory]) => directory)].map((page) => `./${page}`),
-        ...Object.keys(bundle).filter((f) => !/\.(map|html)$/.test(f)).map((f) => `./${f}`),
-        ...publicPaths.filter((f) => !onUse(f)).map((f) => `./${f}`),
-      ];
-      const hash = createHash("sha256");
-      for (const f of Object.values(bundle)) hash.update(f.type === "chunk" ? f.code : f.source);
-      for (const f of publicFiles(publicDir)) hash.update(readFileSync(f));
-      // the pages aren't in the bundle yet, and an unchanged sw.js would never fetch them again
-      for (const page of PAGES) hash.update(readFileSync(new URL(`./${page}index.html`, import.meta.url)));
-      hash.update(JSON.stringify(APP_COPIES));
-      const source = readFileSync(new URL("./src/sw/sw.js", import.meta.url), "utf8");
-      const hostPaths = (JSON.parse(readFileSync(join(publicDir, "_routes.json"), "utf8")) as { include: string[] }).include.map((p) => p.replace(/\*$/, ""));
-      this.emitFile({
-        type: "asset",
-        fileName: "sw.js",
-        source: `const PRECACHE = ${JSON.stringify([...new Set(files)])};\nconst ON_USE = ${JSON.stringify(publicPaths.filter(onUse).map((f) => `./${f}`))};\nconst VERSION = "${hash.digest("hex").slice(0, 12)}";\nconst HOST_PATHS = ${JSON.stringify(hostPaths)};\n${source}`,
-      });
-    } },
+    generateBundle: {
+      order: "post",
+      handler(_options, bundle) {
+        const publicPaths = publicFiles(publicDir).map((f) => relative(publicDir, f).split("\\").join("/"));
+        const files = [
+          ...[...PAGES, ...APP_COPIES.map(([directory]) => directory)].map((page) => `./${page}`),
+          ...Object.keys(bundle)
+            .filter((f) => !/\.(map|html)$/.test(f))
+            .map((f) => `./${f}`),
+          ...publicPaths.filter((f) => !onUse(f)).map((f) => `./${f}`),
+        ];
+        const hash = createHash("sha256");
+        for (const f of Object.values(bundle)) hash.update(f.type === "chunk" ? f.code : f.source);
+        for (const f of publicFiles(publicDir)) hash.update(readFileSync(f));
+        // the pages aren't in the bundle yet, and an unchanged sw.js would never fetch them again
+        for (const page of PAGES) hash.update(readFileSync(new URL(`./${page}index.html`, import.meta.url)));
+        hash.update(JSON.stringify(APP_COPIES));
+        const source = readFileSync(new URL("./src/sw/sw.js", import.meta.url), "utf8");
+        const hostPaths = (JSON.parse(readFileSync(join(publicDir, "_routes.json"), "utf8")) as { include: string[] }).include.map((p) => p.replace(/\*$/, ""));
+        this.emitFile({
+          type: "asset",
+          fileName: "sw.js",
+          source: `const PRECACHE = ${JSON.stringify([...new Set(files)])};\nconst ON_USE = ${JSON.stringify(publicPaths.filter(onUse).map((f) => `./${f}`))};\nconst VERSION = "${hash.digest("hex").slice(0, 12)}";\nconst HOST_PATHS = ${JSON.stringify(hostPaths)};\n${source}`,
+        });
+      },
+    },
   };
 }
 
@@ -156,10 +160,20 @@ function nethackVersion(): string {
 function guidebookCharacters(): [string, string][] {
   const guidebook = readFileSync(new URL("./nethack/doc/Guidebook.mn", import.meta.url), "utf8");
   const section = guidebook.split(/^\.hn 1$/m).find((s) => s.startsWith("\nWhat is going on here?"));
-  if (!section) throw new Error("the Guidebook has no \"What is going on here?\" section");
+  if (!section) throw new Error('the Guidebook has no "What is going on here?" section');
   return section.split(/^\.pg.*$/m).flatMap((paragraph): [string, string][] => {
     const name = paragraph.match(/^\s*\\fI([^\\]+)\\fP/)?.[1];
-    return name ? [[name, paragraph.replace(/\\f[IPB]/g, "").replace(/\s+/g, " ").trim()]] : [];
+    return name
+      ? [
+          [
+            name,
+            paragraph
+              .replace(/\\f[IPB]/g, "")
+              .replace(/\s+/g, " ")
+              .trim(),
+          ],
+        ]
+      : [];
   });
 }
 

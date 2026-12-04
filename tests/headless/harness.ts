@@ -94,7 +94,7 @@ function cursorKeys(d: number, back: string, forward: string): string {
  * the game ended.
  */
 export async function until(check: () => boolean, ms = 10000): Promise<void> {
-  for (const end = Date.now() + ms; !check(); ) {
+  for (const end = Date.now() + ms; !check();) {
     if (Date.now() > end) throw new Error("timed out");
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
@@ -169,17 +169,13 @@ export class Session {
       options.askTutorial ? "!autopickup,!tips,perm_invent" : "!autopickup,!tutorial,!tips,perm_invent",
       options.wizard ? "playmode:debug" : "",
       options.options ?? "",
-    ].filter(Boolean).join(",");
+    ]
+      .filter(Boolean)
+      .join(",");
   }
 
   /** A core with `saves` in /save, ready to run. */
-  private async load(
-    options: SessionOptions,
-    nethackOptions: string,
-    config: string | undefined,
-    saves: Map<string, Uint8Array> | undefined,
-    stopped?: (why: string) => void,
-  ): Promise<Module> {
+  private async load(options: SessionOptions, nethackOptions: string, config: string | undefined, saves: Map<string, Uint8Array> | undefined, stopped?: (why: string) => void): Promise<Module> {
     const { default: createModule } = await import(pathToFileURL(resolve(ROOT, "public/nethack.js")).href);
     const m: Module = await createModule({
       noInitialRun: true,
@@ -220,7 +216,7 @@ export class Session {
   }
 
   private recorder(options: SessionOptions, m: Module, nethackOptions: string, config: string): Recorder {
-    return new Recorder(this.liveHost ??= this.host(options), m, {
+    return new Recorder((this.liveHost ??= this.host(options)), m, {
       options: nethackOptions,
       config,
       stream: (lines, atPrompt, over) => {
@@ -341,8 +337,7 @@ export class Session {
     if (!from) throw new Error("no hero on the map");
     await this.send("\x14");
     await this.send(cursorKeys(x - from.x, "h", "l") + cursorKeys(y - from.y, "k", "j") + ".");
-    if (this.state.cursor?.x !== x || this.state.cursor?.y !== y)
-      throw new Error(`teleport to ${x},${y} ended at ${JSON.stringify(this.state.cursor)}: ${this.messages.slice(-2).join(" ")}`);
+    if (this.state.cursor?.x !== x || this.state.cursor?.y !== y) throw new Error(`teleport to ${x},${y} ended at ${JSON.stringify(this.state.cursor)}: ${this.messages.slice(-2).join(" ")}`);
     return this;
   }
 
@@ -506,7 +501,11 @@ export interface Replayed {
 
 /** Plays a recording again on the real core, stopping before each answer for `watch` to see the game. */
 export async function replayWatched(text: string, watch: (seen: Watched) => Promise<void> | void): Promise<ReplayError | null> {
-  return watchReplay(text, (await headlessBoot())(() => true), watch);
+  return watchReplay(
+    text,
+    (await headlessBoot())(() => true),
+    watch,
+  );
 }
 
 /** Boots a fresh real core for each session of a replay, in Node. */

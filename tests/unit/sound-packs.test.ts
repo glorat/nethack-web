@@ -21,15 +21,51 @@ const notes = (instrument: number, played: string, volume = 50): FxEvent => ({
 /** A chooser on a clock the test moves, whose random choices are always `random`, with the hero at 10, 5. */
 function chooser(random = 0, files = ["se_door_open_1", "door_open_1", "door_open_2", "se_boulder_drop_1", "lvl_up_1", "msg_death_1", "hear_1", "amb_town", "amb_cave", "acc_creak_1"]) {
   const clock = { now: 10_000 };
-  const sounds = new SoundChooser(() => clock.now, () => random, () => ({ x: 10, y: 5 }));
+  const sounds = new SoundChooser(
+    () => clock.now,
+    () => random,
+    () => ({ x: 10, y: 5 }),
+  );
   sounds.knowFiles("modern", files);
   return { sounds, clock };
 }
 
-const FIGHT_FILES = ["wpn_blade_hit_1", "wpn_blade_swing_1", "wpn_arrow_miss_1", "wpn_fist_hit_1", "hit_1", "hurt_1", "miss_1", "death_1", "death_canine_1", "death_humanoid_1", "hit_fire_1", "wpn_layer_drain_1", "wpn_launch_bow_1", "wpn_launch_throw_1"];
+const FIGHT_FILES = [
+  "wpn_blade_hit_1",
+  "wpn_blade_swing_1",
+  "wpn_arrow_miss_1",
+  "wpn_fist_hit_1",
+  "hit_1",
+  "hurt_1",
+  "miss_1",
+  "death_1",
+  "death_canine_1",
+  "death_humanoid_1",
+  "hit_fire_1",
+  "wpn_layer_drain_1",
+  "wpn_launch_bow_1",
+  "wpn_launch_throw_1",
+];
 const swing = (fields: Partial<Extract<FxEvent, { kind: "attack" }>>): FxEvent => ({
-  kind: "attack", turn: 1, attacker: 0, defender: 7, x: 11, y: 5, roll: 5, sides: 20, tohit: 10, hit: true, seen: true, ax: 10, ay: 5, ranged: false,
-  weapon: 0, skill: 0, wclass: 0, bare: false, ...fields,
+  kind: "attack",
+  turn: 1,
+  attacker: 0,
+  defender: 7,
+  x: 11,
+  y: 5,
+  roll: 5,
+  sides: 20,
+  tohit: 10,
+  hit: true,
+  seen: true,
+  ax: 10,
+  ay: 5,
+  ranged: false,
+  weapon: 0,
+  skill: 0,
+  wclass: 0,
+  bare: false,
+  ...fields,
 });
 const SWORD = { weapon: 50, skill: SKILL.longSword, wclass: ")".charCodeAt(0) };
 const died = (mclass: string, size = 2, x = 11): FxEvent => ({ kind: "death", turn: 1, mon: 7, species: 1, x, y: 5, seen: true, mclass: mclass.charCodeAt(0), size });
@@ -69,14 +105,11 @@ test("an instrument plays each note in turn, or its one sound", () => {
 
 test("every NetHack sound has an event that plays it, and every file played is one NetHack has", () => {
   const { sounds } = chooser();
-  const events = [
-    ...EFFECTS.map((name) => effect(name)),
-    achievement("xplevelup"),
-    achievement("xpleveldown"),
-    ...Array.from({ length: 128 }, (_, i) => notes(i, "ABCDEFG")),
-  ];
+  const events = [...EFFECTS.map((name) => effect(name)), achievement("xplevelup"), achievement("xpleveldown"), ...Array.from({ length: 128 }, (_, i) => notes(i, "ABCDEFG"))];
   const played = new Set(events.flatMap((e) => sounds.event("nethack", e)).map((s) => s.file.replace("sounds/nethack/", "").replace(/\.wav$/, "")));
-  const shipped = readdirSync(WAV).filter((f) => f.endsWith(".uu")).map((f) => f.replace(/\.uu$/, ""));
+  const shipped = readdirSync(WAV)
+    .filter((f) => f.endsWith(".uu"))
+    .map((f) => f.replace(/\.uu$/, ""));
   expect([...played].sort()).toEqual(shipped.sort());
 });
 
@@ -134,7 +167,11 @@ test("each kind of place has Modern's loop for it, the plain dungeon's where it 
 });
 
 test("Sokoban creaks now and then", () => {
-  expect(chooser(0).sounds.accent("modern", "sokoban").map((s) => s.file)).toEqual(["sounds/modern/acc_creak_1.m4a"]);
+  expect(
+    chooser(0)
+      .sounds.accent("modern", "sokoban")
+      .map((s) => s.file),
+  ).toEqual(["sounds/modern/acc_creak_1.m4a"]);
   expect(chooser(0.5).sounds.accent("modern", "sokoban")).toEqual([]);
   expect(chooser(0).sounds.accent("modern", "dungeon")).toEqual([]);
 });

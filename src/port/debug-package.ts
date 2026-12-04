@@ -21,15 +21,9 @@ function toBase64(data: Uint8Array): string {
 
 const fromBase64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
-const encoded = (files: Record<string, Uint8Array>) =>
-  Object.fromEntries(Object.entries(files).map(([name, data]) => [name, toBase64(data)]));
+const encoded = (files: Record<string, Uint8Array>) => Object.fromEntries(Object.entries(files).map(([name, data]) => [name, toBase64(data)]));
 
-export function buildDebugPackage(made: {
-  recording: string;
-  files: Record<string, Uint8Array>;
-  bones: Record<string, Uint8Array>;
-  shadow: ShadowStatus | null;
-}): string {
+export function buildDebugPackage(made: { recording: string; files: Record<string, Uint8Array>; bones: Record<string, Uint8Array>; shadow: ShadowStatus | null }): string {
   const { files: shadowFiles, ...shadow } = made.shadow ?? { state: null };
   const compared = made.shadow?.state === "mismatch";
   return JSON.stringify({

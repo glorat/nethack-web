@@ -52,12 +52,16 @@ const rowOrder = computed(() => keys.value.map((k, n) => ({ k, n })).reverse());
       <div v-if="allowsCount" class="hint">{{ count !== null ? `Count: ${count}. Press Return to take that many.` : "Type a number first to take only that many." }}</div>
       <!-- every button shows its key, so players learn to answer from the keyboard -->
       <div v-if="inRow || !keys.length" class="dialog-buttons">
-        <button v-for="{ k, n } in rowOrder" :key="k" :class="buttonClass(k)" @click="answer(k)"><span class="answer-key">{{ k }}</span><span v-if="labels[n] !== k">{{ ` ${labels[n]}` }}</span></button>
+        <button v-for="{ k, n } in rowOrder" :key="k" :class="buttonClass(k)" @click="answer(k)">
+          <span class="answer-key">{{ k }}</span><span v-if="labels[n] !== k">{{ ` ${labels[n]}` }}</span>
+        </button>
         <span v-if="!keys.length" class="hint">Press a key</span>
         <button v-if="!keys.length" @click="done(null)">Cancel</button>
       </div>
       <div v-else class="answers">
-        <button v-for="(k, n) in keys" :key="k" :class="buttonClass(k)" @click="answer(k)"><span class="answer-key">{{ k }}</span><span v-if="labels[n] !== k">{{ ` ${labels[n]}` }}</span></button>
+        <button v-for="(k, n) in keys" :key="k" :class="buttonClass(k)" @click="answer(k)">
+          <span class="answer-key">{{ k }}</span><span v-if="labels[n] !== k">{{ ` ${labels[n]}` }}</span>
+        </button>
       </div>
     </div>
   </div>

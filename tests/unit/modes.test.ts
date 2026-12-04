@@ -52,8 +52,13 @@ test("online has a high scores page, and offline has none", () => {
 test("online has a profile for each handle, and offline has none", () => {
   expect(placeOf("/online/players/Thrud/")).toEqual({ mode: "online", page: "players", handle: "Thrud" });
   expect(placeOf("/online/players/kestrel")).toEqual({ mode: "online", page: "players", handle: "kestrel" });
-  for (const path of ["/online/players/", "/online/players/ab/", "/online/players/9lives/", "/online/players/a-b/", "/online/players/Thrud/games/", "/offline/players/Thrud/"]) expect(placeOf(path), path).toBeNull();
+  for (const path of ["/online/players/", "/online/players/ab/", "/online/players/9lives/", "/online/players/a-b/", "/online/players/Thrud/games/", "/offline/players/Thrud/"])
+    expect(placeOf(path), path).toBeNull();
   expect(routedLinks("/online/scores/").test("/online/players/Thrud/")).toBe(true);
   expect(pageHeads().map(([directory]) => directory)).not.toContain("online/players/");
-  expect(pageHeads().filter(([, , game]) => game).map(([directory]) => directory)).toEqual(["online/play/", "online/watch/", "offline/play/", "offline/watch/"]);
+  expect(
+    pageHeads()
+      .filter(([, , game]) => game)
+      .map(([directory]) => directory),
+  ).toEqual(["online/play/", "online/watch/", "offline/play/", "offline/watch/"]);
 });

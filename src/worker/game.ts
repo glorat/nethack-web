@@ -1,30 +1,11 @@
 import type { Authority } from "./authority";
-import type {
-  Answer,
-  GameEvent,
-  GameRequest,
-  MapCell,
-  MenuHow,
-  MenuItem,
-  StatusValue,
-} from "../protocol";
+import type { Answer, GameEvent, GameRequest, MapCell, MenuHow, MenuItem, StatusValue } from "../protocol";
 import { unlistedLetters } from "../port/getobj";
 import { withLetters } from "../port/letters";
 import { MARK_PEACEFUL } from "../port/marks";
 import { symbolText } from "../port/symbols";
 import { COLNO } from "../port/state";
-import {
-  type GlyphInfo,
-  type NetHackModule,
-  readEquipment,
-  readExtCommands,
-  readGlyphInfo,
-  readDataFile,
-  readPlayerChoices,
-  writeLine,
-  writeMenuSelection,
-  writePosition,
-} from "./memory";
+import { type GlyphInfo, type NetHackModule, readEquipment, readExtCommands, readGlyphInfo, readDataFile, readPlayerChoices, writeLine, writeMenuSelection, writePosition } from "./memory";
 import { keyText, ynAnswer, ynQuestion } from "../port/yn";
 import { type FxEvent, fxDecoder } from "../port/fx";
 
@@ -42,7 +23,8 @@ const HASH = "#".charCodeAt(0);
 // Save & Quit is a deliberate choice, as Cocoa takes it
 const ALWAYS_YES = ["Really save?", "Overwrite the old file?"];
 export const OLD_GAME = "Old game in progress. Destroy [y], Recover [r], or Cancel [n]?";
-export const CANT_REPLAY = "Sorry, your game couldn't be brought back. You can continue from an earlier point, but you'll lose your latest moves and won't be able to replay this game. Or destroy it and start again.";
+export const CANT_REPLAY =
+  "Sorry, your game couldn't be brought back. You can continue from an earlier point, but you'll lose your latest moves and won't be able to replay this game. Or destroy it and start again.";
 // left behind by a replay that never reached play, whether the page closed or crashed, so the next start asks first
 export const RESUMING = "/save/resuming";
 
@@ -107,15 +89,21 @@ export interface GameHost extends Authority {
 function conditionNames(table: Record<string | number, string | number> | undefined, order: number[], mask: number): string[] {
   if (!table) return [];
   const names = new Map<number, string>();
-  for (const [name, bit] of Object.entries(table))
-    if (typeof bit === "number" && name.startsWith("BL_MASK_")) names.set(bit, name.slice("BL_MASK_".length));
+  for (const [name, bit] of Object.entries(table)) if (typeof bit === "number" && name.startsWith("BL_MASK_")) names.set(bit, name.slice("BL_MASK_".length));
   return order.filter((bit) => (mask & bit) !== 0 && names.has(bit)).map((bit) => names.get(bit)!);
 }
 
 /** The fields that show an arrow when they change, and whether going up is good. */
 const IMPROVES_UP: Record<string, boolean> = {
-  BL_STR: true, BL_DX: true, BL_CO: true, BL_IN: true, BL_WI: true, BL_CH: true,
-  BL_XP: true, BL_HD: true, BL_AC: false,
+  BL_STR: true,
+  BL_DX: true,
+  BL_CO: true,
+  BL_IN: true,
+  BL_WI: true,
+  BL_CH: true,
+  BL_XP: true,
+  BL_HD: true,
+  BL_AC: false,
 };
 
 // the core's default for how long statushilites show a change
@@ -427,7 +415,13 @@ export class Game {
       if (complain) this.emit({ type: "message", text: `Cannot open ${name}.`, attr: 0 });
       return 0;
     }
-    await this.ask({ kind: "text", lines: text.replace(/\n$/, "").split("\n").map((line) => ({ attr: 0, text: line })) });
+    await this.ask({
+      kind: "text",
+      lines: text
+        .replace(/\n$/, "")
+        .split("\n")
+        .map((line) => ({ attr: 0, text: line })),
+    });
     return 0;
   }
 
@@ -520,14 +514,17 @@ export class Game {
 
   /** Beams, sparkles and explosions, drawn over a square only while they pass. */
   private passingEffect(glyph: number): boolean {
-    return (glyph >= this.glyphConstant("GLYPH_ZAP_OFF") && glyph < this.glyphConstant("GLYPH_SWALLOW_OFF"))
-      || (glyph >= this.glyphConstant("GLYPH_EXPLODE_OFF") && glyph < this.glyphConstant("GLYPH_WARNING_OFF"));
+    return (
+      (glyph >= this.glyphConstant("GLYPH_ZAP_OFF") && glyph < this.glyphConstant("GLYPH_SWALLOW_OFF")) ||
+      (glyph >= this.glyphConstant("GLYPH_EXPLODE_OFF") && glyph < this.glyphConstant("GLYPH_WARNING_OFF"))
+    );
   }
 
   /** The only glyphs nhweb_map_marks() can call peaceful. */
   private canBePeaceful(glyph: number): boolean {
-    return (glyph >= this.glyphConstant("GLYPH_MON_OFF") && glyph < this.glyphConstant("GLYPH_PET_OFF"))
-      || (glyph >= this.glyphConstant("GLYPH_DETECT_OFF") && glyph < this.glyphConstant("GLYPH_BODY_OFF"));
+    return (
+      (glyph >= this.glyphConstant("GLYPH_MON_OFF") && glyph < this.glyphConstant("GLYPH_PET_OFF")) || (glyph >= this.glyphConstant("GLYPH_DETECT_OFF") && glyph < this.glyphConstant("GLYPH_BODY_OFF"))
+    );
   }
 
   private backgroundTile(glyph: number, bk: GlyphInfo | null): number {
@@ -544,8 +541,7 @@ export class Game {
   }
 
   private glyphConstant(name: string): number {
-    return (globalThis as { nethackGlobal?: { constants?: { GLYPH?: Record<string, number> } } })
-      .nethackGlobal?.constants?.GLYPH?.[name] ?? -1;
+    return (globalThis as { nethackGlobal?: { constants?: { GLYPH?: Record<string, number> } } }).nethackGlobal?.constants?.GLYPH?.[name] ?? -1;
   }
 
   private startMenu(win: number, behavior: number): number {
@@ -555,9 +551,7 @@ export class Game {
   }
 
   private addMenu(args: unknown[]): number {
-    const [win, giPtr, identifier, ch, gch, attr, color, text, itemFlags] = args as [
-      number, number, number, number, number, number, number, string, number,
-    ];
+    const [win, giPtr, identifier, ch, gch, attr, color, text, itemFlags] = args as [number, number, number, number, number, number, number, string, number];
     const menu = this.windows.get(win)?.menu;
     if (!menu) return 0;
     const gi = readGlyphInfo(this.m, giPtr);
@@ -725,14 +719,12 @@ export class Game {
   }
 
   private statusFieldName(field: number): string {
-    const constants = (globalThis as { nethackGlobal?: { constants?: Record<string, Record<string | number, string | number>> } })
-      .nethackGlobal?.constants;
+    const constants = (globalThis as { nethackGlobal?: { constants?: Record<string, Record<string | number, string | number>> } }).nethackGlobal?.constants;
     return String(constants?.STATUS_FIELD?.[field] ?? field);
   }
 
   private statusUpdate(field: number, ptr: number, chg: number, percent: number, color: number): number {
-    const constants = (globalThis as { nethackGlobal?: { constants?: Record<string, Record<string | number, string | number>> } })
-      .nethackGlobal?.constants;
+    const constants = (globalThis as { nethackGlobal?: { constants?: Record<string, Record<string | number, string | number>> } }).nethackGlobal?.constants;
     const name = this.statusFieldName(field);
     switch (name) {
       case "BL_FLUSH":
@@ -754,7 +746,7 @@ export class Game {
           // with a hilite rule on XL, the core's chg follows the percentage to the next level, which drops on a level-up
           const by = Number(this.status[name].text) - Number(before);
           const direction = (Number.isNaN(by) || by === 0 ? chg : by) > 0 ? 1 : -1;
-          this.changes.set(name, { direction, improved: (direction > 0) === IMPROVES_UP[name], turn: this.m._nhweb_moves() });
+          this.changes.set(name, { direction, improved: direction > 0 === IMPROVES_UP[name], turn: this.m._nhweb_moves() });
         }
         return 0;
       }

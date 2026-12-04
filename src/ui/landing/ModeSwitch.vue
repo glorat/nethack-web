@@ -7,5 +7,7 @@ defineProps<{ to: GameMode; label: string; keyed?: (el: HTMLElement | null) => v
 </script>
 
 <template>
-  <a :ref="(el) => keyed?.(el as HTMLElement | null)" :class="`mode-switch to-${to}`" :href="homeAddress(to)"><Keyed v-if="keyed" :label="label" /><template v-else>{{ label }}</template></a>
+  <a :ref="(el) => keyed?.(el as HTMLElement | null)" :class="`mode-switch to-${to}`" :href="homeAddress(to)"
+    ><Keyed v-if="keyed" :label="label" /><template v-else>{{ label }}</template></a
+  >
 </template>

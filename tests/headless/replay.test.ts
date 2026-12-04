@@ -96,7 +96,10 @@ test("an answer lost from the middle of a recording is caught", async () => {
   await g.send("s");
   await quit(g);
   const lines = g.recording!.split("\n");
-  lines.splice(lines.findIndex((l) => / uuid /.test(l)), 1);
+  lines.splice(
+    lines.findIndex((l) => / uuid /.test(l)),
+    1,
+  );
   expect((await replayRecording(lines.join("\n"))).error?.message).toMatch(/expected uuid/);
 });
 
@@ -154,7 +157,10 @@ test("a replay leaves the game's files byte for byte as the game did", async () 
   const g = await (await Session.start({ pageSeed: 7, seedsVary: true, options: "time" })).skipText();
   await play(g);
   await g.send("s".repeat(10));
-  const text = [...g.persisted].filter(([k]) => k.startsWith("replay/")).map(([, v]) => new TextDecoder().decode(v)).join("");
+  const text = [...g.persisted]
+    .filter(([k]) => k.startsWith("replay/"))
+    .map(([, v]) => new TextDecoder().decode(v))
+    .join("");
 
   const { files, error } = await replayCore(text);
   expect(error).toBeNull();
@@ -171,7 +177,10 @@ test("hovering over the map during a game leaves the replay byte for byte the sa
   await g.send("s".repeat(25));
   for (let x = 2; x < 79; x += 5) g.describe(x, 5);
   await g.send("s".repeat(25));
-  const text = [...g.persisted].filter(([k]) => k.startsWith("replay/")).map(([, v]) => new TextDecoder().decode(v)).join("");
+  const text = [...g.persisted]
+    .filter(([k]) => k.startsWith("replay/"))
+    .map(([, v]) => new TextDecoder().decode(v))
+    .join("");
 
   const { files, error } = await replayCore(text);
   expect(error).toBeNull();

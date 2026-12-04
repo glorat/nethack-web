@@ -3,7 +3,14 @@ import { unlistedLetters } from "../../src/port/getobj";
 import type { MenuItem } from "../../src/protocol";
 
 const item = (accelerator: string, text: string, identifier = accelerator.charCodeAt(0)): MenuItem => ({
-  identifier, accelerator, groupAccelerator: "", attr: 0, color: 8, text, tile: -1, preselected: false,
+  identifier,
+  accelerator,
+  groupAccelerator: "",
+  attr: 0,
+  color: 8,
+  text,
+  tile: -1,
+  preselected: false,
 });
 const heading = (text: string): MenuItem => item("", text, 0);
 

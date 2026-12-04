@@ -38,10 +38,8 @@ test("the top of the dungeon gives the goal, and its up stairs leave the dungeon
 });
 
 test("the Mines hint tells gnomes and dwarves they're among their own, as such or polymorphed", () => {
-  for (const kind of ["gnomish wizard", "dwarvish valkyrie", "(gnomish) newt", " dwarvish archeologist "])
-    expect(hintTip("mines", kind)).toContain("one of their own");
-  for (const kind of ["human valkyrie", "elven priestess", "(human) gnome lord", ""])
-    expect(hintTip("mines", kind)).toBe(HINTS.mines.tip);
+  for (const kind of ["gnomish wizard", "dwarvish valkyrie", "(gnomish) newt", " dwarvish archeologist "]) expect(hintTip("mines", kind)).toContain("one of their own");
+  for (const kind of ["human valkyrie", "elven priestess", "(human) gnome lord", ""]) expect(hintTip("mines", kind)).toBe(HINTS.mines.tip);
 });
 
 test("keys in a tip are marked out for showing as keys", () => {

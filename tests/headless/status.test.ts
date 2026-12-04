@@ -37,7 +37,10 @@ test("riding shows as a status condition", async () => {
   expect(g.state.status.BL_CONDITION?.text).toMatch(/RIDE/);
 });
 
-const changed = (g: Session) => Object.entries(g.state.status).filter(([, v]) => v.change).map(([k, v]) => [k, v.change]);
+const changed = (g: Session) =>
+  Object.entries(g.state.status)
+    .filter(([, v]) => v.change)
+    .map(([k, v]) => [k, v.change]);
 
 test("a stat that changes shows which way for three turns, but starting gear doesn't", async () => {
   const g = await (await Session.start({ wizard: true })).skipText();

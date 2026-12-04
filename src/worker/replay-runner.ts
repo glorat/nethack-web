@@ -113,12 +113,16 @@ export class ReplayRunner {
     this.state = { ...initialState(), started: true };
     this.ended = null;
     this.page.replay({ type: "replay_state", state: this.state });
-    replay(this.text, this.boot(() => run === this.run), {
-      post: (events) => this.post(run, events),
-      pace: (at) => this.pace(run, at),
-      delay: () => this.delay(run),
-      bones: this.bones,
-    }).then(
+    replay(
+      this.text,
+      this.boot(() => run === this.run),
+      {
+        post: (events) => this.post(run, events),
+        pace: (at) => this.pace(run, at),
+        delay: () => this.delay(run),
+        bones: this.bones,
+      },
+    ).then(
       () => this.end(run, null),
       (e: unknown) => this.end(run, e instanceof Error ? e.message : String(e)),
     );

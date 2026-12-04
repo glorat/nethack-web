@@ -80,7 +80,14 @@ test("a profile is found by its handle in any case, and a handle no one holds ha
 test("moving on to another profile before the first has loaded shows only the one at the address", async ({ page }) => {
   const kestrel = { ...THRUD, handle: "kestrel", games: 1, ascensions: 0, progress: [THRUD.progress[0]], top: [THRUD.top[2]], achievements: [] };
   await page.route(/\/v1\/leaderboard\.json$/, (route) =>
-    route.fulfill({ json: { entries: [{ game: game(1), handle: "Thrud", result: THRUD.top[0].result }, { game: game(3), handle: "kestrel", result: THRUD.top[2].result }] } }),
+    route.fulfill({
+      json: {
+        entries: [
+          { game: game(1), handle: "Thrud", result: THRUD.top[0].result },
+          { game: game(3), handle: "kestrel", result: THRUD.top[2].result },
+        ],
+      },
+    }),
   );
   await page.route(/\/v1\/players\/Thrud\.json$/, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1500));

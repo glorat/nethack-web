@@ -22,12 +22,7 @@ export const OPTIONS_TEMPLATE = `# NetHack options. Lines starting with # are ig
 export const BASE_OPTIONS = "perm_invent,!autopickup,menucolors,time,showexp,hilite_pet,hilite_pile,force_invmenu,autounlock:apply-key+force";
 
 // the menu colors the core adds for the web front end, which #saveoptions writes out with the player's
-const DEFAULT_MENU_COLORS = [
-  'MENUCOLOR=" blessed "=green',
-  'MENUCOLOR=" holy water"=green',
-  'MENUCOLOR=" cursed "=red',
-  'MENUCOLOR=" unholy water"=red',
-];
+const DEFAULT_MENU_COLORS = ['MENUCOLOR=" blessed "=green', 'MENUCOLOR=" holy water"=green', 'MENUCOLOR=" cursed "=red', 'MENUCOLOR=" unholy water"=red'];
 
 /**
  * A file #saveoptions wrote, made the player's again:
@@ -105,7 +100,12 @@ function sets(option: string, name: string): boolean {
 export function optionSettings(file: string, name: string): string[] {
   return file.split("\n").flatMap((line) => {
     const m = OPTIONS_LINE.exec(line);
-    return m ? m[2].split(",").map((option) => option.trim()).filter((option) => sets(option, name)) : [];
+    return m
+      ? m[2]
+          .split(",")
+          .map((option) => option.trim())
+          .filter((option) => sets(option, name))
+      : [];
   });
 }
 

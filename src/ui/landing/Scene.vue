@@ -38,10 +38,22 @@ const sentences = ROOM_NOTES.map((n) => n.text).join(". ");
 </template>
 
 <style scoped>
-.scene { --square: clamp(22px, 4vw, 48px); position: relative; display: grid; grid-template-columns: repeat(10, var(--square)); }
-.scene > span:not(.scene-note) { width: var(--square); height: var(--square); background-size: calc(var(--square) * 40) auto; background-repeat: no-repeat; }
+.scene {
+  --square: clamp(22px, 4vw, 48px);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(10, var(--square));
+}
+.scene > span:not(.scene-note) {
+  width: var(--square);
+  height: var(--square);
+  background-size: calc(var(--square) * 40) auto;
+  background-repeat: no-repeat;
+}
 /* too small a room for its notes, which the room's description carries for screen readers anyway */
 @media (max-width: 640px) {
-  .scene-note { display: none; }
+  .scene-note {
+    display: none;
+  }
 }
 </style>

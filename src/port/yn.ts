@@ -73,8 +73,15 @@ export function visibleAnswers(choices: string): string[] {
 }
 
 const CONTAINER: Record<string, string> = {
-  ":": "Look inside", o: "Take something out", i: "Put something in", b: "Both: take out, then put in",
-  r: "Reversed: put in, then take out", s: "Stash one item", n: "Next container", q: "Quit", "?": "Help",
+  ":": "Look inside",
+  o: "Take something out",
+  i: "Put something in",
+  b: "Both: take out, then put in",
+  r: "Reversed: put in, then take out",
+  s: "Stash one item",
+  n: "Next container",
+  q: "Quit",
+  "?": "Help",
 };
 const YES_NO: Record<string, string> = { y: "Yes", n: "No", a: "All", q: "Quit", m: "Menu" };
 
@@ -89,11 +96,11 @@ export function answerLabel(choices: string, key: string): string {
         ? { y: "Destroy", r: "Recover", n: "Cancel" }
         : choices === "yrn"
           ? { y: "Destroy", r: "Continue", n: "Cancel" }
-        : choices.startsWith("hs")
-          ? { h: "Hide", s: "Spin a web", q: "Quit" }
-          : answers.every((a) => a in YES_NO)
-            ? YES_NO
-            : {};
+          : choices.startsWith("hs")
+            ? { h: "Hide", s: "Spin a web", q: "Quit" }
+            : answers.every((a) => a in YES_NO)
+              ? YES_NO
+              : {};
   return labels[key] ?? key;
 }
 

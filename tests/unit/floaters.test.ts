@@ -3,8 +3,7 @@ import { type Floater, floatersFor } from "../../src/port/floaters";
 
 const attack = (hit: boolean, x: number, y: number, seen = true) =>
   ({ kind: "attack", turn: 1, attacker: 0, defender: 7, x, y, roll: 12, sides: 20, tohit: 10, hit, seen, ax: x - 1, ay: y, ranged: false, weapon: 0, skill: 0, wclass: 0, bare: true }) as const;
-const damage = (target: number, amount: number, x: number, y: number, seen = true) =>
-  ({ kind: "damage", turn: 1, target, x, y, amount, seen, adtyp: 0 }) as const;
+const damage = (target: number, amount: number, x: number, y: number, seen = true) => ({ kind: "damage", turn: 1, target, x, y, amount, seen, adtyp: 0 }) as const;
 const middle = () => 0.5;
 
 test("a miss and a monster hurt show as words, and the hero's damage as its amount", () => {

@@ -59,7 +59,20 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
 </template>
 
 <style scoped>
-.font-choice { display: flex; gap: 8px; }
-.font-choice select:first-child { flex: 1; }
-.font-sample { font: bold 18px var(--mono); background: #000; color: #bfbfbf; padding: 10px; border-radius: 6px; white-space: pre; overflow: hidden; }
+.font-choice {
+  display: flex;
+  gap: 8px;
+}
+.font-choice select:first-child {
+  flex: 1;
+}
+.font-sample {
+  font: bold 18px var(--mono);
+  background: #000;
+  color: #bfbfbf;
+  padding: 10px;
+  border-radius: 6px;
+  white-space: pre;
+  overflow: hidden;
+}
 </style>

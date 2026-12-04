@@ -57,9 +57,15 @@ const lines = computed(() =>
         <tr v-for="l in lines" :key="l.key" :class="l.class">
           <td class="num rank">{{ l.rank }}</td>
           <td class="num points">{{ l.points }}</td>
-          <td v-if="player" class="who"><a v-if="l.row.handle" :href="playerAddress(l.row.handle)">{{ l.row.handle }}</a><span v-else class="anon">Anonymous</span><span v-if="l.mine" class="you"> (you)</span><span class="sub">{{ l.folded }}</span></td>
+          <td v-if="player" class="who">
+            <a v-if="l.row.handle" :href="playerAddress(l.row.handle)">{{ l.row.handle }}</a><span v-else class="anon">Anonymous</span><span v-if="l.mine" class="you"> (you)</span
+            ><span class="sub">{{ l.folded }}</span>
+          </td>
           <td class="character">{{ l.character }}</td>
-          <td><a v-if="l.row.game" class="ended" :href="shareAddress('', l.row.game)">{{ l.ending }}</a><span v-else class="ended">{{ l.ending }}</span><span v-if="!player" class="sub">{{ l.folded }}</span></td>
+          <td>
+            <a v-if="l.row.game" class="ended" :href="shareAddress('', l.row.game)">{{ l.ending }}</a><span v-else class="ended">{{ l.ending }}</span
+            ><span v-if="!player" class="sub">{{ l.folded }}</span>
+          </td>
           <td class="num turns-col">{{ l.turns }}</td>
           <td class="when when-col">{{ l.ended }}</td>
         </tr>
@@ -69,5 +75,8 @@ const lines = computed(() =>
 </template>
 
 <style scoped>
-.table-wrap { overflow-x: auto; margin-top: 6px; }
+.table-wrap {
+  overflow-x: auto;
+  margin-top: 6px;
+}
 </style>

@@ -61,7 +61,9 @@ test("a saved game's recording carries on when it's restored", async () => {
 test("marks turns from the core's own count, with no line for a checkpoint", async () => {
   const g = await (await Session.start({ options: "time" })).skipText();
   await g.send("sss>");
-  const turns = bare(g.recorded).filter((l) => l.startsWith("T ")).map((l) => l.split(" ")[1]);
+  const turns = bare(g.recorded)
+    .filter((l) => l.startsWith("T "))
+    .map((l) => l.split(" ")[1]);
   expect(turns.at(-1)).toBe(g.state.status.BL_TIME?.text);
   expect(bare(g.recorded).filter((l) => l.startsWith("ckpt"))).toEqual([]);
 });

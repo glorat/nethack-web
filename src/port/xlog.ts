@@ -21,8 +21,19 @@ export const ascended = (entry: Entry | undefined): boolean => entry?.death === 
 
 /** The core's abbreviations, in its order, with their names; a role's second name is its female one. */
 export const ROLES: Record<string, [string, string?]> = {
-  Arc: ["Archeologist"], Bar: ["Barbarian"], Cav: ["Caveman", "Cavewoman"], Hea: ["Healer"], Kni: ["Knight"], Mon: ["Monk"],
-  Pri: ["Priest", "Priestess"], Rog: ["Rogue"], Ran: ["Ranger"], Sam: ["Samurai"], Tou: ["Tourist"], Val: ["Valkyrie"], Wiz: ["Wizard"],
+  Arc: ["Archeologist"],
+  Bar: ["Barbarian"],
+  Cav: ["Caveman", "Cavewoman"],
+  Hea: ["Healer"],
+  Kni: ["Knight"],
+  Mon: ["Monk"],
+  Pri: ["Priest", "Priestess"],
+  Rog: ["Rogue"],
+  Ran: ["Ranger"],
+  Sam: ["Samurai"],
+  Tou: ["Tourist"],
+  Val: ["Valkyrie"],
+  Wiz: ["Wizard"],
 };
 export const RACES: Record<string, string> = { Hum: "Human", Elf: "Elf", Dwa: "Dwarf", Gno: "Gnome", Orc: "Orc" };
 export const ALIGNMENTS: Record<string, string> = { Law: "Lawful", Neu: "Neutral", Cha: "Chaotic" };

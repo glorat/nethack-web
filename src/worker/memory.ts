@@ -129,11 +129,7 @@ const MI_SIZE = 16;
 const MI_ITEM = 0;
 const MI_COUNT = 8;
 
-export function writeMenuSelection(
-  m: NetHackModule,
-  listPtr: number,
-  selection: { identifier: number; count: number }[],
-): void {
+export function writeMenuSelection(m: NetHackModule, listPtr: number, selection: { identifier: number; count: number }[]): void {
   const arr = m._malloc(MI_SIZE * selection.length);
   selection.forEach((s, i) => {
     const base = arr + i * MI_SIZE;

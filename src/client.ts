@@ -1,15 +1,4 @@
-import type {
-  Answer,
-  GameEvent,
-  GameRequest,
-  ReplayControl,
-  ReplayMessage,
-  SeedReply,
-  ShadowStatus,
-  StartOptions,
-  UiMessage,
-  WorkerMessage,
-} from "./protocol";
+import type { Answer, GameEvent, GameRequest, ReplayControl, ReplayMessage, SeedReply, ShadowStatus, StartOptions, UiMessage, WorkerMessage } from "./protocol";
 
 export interface DebugFiles {
   files: Record<string, Uint8Array>;

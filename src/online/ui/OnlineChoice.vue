@@ -52,24 +52,31 @@ const start = () => location.assign(onlineAddress(props.name));
       <h2>Your games in progress</h2>
       <ul class="online-games">
         <li v-for="g in games" :key="g.game">
-          <a :href="onlineAddress(g.name, g.game)"><strong>{{ g.name }}</strong><small>Last played {{ playedOn(g.lastPlayedAt) }}</small></a>
+          <a :href="onlineAddress(g.name, g.game)"
+            ><strong>{{ g.name }}</strong
+            ><small>Last played {{ playedOn(g.lastPlayedAt) }}</small></a
+          >
         </li>
       </ul>
     </template>
     <h2>New game</h2>
     <p class="start-sub online-notice">
-      Finished online games are public, with every move and when it was played, under your handle or as "Anonymous". Playing online means you agree to the <a :href="`${base}terms/`">Terms of Use</a> and
-      <a :href="`${base}privacy/`">Privacy Policy</a>.
+      Finished online games are public, with every move and when it was played, under your handle or as "Anonymous". Playing online means you agree to the
+      <a :href="`${base}terms/`">Terms of Use</a> and <a :href="`${base}privacy/`">Privacy Policy</a>.
     </p>
     <button type="button" class="primary" @click="start">Start New Game as {{ name }}</button>
     <button type="button" @click="emit('back')">Back</button>
     <!-- below the buttons, as it arrives late and mustn't move them -->
-    <p v-if="signedIn === false" class="start-sub"><button type="button" class="link-button" @click="emit('signIn')">Sign in</button> to play your games on any computer, under your name on the high scores.</p>
+    <p v-if="signedIn === false" class="start-sub">
+      <button type="button" class="link-button" @click="emit('signIn')">Sign in</button> to play your games on any computer, under your name on the high scores.
+    </p>
   </div>
 </template>
 
 <style scoped>
-.online-notice a { color: var(--link); }
+.online-notice a {
+  color: var(--link);
+}
 .online-choice {
   display: flex;
   flex-direction: column;
@@ -86,5 +93,13 @@ const start = () => location.assign(onlineAddress(props.name));
 .online-choice:focus {
   outline: none;
 }
-.link-button { padding: 0; background: none; border: none; color: var(--link); font: inherit; text-decoration: underline; cursor: pointer; }
+.link-button {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
 </style>

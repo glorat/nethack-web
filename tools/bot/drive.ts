@@ -69,10 +69,7 @@ export async function drive(game: Playable, steps: number): Promise<{ taken: num
   const reply = async (observation: unknown): Promise<Action | null> => {
     bot.stdin.write(`${JSON.stringify(observation)}\n`);
     let timer: NodeJS.Timeout | undefined;
-    const line = await Promise.race([
-      replies.next(),
-      new Promise<IteratorResult<string>>((resolve) => (timer = setTimeout(() => resolve({ done: true, value: undefined }), REPLY_MS))),
-    ]);
+    const line = await Promise.race([replies.next(), new Promise<IteratorResult<string>>((resolve) => (timer = setTimeout(() => resolve({ done: true, value: undefined }), REPLY_MS)))]);
     clearTimeout(timer);
     return line.done ? null : (JSON.parse(line.value) as Action);
   };

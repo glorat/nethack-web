@@ -32,7 +32,11 @@ const portrait = computed(() => tileBox(props.sheet, PORTRAIT, PORTRAIT));
 const iconStyle = (tile: number) => ({ width: `${icon.value.width}px`, height: `${icon.value.height}px`, ...tileStyle(props.sheet, tile, icon.value.width, icon.value.height) });
 const portraitStyle = computed(() =>
   role.value
-    ? { width: `${portrait.value.width}px`, height: `${portrait.value.height}px`, ...tileStyle(props.sheet, female.value ? role.value.femaleTile : role.value.tile, portrait.value.width, portrait.value.height) }
+    ? {
+        width: `${portrait.value.width}px`,
+        height: `${portrait.value.height}px`,
+        ...tileStyle(props.sheet, female.value ? role.value.femaleTile : role.value.tile, portrait.value.width, portrait.value.height),
+      }
     : {},
 );
 
@@ -89,8 +93,7 @@ const onKey = (e: KeyboardEvent) => {
     }
     return;
   }
-  const delta: -1 | 1 | null =
-    now === "role" || now === "race" ? (k === "ArrowUp" ? -1 : k === "ArrowDown" ? 1 : null) : k === "ArrowLeft" ? -1 : k === "ArrowRight" ? 1 : null;
+  const delta: -1 | 1 | null = now === "role" || now === "race" ? (k === "ArrowUp" ? -1 : k === "ArrowDown" ? 1 : null) : k === "ArrowLeft" ? -1 : k === "ArrowRight" ? 1 : null;
   if (delta) {
     handled();
     const moved = moveChoice(props.choices, pick.value, now, delta);
@@ -140,7 +143,9 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
       <div class="dialog-title">Choose your character</div>
       <div class="player-lists">
         <div class="player-column role">
-          <div class="player-heading" aria-hidden="true">Role <kbd>{{ JUMP_KEY.role }}</kbd></div>
+          <div class="player-heading" aria-hidden="true">
+            Role <kbd>{{ JUMP_KEY.role }}</kbd>
+          </div>
           <div
             :class="active === 'role' ? 'player-list active' : 'player-list'"
             role="listbox"
@@ -157,11 +162,15 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
               :aria-keyshortcuts="ROLE_KEYS[ro]"
               :class="ro === pick.role ? 'player-item selected' : 'player-item'"
               @click="chooseRole(ro, false)"
-            ><span class="player-key" aria-hidden="true">{{ ROLE_KEYS[ro] }}</span><span class="player-icon" :style="iconStyle(female ? r.femaleTile : r.tile)" />{{ female ? r.femaleName : r.name }}</button>
+            >
+              <span class="player-key" aria-hidden="true">{{ ROLE_KEYS[ro] }}</span><span class="player-icon" :style="iconStyle(female ? r.femaleTile : r.tile)" />{{ female ? r.femaleName : r.name }}
+            </button>
           </div>
         </div>
         <div class="player-column">
-          <div class="player-heading" aria-hidden="true">Race <kbd>{{ JUMP_KEY.race }}</kbd></div>
+          <div class="player-heading" aria-hidden="true">
+            Race <kbd>{{ JUMP_KEY.race }}</kbd>
+          </div>
           <div
             :class="active === 'race' ? 'player-list active' : 'player-list'"
             role="listbox"
@@ -179,7 +188,9 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
               :class="ra === pick.race ? 'player-item selected' : 'player-item'"
               :disabled="!choices.validRace[pick.role][ra]"
               @click="chooseRace(ra, false)"
-            ><span class="player-key" aria-hidden="true">{{ RACE_KEYS[ra] }}</span><span class="player-icon" :style="iconStyle(female ? r.femaleTile : r.tile)" />{{ r.name }}</button>
+            >
+              <span class="player-key" aria-hidden="true">{{ RACE_KEYS[ra] }}</span><span class="player-icon" :style="iconStyle(female ? r.femaleTile : r.tile)" />{{ r.name }}
+            </button>
           </div>
         </div>
         <div class="player-about" aria-live="polite">
@@ -220,20 +231,60 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
 </template>
 
 <style scoped>
-.player-dialog { width: min(720px, 92vw); }
+.player-dialog {
+  width: min(720px, 92vw);
+}
 /* the lists stay side by side, and scroll with the text when it wraps below them on a small screen */
-.player-lists { display: flex; flex-wrap: wrap; gap: 10px; min-height: 0; overflow-y: auto; container-type: inline-size; padding: 4px; margin: -4px; }
-.player-list { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 6px; }
-.player-item:disabled { opacity: 0.35; }
-.player-about { flex: 1 1 240px; color: var(--muted); line-height: 1.45; }
-.player-about p { margin: 0 0 10px; }
-.player-portrait { display: block; width: 96px; height: 96px; margin-bottom: 8px; background-repeat: no-repeat; }
+.player-lists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  container-type: inline-size;
+  padding: 4px;
+  margin: -4px;
+}
+.player-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.player-item:disabled {
+  opacity: 0.35;
+}
+.player-about {
+  flex: 1 1 240px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.player-about p {
+  margin: 0 0 10px;
+}
+.player-portrait {
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 8px;
+  background-repeat: no-repeat;
+}
 /* where the text has wrapped below the lists, the portrait would only push the buttons down */
 @container (max-width: 539px) {
   /* the guidebook wraps below the lists here and no longer fits without clipping */
-  .player-about { display: none; }
+  .player-about {
+    display: none;
+  }
   /* 13 roles at 32px each fit the phone's list; the icons already carry the row */
-  .player-item { padding-top: 0; padding-bottom: 0; }
+  .player-item {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
 }
-.player-icon { width: 32px; height: 32px; flex: none; background-repeat: no-repeat; }
+.player-icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  background-repeat: no-repeat;
+}
 </style>

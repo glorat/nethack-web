@@ -3,9 +3,7 @@ import botl from "../../nethack/src/botl.c?raw";
 import { conditionSeverity, encumbranceSeverity, hungerSeverity, quietBadges, statusBadges } from "../../src/port/badges";
 
 test("hunger is graded as Cocoa grades it", () => {
-  expect(["Satiated", "Hungry", "Weak", "Fainting", "Fainted", "Starved"].map(hungerSeverity)).toEqual([
-    "info", "caution", "warning", "danger", "danger", "danger",
-  ]);
+  expect(["Satiated", "Hungry", "Weak", "Fainting", "Fainted", "Starved"].map(hungerSeverity)).toEqual(["info", "caution", "warning", "danger", "danger", "danger"]);
 });
 
 test("hunger is graded from the core's padded text", () => {
@@ -13,9 +11,7 @@ test("hunger is graded from the core's padded text", () => {
 });
 
 test("encumbrance is graded as Cocoa grades it", () => {
-  expect(["Burdened", "Stressed", "Strained", "Overtaxed", "Overloaded"].map(encumbranceSeverity)).toEqual([
-    "caution", "warning", "danger", "danger", "danger",
-  ]);
+  expect(["Burdened", "Stressed", "Strained", "Overtaxed", "Overloaded"].map(encumbranceSeverity)).toEqual(["caution", "warning", "danger", "danger", "danger"]);
 });
 
 test("conditions are graded by the core's groups", () => {
@@ -29,7 +25,10 @@ test("conditions are graded by the core's groups", () => {
 test("badges come hunger first, then encumbrance, then conditions, each with its meaning", () => {
   const badges = statusBadges(["STONE", "CONF"], "Hungry  ", "Burdened");
   expect(badges.map((b) => [b.label, b.severity])).toEqual([
-    ["Hungry", "caution"], ["Burdened", "caution"], ["Stoning", "danger"], ["Confused", "warning"],
+    ["Hungry", "caution"],
+    ["Burdened", "caution"],
+    ["Stoning", "danger"],
+    ["Confused", "warning"],
   ]);
   expect(badges[2].tip).toMatch(/turning to stone/);
 });

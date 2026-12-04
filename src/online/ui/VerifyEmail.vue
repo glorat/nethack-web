@@ -58,7 +58,9 @@ const another = () => {
 
 <template>
   <div class="sign-in-panel">
-    <p>Open the link sent to <strong>{{ email }}</strong>. You're signed in here as soon as you have.</p>
+    <p>
+      Open the link sent to <strong>{{ email }}</strong>. You're signed in here as soon as you have.
+    </p>
     <p class="sign-in-aside">Not there? Check your spam folder.</p>
     <p v-if="resent === 'sent'" role="status">Sent again. It can take a minute to arrive.</p>
     <p v-if="resent === 'failed'" role="alert">Couldn't send it. Try again.</p>
@@ -70,5 +72,8 @@ const another = () => {
 </template>
 
 <style scoped>
-.sign-in-aside { color: var(--muted); font-size: 12.5px; }
+.sign-in-aside {
+  color: var(--muted);
+  font-size: 12.5px;
+}
 </style>

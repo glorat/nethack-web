@@ -431,8 +431,14 @@ const followSoon = (glided: boolean) => {
   );
 };
 onMounted(() => followSoon(false));
-watch(() => props.state.cursor, () => followSoon(true));
-watch(() => props.centerHero, () => followSoon(false));
+watch(
+  () => props.state.cursor,
+  () => followSoon(true),
+);
+watch(
+  () => props.centerHero,
+  () => followSoon(false),
+);
 onBeforeUnmount(() => cancelAnimationFrame(following));
 
 const square = (e: MouseEvent) => {
@@ -581,15 +587,7 @@ const searchWiki = (term: string) => {
           @mousemove="move"
           @mouseleave="cancelTooltip"
         />
-        <canvas
-          v-for="d in dying"
-          :key="d.id"
-          :ref="(el) => drawDying(el, d)"
-          class="dying"
-          :width="width"
-          :height="height"
-          :style="{ left: `${d.x * width}px`, top: `${d.y * height}px` }"
-        />
+        <canvas v-for="d in dying" :key="d.id" :ref="(el) => drawDying(el, d)" class="dying" :width="width" :height="height" :style="{ left: `${d.x * width}px`, top: `${d.y * height}px` }" />
         <canvas
           v-for="m in moving.values()"
           :key="m.id"
@@ -625,7 +623,9 @@ const searchWiki = (term: string) => {
       <slot name="controls" />
       <button class="ascii-toggle" :aria-pressed="ascii" :disabled="!onAscii" @click="onAscii?.(!ascii)">ASCII</button>
       <button class="fit-toggle" aria-label="Zoom to fit" title="Zoom to fit" :aria-pressed="fit" @click="onSetFit?.(!fit)">
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4" /></svg>
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4" />
+        </svg>
       </button>
       <button aria-label="Zoom out" @click="onZoom(-1)">−</button>
       <button aria-label="Zoom in" @click="onZoom(1)">+</button>
@@ -641,97 +641,274 @@ const searchWiki = (term: string) => {
 </template>
 
 <style scoped>
-.map-pane { position: relative; flex: 1; min-height: 0; display: flex; }
-.map-zoom { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 4px; }
-.map-zoom button { width: 28px; padding: 2px 0; opacity: 0.8; }
-.map-zoom .ascii-toggle { width: auto; padding: 2px 8px; }
-.map-zoom .fit-toggle { display: inline-flex; align-items: center; justify-content: center; }
-.map-zoom .ascii-toggle[aria-pressed="true"], .map-zoom .fit-toggle[aria-pressed="true"] { background: var(--action); border-color: var(--action); color: var(--on-action); }
+.map-pane {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.map-zoom {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 4px;
+}
+.map-zoom button {
+  width: 28px;
+  padding: 2px 0;
+  opacity: 0.8;
+}
+.map-zoom .ascii-toggle {
+  width: auto;
+  padding: 2px 8px;
+}
+.map-zoom .fit-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.map-zoom .ascii-toggle[aria-pressed="true"],
+.map-zoom .fit-toggle[aria-pressed="true"] {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--on-action);
+}
 /* over the menu bar, so a click there closes this menu first */
-.context-backdrop { position: fixed; inset: 0; z-index: 12; }
+.context-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+}
 .context-menu {
-  position: fixed; display: flex; flex-direction: column; padding: 4px; min-width: 160px;
-  background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  min-width: 160px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
 }
-.context-menu button { text-align: left; background: none; border: none; padding: 4px 10px; border-radius: 4px; }
-.context-menu button:hover { background: var(--border); }
-.show-inventory { position: absolute; top: 8px; right: 20px; font-size: 11px; padding: 2px 8px; opacity: 0.8; }
+.context-menu button {
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 4px 10px;
+  border-radius: 4px;
+}
+.context-menu button:hover {
+  background: var(--border);
+}
+.show-inventory {
+  position: absolute;
+  top: 8px;
+  right: 20px;
+  font-size: 11px;
+  padding: 2px 8px;
+  opacity: 0.8;
+}
 /* a floater by the right edge mustn't widen what scrolls */
-.map-surface { position: relative; width: max-content; overflow-x: clip; }
+.map-surface {
+  position: relative;
+  width: max-content;
+  overflow-x: clip;
+}
 .floater {
-  position: absolute; pointer-events: none; white-space: nowrap; font-weight: 700; line-height: 1;
-  color: var(--text); text-shadow: 0 0 2px #000, 0 0 2px #000, 0 1px 3px #000;
+  position: absolute;
+  pointer-events: none;
+  white-space: nowrap;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+  text-shadow:
+    0 0 2px #000,
+    0 0 2px #000,
+    0 1px 3px #000;
   animation: floater-rise 0.9s ease-out forwards;
 }
 /* a flash, then a fade to what's left on the square */
-.dying { position: absolute; pointer-events: none; animation: dying 0.6s ease-in forwards; }
+.dying {
+  position: absolute;
+  pointer-events: none;
+  animation: dying 0.6s ease-in forwards;
+}
 @keyframes dying {
-  from { filter: brightness(1); opacity: 1; }
-  12% { filter: brightness(2.2); opacity: 1; }
-  30% { filter: brightness(1); opacity: 1; }
-  to { filter: brightness(1); opacity: 0; }
+  from {
+    filter: brightness(1);
+    opacity: 1;
+  }
+  12% {
+    filter: brightness(2.2);
+    opacity: 1;
+  }
+  30% {
+    filter: brightness(1);
+    opacity: 1;
+  }
+  to {
+    filter: brightness(1);
+    opacity: 0;
+  }
 }
 /* out to the target quickly, back more softly */
-.motion { position: absolute; pointer-events: none; }
-.motion.lunge { animation: lunge 150ms forwards; }
+.motion {
+  position: absolute;
+  pointer-events: none;
+}
+.motion.lunge {
+  animation: lunge 150ms forwards;
+}
 @keyframes lunge {
-  from { transform: none; animation-timing-function: ease-out; }
-  40% { transform: translate(calc(var(--dx) * var(--reach) * 100%), calc(var(--dy) * var(--reach) * 100%)); animation-timing-function: ease-in-out; }
-  to { transform: none; }
+  from {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  40% {
+    transform: translate(calc(var(--dx) * var(--reach) * 100%), calc(var(--dy) * var(--reach) * 100%));
+    animation-timing-function: ease-in-out;
+  }
+  to {
+    transform: none;
+  }
 }
 /* in from the square before, as quickly as it eases into a glide */
-.slide { position: absolute; pointer-events: none; animation: slide cubic-bezier(0.33, 1, 0.68, 1) both; }
+.slide {
+  position: absolute;
+  pointer-events: none;
+  animation: slide cubic-bezier(0.33, 1, 0.68, 1) both;
+}
 @keyframes slide {
-  from { transform: translate(calc(var(--dx) * -100%), calc(var(--dy) * -100%)); }
-  to { transform: none; }
+  from {
+    transform: translate(calc(var(--dx) * -100%), calc(var(--dy) * -100%));
+  }
+  to {
+    transform: none;
+  }
 }
 /* a jitter that dies away, pushed back from the blow */
-.motion.shake { animation: shake 220ms linear forwards; }
+.motion.shake {
+  animation: shake 220ms linear forwards;
+}
 @keyframes shake {
-  0% { transform: translate(calc(0.0% + var(--dx) * 11.0%), calc(var(--dy) * 11.0%)); }
-  5% { transform: translate(calc(6.9% + var(--dx) * 9.9%), calc(var(--dy) * 9.9%)); }
-  10% { transform: translate(calc(7.7% + var(--dx) * 8.9%), calc(var(--dy) * 8.9%)); }
-  15% { transform: translate(calc(2.4% + var(--dx) * 7.9%), calc(var(--dy) * 7.9%)); }
-  20% { transform: translate(calc(-4.2% + var(--dx) * 7.0%), calc(var(--dy) * 7.0%)); }
-  25% { transform: translate(calc(-6.8% + var(--dx) * 6.2%), calc(var(--dy) * 6.2%)); }
-  30% { transform: translate(calc(-3.7% + var(--dx) * 5.4%), calc(var(--dy) * 5.4%)); }
-  35% { transform: translate(calc(1.8% + var(--dx) * 4.6%), calc(var(--dy) * 4.6%)); }
-  40% { transform: translate(calc(5.1% + var(--dx) * 4.0%), calc(var(--dy) * 4.0%)); }
-  45% { transform: translate(calc(4.0% + var(--dx) * 3.3%), calc(var(--dy) * 3.3%)); }
-  50% { transform: translate(calc(0.0% + var(--dx) * 2.8%), calc(var(--dy) * 2.8%)); }
-  55% { transform: translate(calc(-3.3% + var(--dx) * 2.2%), calc(var(--dy) * 2.2%)); }
-  60% { transform: translate(calc(-3.4% + var(--dx) * 1.8%), calc(var(--dy) * 1.8%)); }
-  65% { transform: translate(calc(-1.0% + var(--dx) * 1.3%), calc(var(--dy) * 1.3%)); }
-  70% { transform: translate(calc(1.6% + var(--dx) * 1.0%), calc(var(--dy) * 1.0%)); }
-  75% { transform: translate(calc(2.2% + var(--dx) * 0.7%), calc(var(--dy) * 0.7%)); }
-  80% { transform: translate(calc(1.1% + var(--dx) * 0.4%), calc(var(--dy) * 0.4%)); }
-  85% { transform: translate(calc(-0.4% + var(--dx) * 0.2%), calc(var(--dy) * 0.2%)); }
-  90% { transform: translate(calc(-0.9% + var(--dx) * 0.1%), calc(var(--dy) * 0.1%)); }
-  95% { transform: translate(calc(-0.4% + var(--dx) * 0.0%), calc(var(--dy) * 0.0%)); }
-  100% { transform: translate(calc(0.0% + var(--dx) * 0.0%), calc(var(--dy) * 0.0%)); }
+  0% {
+    transform: translate(calc(0% + var(--dx) * 11%), calc(var(--dy) * 11%));
+  }
+  5% {
+    transform: translate(calc(6.9% + var(--dx) * 9.9%), calc(var(--dy) * 9.9%));
+  }
+  10% {
+    transform: translate(calc(7.7% + var(--dx) * 8.9%), calc(var(--dy) * 8.9%));
+  }
+  15% {
+    transform: translate(calc(2.4% + var(--dx) * 7.9%), calc(var(--dy) * 7.9%));
+  }
+  20% {
+    transform: translate(calc(-4.2% + var(--dx) * 7%), calc(var(--dy) * 7%));
+  }
+  25% {
+    transform: translate(calc(-6.8% + var(--dx) * 6.2%), calc(var(--dy) * 6.2%));
+  }
+  30% {
+    transform: translate(calc(-3.7% + var(--dx) * 5.4%), calc(var(--dy) * 5.4%));
+  }
+  35% {
+    transform: translate(calc(1.8% + var(--dx) * 4.6%), calc(var(--dy) * 4.6%));
+  }
+  40% {
+    transform: translate(calc(5.1% + var(--dx) * 4%), calc(var(--dy) * 4%));
+  }
+  45% {
+    transform: translate(calc(4% + var(--dx) * 3.3%), calc(var(--dy) * 3.3%));
+  }
+  50% {
+    transform: translate(calc(0% + var(--dx) * 2.8%), calc(var(--dy) * 2.8%));
+  }
+  55% {
+    transform: translate(calc(-3.3% + var(--dx) * 2.2%), calc(var(--dy) * 2.2%));
+  }
+  60% {
+    transform: translate(calc(-3.4% + var(--dx) * 1.8%), calc(var(--dy) * 1.8%));
+  }
+  65% {
+    transform: translate(calc(-1% + var(--dx) * 1.3%), calc(var(--dy) * 1.3%));
+  }
+  70% {
+    transform: translate(calc(1.6% + var(--dx) * 1%), calc(var(--dy) * 1%));
+  }
+  75% {
+    transform: translate(calc(2.2% + var(--dx) * 0.7%), calc(var(--dy) * 0.7%));
+  }
+  80% {
+    transform: translate(calc(1.1% + var(--dx) * 0.4%), calc(var(--dy) * 0.4%));
+  }
+  85% {
+    transform: translate(calc(-0.4% + var(--dx) * 0.2%), calc(var(--dy) * 0.2%));
+  }
+  90% {
+    transform: translate(calc(-0.9% + var(--dx) * 0.1%), calc(var(--dy) * 0.1%));
+  }
+  95% {
+    transform: translate(calc(-0.4% + var(--dx) * 0%), calc(var(--dy) * 0%));
+  }
+  100% {
+    transform: translate(calc(0% + var(--dx) * 0%), calc(var(--dy) * 0%));
+  }
 }
 /* the meters' warning amber, as the hero's HP drops */
-.floater.taken { color: #d29922; }
-.floater.miss { color: var(--muted); font-weight: 400; }
+.floater.taken {
+  color: #d29922;
+}
+.floater.miss {
+  color: var(--muted);
+  font-weight: 400;
+}
 /* from just above the square, centred over it */
 @keyframes floater-rise {
-  from { transform: translate(-50%, -100%); opacity: 1; }
-  70% { opacity: 1; }
-  to { transform: translate(-50%, -250%); opacity: 0; }
+  from {
+    transform: translate(-50%, -100%);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -250%);
+    opacity: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .motion.lunge, .motion.shake { animation: none; }
-  .dying { animation-name: dying-fade; }
-  @keyframes dying-fade {
-    from { opacity: 1; }
-    to { opacity: 0; }
+  .motion.lunge,
+  .motion.shake {
+    animation: none;
   }
-  .floater { animation-name: floater-fade; }
+  .dying {
+    animation-name: dying-fade;
+  }
+  @keyframes dying-fade {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  .floater {
+    animation-name: floater-fade;
+  }
   @keyframes floater-fade {
-    from { transform: translate(-50%, -100%); opacity: 1; }
-    70% { opacity: 1; }
-    to { transform: translate(-50%, -100%); opacity: 0; }
+    from {
+      transform: translate(-50%, -100%);
+      opacity: 1;
+    }
+    70% {
+      opacity: 1;
+    }
+    to {
+      transform: translate(-50%, -100%);
+      opacity: 0;
+    }
   }
 }
 </style>

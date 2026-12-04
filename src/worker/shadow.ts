@@ -82,11 +82,7 @@ export class Shadow {
     ).then(
       () => {
         this.finished = true;
-        this.status(
-          this.sawEnd
-            ? { state: "ended", turn: this.turn }
-            : { state: "mismatch", turn: this.turn, message: "the core stopped where the recording went on" },
-        );
+        this.status(this.sawEnd ? { state: "ended", turn: this.turn } : { state: "mismatch", turn: this.turn, message: "the core stopped where the recording went on" });
       },
       (e: unknown) => {
         this.finished = true;

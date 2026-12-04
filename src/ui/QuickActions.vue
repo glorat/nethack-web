@@ -13,6 +13,10 @@ const actions = computed(() => toolbarActions(props.names, props.leavesDungeon))
 
 <template>
   <div v-if="actions.length" class="quick-actions" role="group" aria-label="What you can do here">
-    <span v-for="a in actions" :key="a.name" class="quick-action"><button @click="emit('run', a.name)">{{ a.label }}<span class="quick-key" aria-hidden="true">{{ a.key }}</span></button><HintMarker :id="ACTION_HINTS[a.name] ?? null" /></span>
+    <span v-for="a in actions" :key="a.name" class="quick-action"
+      ><button @click="emit('run', a.name)">
+        {{ a.label }}<span class="quick-key" aria-hidden="true">{{ a.key }}</span></button
+      ><HintMarker :id="ACTION_HINTS[a.name] ?? null"
+    /></span>
   </div>
 </template>

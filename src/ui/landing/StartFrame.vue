@@ -45,7 +45,9 @@ const as = computed(() => (online.value ? "Online" : "Offline"));
 // as the game greets the character, not the player's handle
 const greeting = computed(() => (props.ready && remembered.value && !changing.value ? `Hello ${remembered.value}, welcome to NetHack!` : "Welcome to NetHack!"));
 const sub = computed(() =>
-  online.value ? `Finished games go on the public high scores.${props.signedIn ? "" : " Sign in, and your games follow you to any device."}` : "Your games stay in this browser, seen by no one else, and aren't backed up.",
+  online.value
+    ? `Finished games go on the public high scores.${props.signedIn ? "" : " Sign in, and your games follow you to any device."}`
+    : "Your games stay in this browser, seen by no one else, and aren't backed up.",
 );
 
 // what Enter does, highlighted: a name being typed is one to play as
@@ -120,8 +122,20 @@ function useScreenAdvice() {
 </template>
 
 <style scoped>
-.start-card { display: flex; flex-direction: column; gap: 12px; overflow-wrap: anywhere; }
-.start-card h1 { margin: 0; font: 400 38px/1.05 var(--display); color: var(--bright); }
+.start-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.start-card h1 {
+  margin: 0;
+  font: 400 38px/1.05 var(--display);
+  color: var(--bright);
+}
 /* about the buttons' height, so they come in without moving what's below */
-.start-loading { min-height: 40px; color: var(--muted); }
+.start-loading {
+  min-height: 40px;
+  color: var(--muted);
+}
 </style>

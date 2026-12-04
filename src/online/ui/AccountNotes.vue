@@ -20,5 +20,9 @@ defineSlots<{ leave(props: { label: string }): unknown }>();
 
 <style scoped>
 /* in the page's flow, unlike the game's toast, so it never covers the bar's way out */
-.landing-note { margin: 16px max(16px, calc((100% - 1088px) / 2)) 0; padding: 8px 12px; border: 1px solid var(--frame); }
+.landing-note {
+  margin: 16px max(16px, calc((100% - 1088px) / 2)) 0;
+  padding: 8px 12px;
+  border: 1px solid var(--frame);
+}
 </style>

@@ -4,14 +4,26 @@ import type { PlayerChoices } from "../../src/protocol";
 
 // Valkyrie: human or dwarf, female, lawful or neutral. Wizard: human or elf, neutral or chaotic.
 // Humans may be any alignment; dwarves only lawful; elves only chaotic.
-const VALK = 0, WIZ = 1;
-const HUMAN = 0, DWARF = 1, ELF = 2;
-const MALE = 0, FEMALE = 1;
-const LAWFUL = 0, NEUTRAL = 1, CHAOTIC = 2;
+const VALK = 0,
+  WIZ = 1;
+const HUMAN = 0,
+  DWARF = 1,
+  ELF = 2;
+const MALE = 0,
+  FEMALE = 1;
+const LAWFUL = 0,
+  NEUTRAL = 1,
+  CHAOTIC = 2;
 
-const roleRaces = [[HUMAN, DWARF], [HUMAN, ELF]];
+const roleRaces = [
+  [HUMAN, DWARF],
+  [HUMAN, ELF],
+];
 const roleGenders = [[FEMALE], [MALE, FEMALE]];
-const roleAligns = [[LAWFUL, NEUTRAL], [NEUTRAL, CHAOTIC]];
+const roleAligns = [
+  [LAWFUL, NEUTRAL],
+  [NEUTRAL, CHAOTIC],
+];
 const raceAligns = [[LAWFUL, NEUTRAL, CHAOTIC], [LAWFUL], [CHAOTIC]];
 
 function choices(chosen: Partial<PlayerChoices["chosen"]> = {}): PlayerChoices {
@@ -28,9 +40,7 @@ function choices(chosen: Partial<PlayerChoices["chosen"]> = {}): PlayerChoices {
     ],
     validRace: [0, 1].map((ro) => [0, 1, 2].map((ra) => valid(ro, ra))),
     validGender: [0, 1].map((ro) => [0, 1, 2].map((ra) => [0, 1].map((g) => valid(ro, ra) && roleGenders[ro].includes(g)))),
-    validAlign: [0, 1].map((ro) =>
-      [0, 1, 2].map((ra) => [0, 1, 2].map((a) => valid(ro, ra) && roleAligns[ro].includes(a) && raceAligns[ra].includes(a))),
-    ),
+    validAlign: [0, 1].map((ro) => [0, 1, 2].map((ra) => [0, 1, 2].map((a) => valid(ro, ra) && roleAligns[ro].includes(a) && raceAligns[ra].includes(a)))),
     chosen: { role: -1, race: -1, gender: -1, align: -1, ...chosen },
   };
 }

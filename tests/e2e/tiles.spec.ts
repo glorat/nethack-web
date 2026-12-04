@@ -33,8 +33,7 @@ async function untilPlaying(page: Page) {
     if (text.includes("choose your character")) {
       await pickCharacter(dialog, /Valkyrie/);
       await dialog.getByRole("button", { name: "Play" }).click();
-    }
-    else if (text.includes("shall i pick") || text.includes("is this ok")) await page.keyboard.press("y");
+    } else if (text.includes("shall i pick") || text.includes("is this ok")) await page.keyboard.press("y");
     else if (text.includes("tutorial")) await dialog.getByRole("button", { name: /just start play/i }).click();
     else if (await dialog.getByRole("button", { name: "OK", exact: true }).isVisible()) await dialog.getByRole("button", { name: "OK", exact: true }).click();
     else await page.keyboard.press("Escape");
@@ -42,8 +41,7 @@ async function untilPlaying(page: Page) {
   }
 }
 
-const mapCellRatio = (page: Page) =>
-  page.locator(".map canvas").evaluate((canvas) => canvas.height / 21 / (canvas.width / 80));
+const mapCellRatio = (page: Page) => page.locator(".map canvas").evaluate((canvas) => canvas.height / 21 / (canvas.width / 80));
 
 test("Settings switches to rectangular Geoduck tiles and back", async ({ page }) => {
   await startGame(page, `Tiles${Date.now() % 100000}`);

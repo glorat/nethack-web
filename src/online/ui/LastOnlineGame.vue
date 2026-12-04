@@ -22,5 +22,11 @@ const latest = computed(() => props.games?.reduce<FinishedGame | null>((a, g) =>
 </template>
 
 <style scoped>
-.last-game-sign-in { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: baseline; margin-top: 12px; }
+.last-game-sign-in {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: baseline;
+  margin-top: 12px;
+}
 </style>

@@ -7,7 +7,9 @@ const BOARDS: Record<string, object[]> = {
     { game: game(1), handle: "Thrud", endedAt: Date.UTC(2026, 10, 27), result: { ...RESULT, points: 2814520, turns: 41208, death: "ascended" } },
     { game: game(2), handle: null, endedAt: Date.UTC(2026, 10, 21), result: { ...RESULT, role: "Arc", race: "Gno", points: 301455, turns: 19640, death: "killed by Medusa" } },
   ],
-  "leaderboard/month.json": [{ game: game(3), handle: "kestrel", endedAt: Date.UTC(2026, 10, 14), result: { ...RESULT, role: "Pri", race: "Elf", points: 1102340, turns: 38822, death: "killed by a master mind flayer" } }],
+  "leaderboard/month.json": [
+    { game: game(3), handle: "kestrel", endedAt: Date.UTC(2026, 10, 14), result: { ...RESULT, role: "Pri", race: "Elf", points: 1102340, turns: 38822, death: "killed by a master mind flayer" } },
+  ],
   "leaderboard/today.json": [],
 };
 

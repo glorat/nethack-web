@@ -32,12 +32,15 @@ const claimed = computed(() => (found.value && found.value !== "failed" ? found.
               <strong>{{ f.name }}</strong>
               <span>{{ f.description }}</span>
               <small v-if="f.first"
-                ><a :href="playerAddress(f.first.handle)">{{ f.first.handle }}</a>{{ `, ${day(f.first.at)}, turn ${f.first.turn.toLocaleString()}, in ` }}<a :href="shareAddress('', f.first.game)">this game</a></small
+                ><a :href="playerAddress(f.first.handle)">{{ f.first.handle }}</a
+                >{{ `, ${day(f.first.at)}, turn ${f.first.turn.toLocaleString()}, in ` }}<a :href="shareAddress('', f.first.game)">this game</a></small
               >
               <small v-else>Unclaimed</small>
             </li>
           </ul>
-          <p v-if="found.hiddenUnclaimed" class="firsts-note">{{ `And ${found.hiddenUnclaimed.toLocaleString()} hidden ${found.hiddenUnclaimed === 1 ? "one" : "ones"}, named once someone earns it.` }}</p>
+          <p v-if="found.hiddenUnclaimed" class="firsts-note">
+            {{ `And ${found.hiddenUnclaimed.toLocaleString()} hidden ${found.hiddenUnclaimed === 1 ? "one" : "ones"}, named once someone earns it.` }}
+          </p>
         </template>
       </template>
       <p v-else-if="slow" class="empty" role="status">Loading…</p>
@@ -46,7 +49,16 @@ const claimed = computed(() => (found.value && found.value !== "failed" ? found.
 </template>
 
 <style scoped>
-.firsts-note { margin: 0 0 8px; color: var(--muted); font-size: 12.5px; }
-.firsts-count { margin: 0 0 10px; font-size: 12.5px; }
-.achievements + .firsts-note { margin-top: 12px; }
+.firsts-note {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.firsts-count {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+}
+.achievements + .firsts-note {
+  margin-top: 12px;
+}
 </style>

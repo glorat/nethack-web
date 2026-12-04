@@ -45,7 +45,15 @@ const submit = () => {
 </template>
 
 <style scoped>
-.handle-prompt { display: flex; flex-direction: column; gap: 8px; }
-.handle-prompt small { color: var(--muted); }
-.handle-prompt button { align-self: flex-start; }
+.handle-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.handle-prompt small {
+  color: var(--muted);
+}
+.handle-prompt button {
+  align-self: flex-start;
+}
 </style>

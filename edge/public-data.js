@@ -20,5 +20,4 @@ export async function cached(context, answer) {
   return response;
 }
 
-export const onlyGet = (request) =>
-  request.method === "GET" || request.method === "HEAD" ? null : new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
+export const onlyGet = (request) => (request.method === "GET" || request.method === "HEAD" ? null : new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } }));

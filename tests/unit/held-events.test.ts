@@ -4,7 +4,16 @@ import { applyEvents, initialState, MAX_MESSAGES } from "../../src/port/state";
 import type { GameEvent, MapCell } from "../../src/protocol";
 
 const cell = (x: number, y: number, tile: number): MapCell => ({
-  x, y, glyph: 0, tile, bgTile: -1, ch: 46, color: 7, glyphFlags: 0, marks: 0, symbol: ".",
+  x,
+  y,
+  glyph: 0,
+  tile,
+  bgTile: -1,
+  ch: 46,
+  color: 7,
+  glyphFlags: 0,
+  marks: 0,
+  symbol: ".",
 });
 const held = (events: GameEvent[]) => {
   const h = new HeldEvents();
@@ -71,13 +80,15 @@ test("a bell in the replay doesn't ring when the player takes over", () => {
 });
 
 test("the options file and both kinds of text size still reach the page, as they do more than change its state", () => {
-  expect(held([
-    { type: "options_file", text: "old" },
-    { type: "text_size", size: 10, atStart: true },
-    { type: "text_size", size: 12, atStart: false },
-    { type: "text_size", size: 14, atStart: false },
-    { type: "options_file", text: "new" },
-  ])).toEqual([
+  expect(
+    held([
+      { type: "options_file", text: "old" },
+      { type: "text_size", size: 10, atStart: true },
+      { type: "text_size", size: 12, atStart: false },
+      { type: "text_size", size: 14, atStart: false },
+      { type: "options_file", text: "new" },
+    ]),
+  ).toEqual([
     { type: "options_file", text: "new" },
     { type: "text_size", size: 10, atStart: true },
     { type: "text_size", size: 14, atStart: false },

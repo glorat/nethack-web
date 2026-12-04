@@ -65,7 +65,12 @@ export const useAccount = defineStore("account", () => {
     finishSignIn()
       .then((back) => {
         if (back.kind === "taken")
-          signInStart.value = { tab: "new", email: back.email ?? undefined, taken: true, note: back.byGoogle ? "There's already an account for that Google account." : "There's already an account for that email." };
+          signInStart.value = {
+            tab: "new",
+            email: back.email ?? undefined,
+            taken: true,
+            note: back.byGoogle ? "There's already an account for that Google account." : "There's already an account for that email.",
+          };
         if (back.kind === "password account") signInStart.value = { tab: "sign in", email: back.email ?? undefined, note: "That email signs in with a password." };
       })
       .catch((e) => {
@@ -85,10 +90,7 @@ export const useAccount = defineStore("account", () => {
         failed = true;
         unreachable.value = true;
       };
-      void Promise.all([
-        listOnlineGames().then((g) => (inProgress.value = g), lost("list online games")),
-        loadProfile().then((p) => (profile.value = p), lost("read the profile")),
-      ]).then(() => {
+      void Promise.all([listOnlineGames().then((g) => (inProgress.value = g), lost("list online games")), loadProfile().then((p) => (profile.value = p), lost("read the profile"))]).then(() => {
         loaded = true;
         known.value = true;
         // answered after all, if slowly

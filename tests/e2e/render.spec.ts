@@ -22,8 +22,7 @@ test("ANSI walls meet without gaps or overhang", async ({ page }) => {
       for (let i = 0; i < data.length; i += 4) if (data[i] !== 0 || data[i + 1] !== 0 || data[i + 2] !== 0) n++;
       return n;
     };
-    const pixels = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) =>
-      ctx.getImageData(x, y, w, h).data;
+    const pixels = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => ctx.getImageData(x, y, w, h).data;
 
     const wall = draw(1, 2, ["║", "║"]);
     const wallRows: number[] = [];

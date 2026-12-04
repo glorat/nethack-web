@@ -9,15 +9,7 @@ function badge(ctx: CanvasRenderingContext2D, path: Path2D, fill: string) {
 }
 
 /** Cocoa's map marks, drawn over the square at (left, top). */
-export function drawMarks(
-  ctx: CanvasRenderingContext2D,
-  marks: number,
-  left: number,
-  top: number,
-  width: number,
-  height: number,
-  petMark: HTMLImageElement | null,
-) {
+export function drawMarks(ctx: CanvasRenderingContext2D, marks: number, left: number, top: number, width: number, height: number, petMark: HTMLImageElement | null) {
   if (marks & MARK_PET && petMark) ctx.drawImage(petMark, left, top, width, height);
   if (!(marks & ~MARK_PET)) return;
   const size = Math.max(5, Math.round(Math.min(width, height) * 0.2));

@@ -61,7 +61,9 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
             <ScoreWait :started-at="scoring.startedAt" :expected-ms="scoring.expectedMs" :label="scoring.preview === undefined ? 'Working out your score…' : 'Confirming your score…'" />
           </template>
           <div v-else-if="score.kind === 'unscored'" class="score-line">This game couldn't be scored.</div>
-          <div v-else-if="score.kind === 'later'" class="score-line">{{ scoring.preview === undefined ? "" : pointsText(scoring.preview) }}Your score isn't confirmed yet. It will appear on the home page.</div>
+          <div v-else-if="score.kind === 'later'" class="score-line">
+            {{ scoring.preview === undefined ? "" : pointsText(scoring.preview) }}Your score isn't confirmed yet. It will appear on the home page.
+          </div>
           <template v-else>
             <div class="score-line">{{ score.points === undefined ? "Your game is scored. " : pointsText(score.points) }}<a :href="score.address">See your game's page</a></div>
             <div v-if="score.signIn" class="score-sign-in">It's public as Anonymous. Sign in to put your handle on it.</div>
@@ -79,5 +81,8 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
 </template>
 
 <style scoped>
-.score-sign-in { margin-top: 6px; color: var(--muted); }
+.score-sign-in {
+  margin-top: 6px;
+  color: var(--muted);
+}
 </style>

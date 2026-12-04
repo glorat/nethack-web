@@ -40,7 +40,12 @@ test("a list shown in the middle of a move holds the move until it is closed", a
     await g.yn(item.accelerator);
   }
   const { x, y } = g.hero;
-  const away = [["l", "h"], ["h", "l"], ["j", "k"], ["k", "j"]].find(([step]) => {
+  const away = [
+    ["l", "h"],
+    ["h", "l"],
+    ["j", "k"],
+    ["k", "j"],
+  ].find(([step]) => {
     const [dx, dy] = { l: [1, 0], h: [-1, 0], j: [0, 1], k: [0, -1] }[step as "l" | "h" | "j" | "k"];
     return g.cell(x + dx, y + dy)?.ch === ".".charCodeAt(0);
   })!;

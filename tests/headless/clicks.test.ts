@@ -8,7 +8,14 @@ const turn = (g: Session) => Number(g.state.status.BL_TIME?.text);
 test("a click on the next square moves the hero there", async () => {
   const g = await (await Session.start({ options: "pettype:none" })).skipText();
   const { x, y } = g.hero;
-  const next = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => g.cell(x + dx, y + dy)).find((c) => c?.ch === FLOOR)!;
+  const next = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ]
+    .map(([dx, dy]) => g.cell(x + dx, y + dy))
+    .find((c) => c?.ch === FLOOR)!;
   const before = turn(g);
   await g.click(next.x, next.y);
   expect(g.hero).toMatchObject({ x: next.x, y: next.y });
@@ -58,8 +65,7 @@ test("hovering over an object the hero hallucinates leaves the game's random num
   await g.send("q");
   await g.yn(potion);
   // debug mode shows what drinking it did
-  for (let i = 0; i < 10 && g.prompt && g.prompt.kind !== "poskey"; i++)
-    await (g.prompt.kind === "menu" ? g.answer({ kind: "menu", selection: [] }) : g.dismiss());
+  for (let i = 0; i < 10 && g.prompt && g.prompt.kind !== "poskey"; i++) await (g.prompt.kind === "menu" ? g.answer({ kind: "menu", selection: [] }) : g.dismiss());
   const spot = { ...g.hero };
   await g.send("d");
   await g.yn("b");

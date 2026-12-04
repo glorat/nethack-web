@@ -144,8 +144,7 @@ export function parseRecording(text: string): Recording {
       if (Number(line.rest) !== FORMAT) throw new ReplayError(`recording format ${line.rest}, not ${FORMAT}`);
     } else if (line.tag === "session") {
       const [kind] = line.rest.split(" ");
-      if (kind !== "new" && kind !== "restore" && kind !== "unrecorded")
-        throw new ReplayError(`unknown session: ${line.rest}`);
+      if (kind !== "new" && kind !== "restore" && kind !== "unrecorded") throw new ReplayError(`unknown session: ${line.rest}`);
       const tz = /tz=(\S+)/.exec(line.rest)?.[1];
       if (tz && utcOffset === null) utcOffset = zoneSeconds(tz);
       sessions.push({ kind, options: "", config: "", recorded: new SessionLines(index, index.count) });
@@ -191,8 +190,14 @@ export function parseAnswer(request: GameRequest, rest: string): Answer | null {
       const { roles, races } = request.choices;
       return {
         kind: "player",
-        role: pickNumber(roles.map((r) => r.name), role),
-        race: pickNumber(races.map((r) => r.name), race),
+        role: pickNumber(
+          roles.map((r) => r.name),
+          role,
+        ),
+        race: pickNumber(
+          races.map((r) => r.name),
+          race,
+        ),
         gender: pickNumber(GENDERS, gender),
         align: pickNumber(ALIGNS, align),
       };
@@ -294,8 +299,7 @@ export class ReplayHost implements GameHost {
 
   post(events: GameEvent[]): void {
     if (this.done) return;
-    for (const e of events)
-      if (e.type === "status") for (const [k, v] of Object.entries(e.fields)) this.status[k] = v.text;
+    for (const e of events) if (e.type === "status") for (const [k, v] of Object.entries(e.fields)) this.status[k] = v.text;
     this.guard(() => this.hooks.post(events));
   }
 
@@ -552,11 +556,7 @@ export function writeSaveFiles(m: NetHackModule, files: Map<string, Uint8Array>)
  * Starts a core for a session, with the session's options and config and
  * these /save files, its window calls answered by the host `host` makes.
  */
-export type BootCore = (
-  session: RecordedSession,
-  files: Map<string, Uint8Array>,
-  host: (m: NetHackModule) => ReplayHost,
-) => Promise<void>;
+export type BootCore = (session: RecordedSession, files: Map<string, Uint8Array>, host: (m: NetHackModule) => ReplayHost) => Promise<void>;
 
 /**
  * Plays the whole recording, session by session. Rejects with a ReplayError

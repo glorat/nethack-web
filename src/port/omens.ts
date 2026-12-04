@@ -22,7 +22,11 @@ export function omens(at: Date): string[] {
 }
 
 /** The rumors in a file such as rumors.tru, one to a line. */
-export const rumors = (text: string): string[] => text.split("\n").map((l) => l.trim()).filter(Boolean);
+export const rumors = (text: string): string[] =>
+  text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
 
 /** What eating a fortune cookie prints. */
 export const cookie = (rumor: string): string[] => ["This cookie has a scrap of paper inside.", "It reads:", rumor];

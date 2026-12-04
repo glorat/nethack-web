@@ -435,8 +435,7 @@ const WEAPON_SOUNDS: Record<WeaponSet, { hit: string; swing: string }> = {
 /** How far from the hero, in squares, a fight is heard, whether or not it's seen. */
 export const EARSHOT = 12;
 
-const inEarshot = (context: SoundContext, x: number, y: number) =>
-  !context.hero || Math.max(Math.abs(x - context.hero.x), Math.abs(y - context.hero.y)) <= EARSHOT;
+const inEarshot = (context: SoundContext, x: number, y: number) => !context.hero || Math.max(Math.abs(x - context.hero.x), Math.abs(y - context.hero.y)) <= EARSHOT;
 
 /** Quieter with distance from the hero, and to the side it's on. */
 function placed(context: SoundContext, x: number, y: number): { volume: number; pan: number } {

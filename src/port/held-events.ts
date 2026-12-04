@@ -54,11 +54,6 @@ export class HeldEvents {
     const map: GameEvent[] = [];
     if (this.cleared) map.push({ type: "map_clear" });
     if (this.cells.size) map.push({ type: "map", cells: [...this.cells.values()] });
-    return [
-      ...map,
-      ...this.messages.slice(-MAX_MESSAGES),
-      ...this.latest.values(),
-      ...this.rest,
-    ];
+    return [...map, ...this.messages.slice(-MAX_MESSAGES), ...this.latest.values(), ...this.rest];
   }
 }
