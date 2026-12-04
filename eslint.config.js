@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const typescript6 = fileURLToPath(new URL("node_modules/@typescript/typescript6/", import.meta.url));
 registerHooks({
   resolve: (specifier, context, next) =>
-    next(specifier === "typescript" ? `${typescript6}lib/typescript.js` : specifier.startsWith("typescript/") ? `${typescript6}${specifier.slice("typescript/".length).replace(/(\.js)?$/, ".js")}` : specifier, context),
+    next(specifier === "typescript" ? `${typescript6}lib/typescript.js` : specifier.startsWith("typescript/") ? `${typescript6}${specifier.slice("typescript/".length).replace(/(?<!\.\w+)$/, ".js")}` : specifier, context),
 });
 
 const { default: js } = await import("@eslint/js");
