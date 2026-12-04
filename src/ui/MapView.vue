@@ -7,16 +7,16 @@ import { COLNO, ROWNO, type GameState } from "../port/state";
 import type { Floater } from "../port/floaters";
 import type { Dying } from "../port/dying";
 import type { Motion } from "../port/motion";
-import type { MapCell } from "../protocol";
 import { drawTile, sheetForCell, type TileSheet } from "../tiles";
-import { asciiCell, type AsciiFont, drawSymbol, MAP_BACKGROUND } from "./ascii";
-import { drawMarks } from "./marks";
+import { asciiCell, type AsciiFont, MAP_BACKGROUND } from "./ascii";
+import { type CellLook, drawCell } from "./cell";
+import CellSprite from "./CellSprite.vue";
 import { levelBanner } from "../port/status-header";
 import { centerOn, clipAround } from "./scroll";
 import petMarkUrl from "./petmark.png";
 import type { Viewport } from "../port/minimap";
 import { coast } from "../port/slide";
-import { walkAt, type Walking } from "../port/walk";
+import type { Walking } from "../port/walk";
 
 const props = defineProps<{
   state: GameState;
@@ -159,23 +159,11 @@ const walking = computed(() => {
   return bySquare;
 });
 const walked = (x: number, y: number) => walking.value.has(y * COLNO + x);
-// the time each frame while any creature walks
-const frame = ref(performance.now());
-let framing = 0;
-const nextFrame = () => {
-  frame.value = performance.now();
-  framing = walking.value.size ? requestAnimationFrame(nextFrame) : 0;
-};
-watch(
-  () => walking.value.size,
-  (n) => {
-    if (n && !framing) nextFrame();
-  },
-);
-onBeforeUnmount(() => cancelAnimationFrame(framing));
-const walkStyle = (w: Walking) => {
-  const at = walkAt(w, (frame.value - w.at) / w.ms);
-  return { transform: `translate(${at.x * width.value}px, ${at.y * height.value}px)` };
+// the cursor moves with the hero
+const walkCursor = (w: Walking) => {
+  const { cursor } = props.state;
+  const end = w.path.at(-1)!;
+  return cursor?.x === end.x && cursor.y === end.y ? cursorStroke.value : null;
 };
 
 // a few words over the map for a moment, a newer one taking an older one's place
@@ -224,27 +212,22 @@ const loaded = () => fontsLoaded.value++;
 onMounted(() => document.fonts.addEventListener("loadingdone", loaded));
 onBeforeUnmount(() => document.fonts.removeEventListener("loadingdone", loaded));
 
-const drawCell = (ctx: CanvasRenderingContext2D, c: MapCell, left: number, top: number) => {
-  const w = width.value;
-  const h = height.value;
-  const sym = symbols.value;
-  const sheetTiles = tiles.value;
-  if (sym) {
-    drawSymbol(ctx, sym, c.symbol, c.color, left, top, c.customColor);
-  } else if (sheetTiles) {
-    drawTile(ctx, sheetTiles, c.bgTile, left, top, w, h);
-    drawTile(ctx, sheetTiles, c.tile, left, top, w, h);
-  }
-  if (c.marks) drawMarks(ctx, c.marks, left, top, w, h, petMark.value);
-};
+const look = computed<CellLook>(() => ({
+  symbols: symbols.value,
+  tiles: tiles.value,
+  width: width.value,
+  height: height.value,
+  smooth: width.value < props.sheet.width || height.value < props.sheet.height,
+  petMark: petMark.value,
+}));
 
 const draw = () => {
   const ctx = canvas.value?.getContext("2d");
   if (!ctx) return;
   const w = width.value;
   const h = height.value;
-  const { state, sheet } = props;
-  ctx.imageSmoothingEnabled = w < sheet.width || h < sheet.height;
+  const { state } = props;
+  ctx.imageSmoothingEnabled = look.value.smooth;
   ctx.fillStyle = MAP_BACKGROUND;
   ctx.fillRect(0, 0, COLNO * w, ROWNO * h);
   for (let y = 0; y < ROWNO; y++) {
@@ -253,7 +236,7 @@ const draw = () => {
       if (!c) continue;
       // a creature moving is drawn over the map, so only its floor stays behind
       if ((moving.value.has(y * COLNO + x) || walked(x, y)) && tiles.value) drawTile(ctx, tiles.value, c.bgTile, x * w, y * h, w, h);
-      else drawCell(ctx, c, x * w, y * h);
+      else drawCell(ctx, look.value, c, x * w, y * h);
     }
   }
   if (state.cursor && !walked(state.cursor.x, state.cursor.y)) {
@@ -262,44 +245,6 @@ const draw = () => {
     ctx.strokeRect(state.cursor.x * w + 0.5, state.cursor.y * h + 0.5, w - 1, h - 1);
   }
 };
-// whole, so the square beneath shows only as it fades
-const drawDying = (el: unknown, d: Dying) => {
-  const ctx = el instanceof HTMLCanvasElement ? el.getContext("2d") : null;
-  if (!ctx) return;
-  ctx.imageSmoothingEnabled = width.value < props.sheet.width || height.value < props.sheet.height;
-  ctx.fillStyle = MAP_BACKGROUND;
-  ctx.fillRect(0, 0, width.value, height.value);
-  drawCell(ctx, d.cell, 0, 0);
-};
-
-const drawMoving = (el: unknown, m: Motion) => {
-  const ctx = el instanceof HTMLCanvasElement ? el.getContext("2d") : null;
-  if (!ctx || !tiles.value) return;
-  ctx.imageSmoothingEnabled = width.value < props.sheet.width || height.value < props.sheet.height;
-  ctx.clearRect(0, 0, width.value, height.value);
-  drawTile(ctx, tiles.value, m.cell.tile, 0, 0, width.value, height.value);
-  if (m.cell.marks) drawMarks(ctx, m.cell.marks, 0, 0, width.value, height.value, petMark.value);
-};
-
-// the cursor moves with the hero
-const drawWalk = (el: unknown, s: Walking) => {
-  const ctx = el instanceof HTMLCanvasElement ? el.getContext("2d") : null;
-  if (!ctx || !tiles.value) return;
-  const w = width.value;
-  const h = height.value;
-  ctx.imageSmoothingEnabled = w < props.sheet.width || h < props.sheet.height;
-  ctx.clearRect(0, 0, w, h);
-  drawTile(ctx, tiles.value, s.cell.tile, 0, 0, w, h);
-  if (s.cell.marks) drawMarks(ctx, s.cell.marks, 0, 0, w, h, petMark.value);
-  const { cursor } = props.state;
-  const end = s.path.at(-1)!;
-  if (cursor?.x === end.x && cursor.y === end.y) {
-    ctx.strokeStyle = cursorStroke.value;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(0.5, 0.5, w - 1, h - 1);
-  }
-};
-
 // before paint: resizing the canvas has cleared it
 onMounted(draw);
 watch(
@@ -309,14 +254,10 @@ watch(
     moving,
     walking,
     cursorStroke,
-    () => props.sheet,
-    tiles,
+    look,
     () => props.cell,
-    width,
-    height,
     () => symbols.value?.font,
     () => symbols.value?.width,
-    petMark,
     fontsLoaded,
   ],
   draw,
@@ -630,34 +571,17 @@ const searchWiki = (term: string) => {
           @mousemove="move"
           @mouseleave="cancelTooltip"
         />
-        <canvas
-          v-for="d in dying"
-          :key="d.id"
-          :ref="(el) => drawDying(el, d)"
-          class="dying"
-          :width="width"
-          :height="height"
-          :style="{ left: `${d.x * width}px`, top: `${d.y * height}px` }"
-        />
-        <canvas
+        <CellSprite v-for="d in dying" :key="d.id" :cell="d.cell" :look="look" whole class="dying" :style="{ left: `${d.x * width}px`, top: `${d.y * height}px` }" />
+        <CellSprite
           v-for="m in moving.values()"
           :key="m.id"
-          :ref="(el) => drawMoving(el, m)"
+          :cell="m.cell"
+          :look="look"
           class="motion"
           :class="m.kind"
-          :width="width"
-          :height="height"
           :style="{ left: `${m.x * width}px`, top: `${m.y * height}px`, '--dx': m.dx, '--dy': m.dy, '--reach': m.hit ? 0.28 : 0.2 }"
         />
-        <canvas
-          v-for="w in walking.values()"
-          :key="`walk${w.id}`"
-          :ref="(el) => drawWalk(el, w)"
-          class="walk"
-          :width="width"
-          :height="height"
-          :style="walkStyle(w)"
-        />
+        <CellSprite v-for="w in walking.values()" :key="`walk${w.id}`" :cell="w.cell" :look="look" :cursor="walkCursor(w)" :walk="w" class="walk" />
         <div
           v-for="r in rings"
           :key="`ring${r.id}`"

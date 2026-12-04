@@ -70,13 +70,10 @@ export function walksFor(events: GameEvent[], map: (MapCell | null)[], firstId: 
   return walks;
 }
 
-/** Where along its path a walk is drawn, `p` of the way through its time, easing to a stop at its end. */
-export function walkAt(walk: Walk, p: number): { x: number; y: number } {
-  const eased = 1 - (1 - Math.min(1, Math.max(0, p))) ** 3;
-  const along = eased * (walk.path.length - 1);
-  const i = Math.min(walk.path.length - 2, Math.floor(along));
-  const a = walk.path[i]!;
-  const b = walk.path[i + 1]!;
-  const f = along - i;
-  return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+/** A walk's pace over its whole path: a cubic ease-out, so it eases to a stop at its end. */
+export const WALK_EASING = "cubic-bezier(0.33, 1, 0.68, 1)";
+
+/** A walk's keyframes, one for each square of its path, as moves from the map's top left in squares. */
+export function walkFrames(path: Walk["path"]): { transform: string }[] {
+  return path.map((p) => ({ transform: `translate(${p.x * 100}%, ${p.y * 100}%)` }));
 }
