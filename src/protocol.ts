@@ -76,7 +76,8 @@ export type GameEvent =
   | { type: "ready" }
   /** How far a game coming back has got, or null once it's back or couldn't be. */
   | { type: "coming_back"; progress: ComingBack | null }
-  | { type: "message"; text: string; attr: number }
+  /** past: shown again as a game comes back or a replay catches up, not as it happens. */
+  | { type: "message"; text: string; attr: number; past?: boolean }
   /** The core cleared the message window, as it does each turn. */
   | { type: "message_clear" }
   | { type: "map"; cells: MapCell[] }
@@ -97,6 +98,8 @@ export type GameEvent =
   | { type: "text_size"; size: number; atStart: boolean }
   /** The core's ascii_map option, changed in its options menu. */
   | { type: "ascii_map"; on: boolean }
+  /** The kind of place the hero is in, such as "minetown" or "gehennom_ice", as it changes; "" before there's a level. */
+  | { type: "place"; place: string }
   | { type: "game_over"; text: string }
   /** Lines added to the game's recording, as they're written; `atPrompt` once the core is waiting and all it did is there. */
   | { type: "recorded"; lines: string[]; atPrompt: boolean; over: boolean }

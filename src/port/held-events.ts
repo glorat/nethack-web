@@ -29,7 +29,7 @@ export class HeldEvents {
           break;
         case "message":
           if (!event.text.trim()) break;
-          this.messages.push(event);
+          this.messages.push({ ...event, past: true });
           if (this.messages.length >= 2 * MAX_MESSAGES) this.messages = this.messages.slice(-MAX_MESSAGES);
           break;
         // a beep or a hit long past isn't news

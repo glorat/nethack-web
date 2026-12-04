@@ -20,6 +20,7 @@ const NUMBERS_KEY = "nethack.combatNumbers";
 const ATTACKS_KEY = "nethack.animateAttacks";
 const DEATHS_KEY = "nethack.animateDeaths";
 const SOUNDS_KEY = "nethack.sounds";
+const AMBIENCE_KEY = "nethack.ambience";
 
 function savedFlag(key: string, unset: boolean): boolean {
   try {
@@ -187,6 +188,11 @@ export function useViewSettings() {
       localStorage.setItem(SOUNDS_KEY, id);
     } catch {}
   };
+  const ambience = ref(savedFlag(AMBIENCE_KEY, true));
+  const setAmbience = (on: boolean) => {
+    ambience.value = on;
+    saveFlag(AMBIENCE_KEY, on);
+  };
   const setCombatNumbers = (on: boolean) => {
     combatNumbers.value = on;
     saveFlag(NUMBERS_KEY, on);
@@ -288,6 +294,8 @@ export function useViewSettings() {
     setAnimateDeaths,
     soundPack,
     setSoundPack,
+    ambience,
+    setAmbience,
     textSize,
     setTextSize,
     optionsTextSize,

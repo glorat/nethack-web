@@ -3694,3 +3694,28 @@ test("NetHack's own sounds play unless turned off in the View menu, and the choi
   });
   expect(seconds).toBeGreaterThan(0);
 });
+
+test("NetHack Modern's sounds bring the level's ambience, which can be turned off and stays off", async ({ page }) => {
+  await startGame(page, `Modern${Date.now() % 100000}`);
+  const view = page.getByRole("menubar").getByRole("menuitem", { name: "View" });
+  const item = (name: string) => page.getByRole("menu", { name: "View" }).getByRole("menuitemcheckbox", { name });
+  await view.click();
+  await expect(item("Level Ambience")).toBeDisabled();
+  const loop = page.waitForResponse(/\/sounds\/modern\/amb_cave\.m4a$/);
+  await item("NetHack Modern Sounds").click();
+  // the build converts Modern's sounds to a form every browser's Web Audio decodes
+  expect((await loop).ok()).toBe(true);
+  const seconds = await page.evaluate(async () => {
+    const bytes = await (await fetch("/sounds/modern/amb_cave.m4a")).arrayBuffer();
+    return (await new AudioContext().decodeAudioData(bytes)).duration;
+  });
+  expect(seconds).toBeGreaterThan(1);
+  await view.click();
+  await expect(item("Level Ambience")).toHaveAttribute("aria-checked", "true");
+  await item("Level Ambience").click();
+  await page.reload();
+  await untilPlaying(page);
+  await view.click();
+  await expect(item("NetHack Modern Sounds")).toHaveAttribute("aria-checked", "true");
+  await expect(item("Level Ambience")).toHaveAttribute("aria-checked", "false");
+});

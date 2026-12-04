@@ -51,6 +51,20 @@ jobs:
           "$EMSDK/emsdk" activate 6.0.13
           pnpm run build:wasm
 
+      # fetched and converted only when the script, and so the commit it pins, changes
+      - name: Cache NetHack Modern's sounds
+        id: sounds
+        uses: actions/cache@v6
+        with:
+          path: public/sounds/modern/
+          key: modern-sounds-${{ hashFiles('scripts/build-modern-sounds.sh') }}
+
+      - name: Fetch and convert NetHack Modern's sounds
+        if: steps.sounds.outputs.cache-hit != 'true'
+        run: |
+          command -v ffmpeg >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+          pnpm run build:sounds
+
       - run: pnpm run build
 
       - run: pnpm test

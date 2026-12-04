@@ -9,8 +9,8 @@ import { applyEvents, initialState, nextBatch } from "../port/state";
 import { type Floater, floatersFor } from "../port/floaters";
 import { type Dying, dyingFor } from "../port/dying";
 import { LUNGE_MS, type Motion, motionsFor, SHAKE_MS } from "../port/motion";
-import { soundsFor } from "../port/sound-packs";
-import { playSounds } from "./sounds";
+import { SoundChooser, soundPack } from "../port/sound-packs";
+import { packFiles, playLoop, playSounds } from "./sounds";
 import type { Answer, GameRequest, ReplayProgress, ShadowStatus } from "../protocol";
 import { buildDebugPackage, debugPackageName, namedBones } from "../port/debug-package";
 import { isHighScoreList } from "../port/high-score-list";
@@ -160,6 +160,36 @@ const mapView = ref<InstanceType<typeof MapView> | null>(null);
 const mapViewport = shallowRef<Viewport | null>(null);
 const { cell, zoom, textSize, setTextSize, showInventory, setShowInventory, sidebarShown, resizeInventory, showToolbar, showMinimap, centerHero, asciiFont } = view;
 useShortcuts(playing, view);
+const sounds = new SoundChooser();
+const deaf = computed(() => (state.value.status.BL_CONDITION?.text ?? "").split(" ").includes("DEAF"));
+const packKnown = ref(0);
+watch(
+  view.soundPack,
+  async (id) => {
+    const dir = soundPack(id).dir;
+    if (!dir) return;
+    const files = await packFiles(dir);
+    if (!files.length) return;
+    sounds.knowFiles(id, files);
+    packKnown.value++;
+  },
+  { immediate: true },
+);
+const loop = computed(() => {
+  void packKnown.value;
+  const { started, gameOver, place } = state.value;
+  if (!view.ambience.value || deaf.value || !started || gameOver !== null) return null;
+  return sounds.loop(view.soundPack.value, place);
+});
+watch(loop, (now, before) => void playLoop(now, before && now ? 2500 : 1500));
+onBeforeUnmount(() => void playLoop(null, 500));
+watch(
+  () => state.value.status.BL_TIME?.text,
+  (turn, before) => {
+    if (turn === undefined || before === undefined || !loop.value) return;
+    void playSounds(sounds.accent(view.soundPack.value, state.value.place));
+  },
+);
 // what the hero can do where they stand, as of the last command prompt
 const hereActions = ref("");
 const hints = useHints(
@@ -286,8 +316,9 @@ const client = new GameClient({
       if (e.type === "bell") beep();
       if (e.type === "fx") {
         showFloaters(floatersFor(e.events, nextFloater, floaters.value, performance.now(), Math.random));
-        for (const fx of e.events) void playSounds(soundsFor(view.soundPack.value, fx));
+        for (const fx of e.events) void playSounds(sounds.event(view.soundPack.value, fx));
       }
+      if (e.type === "message" && !e.past && !deaf.value) void playSounds(sounds.message(view.soundPack.value, e.text));
       // on another level, or seen afresh, the squares they rose from are gone
       if (e.type === "map_clear") {
         floaters.value = [];
@@ -575,6 +606,8 @@ const menus = computed(() =>
     setAnimateDeaths: view.setAnimateDeaths,
     soundPack: view.soundPack.value,
     setSoundPack: view.setSoundPack,
+    ambience: view.ambience.value,
+    setAmbience: view.setAmbience,
     textSize: textSize.value,
     setTextSize,
     showInventory: showInventory.value,

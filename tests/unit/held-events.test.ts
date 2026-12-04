@@ -83,3 +83,7 @@ test("the options file and both kinds of text size still reach the page, as they
     { type: "text_size", size: 14, atStart: false },
   ]);
 });
+
+test("messages given back are marked as past, so they don't sound again", () => {
+  expect(held([{ type: "message", text: "You die...", attr: 0 }])).toEqual([{ type: "message", text: "You die...", attr: 0, past: true }]);
+});

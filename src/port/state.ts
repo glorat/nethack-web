@@ -36,6 +36,8 @@ export interface GameState {
   tileFile: string | null;
   /** The options file as #saveoptions last rewrote it; null if it hasn't. */
   optionsFile: string | null;
+  /** The kind of place the hero is in; see the place event. */
+  place: string;
   error: string | null;
   batch: number;
   nextMessageId: number;
@@ -58,6 +60,7 @@ export function initialState(): GameState {
     gameOver: null,
     asciiMap: null,
     textSize: null,
+    place: "",
     tileFile: null,
     optionsFile: null,
     error: null,
@@ -133,6 +136,9 @@ export function applyEvents(state: GameState, events: GameEvent[]): GameState {
         break;
       case "ascii_map":
         next = { ...next, asciiMap: event.on };
+        break;
+      case "place":
+        next = { ...next, place: event.place };
         break;
       case "bell":
       case "fx":

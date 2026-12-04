@@ -130,3 +130,19 @@ test("the game's sounds arrive as events, named: gaining a level, and playing an
   expect(played).toMatchObject({ instrument: 74 });
   expect(played?.kind === "sound_notes" && played.notes).toBeGreaterThan(0);
 });
+
+test("the front end hears what kind of place the hero is in, as it changes", async () => {
+  const g = await (await Session.start({ wizard: true })).skipText();
+  expect(g.state.place).toBe("dungeon");
+  for (const [level, place] of [
+    [/^ *oracle:/, "oracle"],
+    [/^ *castle:/, "castle"],
+    [/^ *valley:/, "valley"],
+  ] as const) {
+    await g.send("\x16");
+    await g.getlin("?");
+    await g.pick(level);
+    await g.skipText();
+    expect(g.state.place).toBe(place);
+  }
+});

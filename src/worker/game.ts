@@ -131,6 +131,7 @@ export class Game {
   private windows = new Map<number, Window>();
   private nextWindowId = 1;
   private pending: GameEvent[] = [];
+  private place = "";
   private mapBatch: MapCell[] = [];
   private status: Record<string, StatusValue> = {};
   /** The turn each field last went up or down, for the status's arrows. */
@@ -181,6 +182,8 @@ export class Game {
     this.optionsFile();
     this.refreshPeaceful();
     this.expireChanges();
+    const place = this.m.UTF8ToString(this.m._nhweb_place());
+    if (place !== this.place) this.emit({ type: "place", place: (this.place = place) });
     this.flush();
     return this.host.nextInput({
       kind: "poskey",

@@ -31,12 +31,14 @@ NetHack and this web port are under the NetHack General Public License ([LICENSE
 
 Requires the [Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html)
 at the version pinned in `scripts/build-wasm.sh`, either on `PATH` or checked
-out next to this repository as `../emsdk`.
+out next to this repository as `../emsdk`, and [ffmpeg](https://ffmpeg.org/) for
+NetHack Modern's sounds.
 
 ```sh
 git submodule update --init
 pnpm install
 pnpm run build:wasm      # nethack/ -> public/nethack.{js,wasm}
+pnpm run build:sounds    # NetHack Modern's sounds -> public/sounds/modern/
 pnpm run dev             # http://localhost:5173
 pnpm run build           # dist/, a static site that works offline
 ```
