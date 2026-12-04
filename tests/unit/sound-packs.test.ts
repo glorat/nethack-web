@@ -92,6 +92,9 @@ test("Modern doesn't play the same sound twice within 35ms", () => {
   expect(sounds.event("modern", effect("boulder_drop"))).toEqual([]);
   clock.now += 20;
   expect(sounds.event("modern", effect("boulder_drop"))).toHaveLength(1);
+  // nor NetHack's in its place
+  expect(sounds.event("modern", achievement("xplevelup"))).toHaveLength(1);
+  expect(sounds.event("modern", achievement("xplevelup"))).toEqual([]);
 });
 
 test("a message plays the sound of the first pattern it matches, in any case, once in a while", () => {

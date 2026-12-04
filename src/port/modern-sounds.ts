@@ -12,11 +12,12 @@ const CORE_EFFECT = "core effect";
 
 const between = (context: SoundContext, low: number, high: number) => low + (high - low) * context.random();
 
-/** One of a sound's variants, `<name>_1` to `<name>_<n>`; none if it has none, or it started under 35ms ago. */
-function play(context: SoundContext, name: string, volume: number, pitch = 1, pan = 0): Sound[] {
+/** One of a sound's variants, `<name>_1` to `<name>_<n>`: null if it has none, nothing if it started under 35ms ago. */
+function play(context: SoundContext, name: string, volume: number, pitch = 1, pan = 0): Sound[] | null {
   let variants = 0;
   while (context.files.has(`${name}_${variants + 1}`)) variants++;
-  if (!variants || context.now - (context.last.get(name) ?? -Infinity) < 35) return [];
+  if (!variants) return null;
+  if (context.now - (context.last.get(name) ?? -Infinity) < 35) return [];
   context.last.set(name, context.now);
   const variant = 1 + Math.floor(context.random() * variants);
   return [{ file: `${DIR}/${name}_${variant}.m4a`, volume: Math.min(1, volume) * MASTER, pitch, pan }];
@@ -334,17 +335,16 @@ export const MODERN: SoundPack = {
         const volume = event.volume > 0 ? event.volume / 100 : 0.5;
         const pitch = between(context, 0.95, 1.05);
         const door = event.name === "door_open" || event.name === "door_unlock_and_open" ? "door_open" : event.name === "door_close" ? "door_close" : null;
-        const sounds = door ? play(context, door, Math.max(volume, 0.6), pitch) : [];
-        if (!sounds.length) sounds.push(...play(context, `se_${event.name}`, Math.max(volume, 0.3), pitch));
-        if (sounds.length) context.last.set(CORE_EFFECT, context.now);
+        const sounds = (door && play(context, door, Math.max(volume, 0.6), pitch)) ?? play(context, `se_${event.name}`, Math.max(volume, 0.3), pitch);
+        if (sounds?.length) context.last.set(CORE_EFFECT, context.now);
         return sounds;
       }
       case "sound_achievement":
         if (event.name === "xplevelup") return play(context, "lvl_up", 0.8);
         if (event.name === "xpleveldown") return play(context, "lvl_down", 0.85);
-        return [];
+        return null;
       default:
-        return [];
+        return null;
     }
   },
   message(text, context) {
@@ -359,7 +359,7 @@ export const MODERN: SoundPack = {
       return play(context, name, volume, pitch * between(context, 0.97, 1.03));
     }
     if (/^You (barely |dream that you )?hear /i.test(text)) return play(context, "hear", 0.4, between(context, 0.55, 0.72), between(context, -0.5, 0.5));
-    return [];
+    return null;
   },
   loop(place, context): Loop | null {
     if (!place) return null;
@@ -370,7 +370,7 @@ export const MODERN: SoundPack = {
     const accents = ACCENTS[place];
     if (!accents || Math.floor(context.random() * accents[0]) !== 0) return [];
     const [name, volume, low, high] = accents[1][Math.floor(context.random() * accents[1].length)];
-    return play(context, name, volume, between(context, low, high), between(context, -0.75, 0.75));
+    return play(context, name, volume, between(context, low, high), between(context, -0.75, 0.75)) ?? [];
   },
 };
 

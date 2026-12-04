@@ -34,10 +34,10 @@ export interface SoundPack {
   title: string;
   /** Where its files are, under the site; one with a files.json there lists them. */
   dir?: string;
-  /** What to play for an event, one after another; none for an event it has no sound for. */
-  sounds(event: FxEvent, context: SoundContext): Sound[];
-  /** What to play as a message is shown. */
-  message?(text: string, context: SoundContext): Sound[];
+  /** What to play for an event, one after another; null if it has no sound for it, so its fallback's plays. */
+  sounds(event: FxEvent, context: SoundContext): Sound[] | null;
+  /** What to play as a message is shown; null as for an event. */
+  message?(text: string, context: SoundContext): Sound[] | null;
   /** The loop for a kind of place, as the place event names it. */
   loop?(place: string, context: SoundContext): Loop | null;
   /** Now and then, a distant sound that belongs to the place; asked once a turn. */
@@ -83,18 +83,18 @@ const NETHACK: SoundPack = {
     switch (event.kind) {
       case "sound_effect": {
         const note = event.name.startsWith("squeak_") ? event.name.slice("squeak_".length) : null;
-        return note && SQUEAKS.has(note) ? [nethack(`se_${event.name}`, event.volume / 100)] : [];
+        return note && SQUEAKS.has(note) ? [nethack(`se_${event.name}`, event.volume / 100)] : null;
       }
       case "sound_achievement":
-        return event.name === "xplevelup" || event.name === "xpleveldown" ? [nethack(`sa2_${event.name}`, 1)] : [];
+        return event.name === "xplevelup" || event.name === "xpleveldown" ? [nethack(`sa2_${event.name}`, 1)] : null;
       case "sound_notes": {
         const instrument = INSTRUMENTS[event.instrument];
-        if (!instrument) return [];
+        if (!instrument) return null;
         if (!instrument.notes) return [nethack(instrument.file, event.volume / 100)];
         return [...unpackNotes(event.notes)].map((note) => nethack(`${instrument.file}_${note}`, event.volume / 100));
       }
       default:
-        return [];
+        return null;
     }
   },
 };
@@ -129,7 +129,7 @@ export class SoundChooser {
   }
 
   message(id: SoundPackId, text: string): Sound[] {
-    return this.first(id, (pack, context) => pack.message?.(text, context) ?? []);
+    return this.first(id, (pack, context) => pack.message?.(text, context) ?? null);
   }
 
   loop(id: SoundPackId, place: string): Loop | null {
@@ -148,10 +148,10 @@ export class SoundChooser {
     return { files: this.files.get(pack.id) ?? new Set(), now: this.clock(), random: this.random, last };
   }
 
-  private first(id: SoundPackId, sounds: (pack: SoundPack, context: SoundContext) => Sound[]): Sound[] {
+  private first(id: SoundPackId, sounds: (pack: SoundPack, context: SoundContext) => Sound[] | null): Sound[] {
     for (let pack: SoundPack | undefined = soundPack(id); pack; pack = pack.fallback && soundPack(pack.fallback)) {
       const found = sounds(pack, this.context(pack));
-      if (found.length) return found;
+      if (found) return found;
     }
     return [];
   }
