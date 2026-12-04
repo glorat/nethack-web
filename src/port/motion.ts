@@ -4,7 +4,6 @@ import { COLNO } from "./state";
 
 /** A creature's picture lunging at what it attacks, or shaking as it's hurt. */
 export interface Motion {
-  id: number;
   x: number;
   y: number;
   kind: "lunge" | "shake";
@@ -28,12 +27,12 @@ const LUNGE_PEAK = 0.4;
 const LUNGE_LAG = 3 * LUNGE_GAP;
 
 /**
- * The motions a batch of events shows, numbered on from `firstId`; `map` is the map before the batch. Only a picture of
+ * The motions a batch of events shows; `map` is the map before the batch. Only a picture of
  * a creature drawn on its square moves, as the map shows it once that screen update's changes have come, so nothing
  * the hero couldn't see moves, and a creature that has taken the square since doesn't; nor does one lunge at a target
  * the hero couldn't see. Lunges start no sooner than `queued` ms from now, when the last ones end.
  */
-export function motionsFor(events: GameEvent[], map: (MapCell | null)[], firstId: number, queued = 0): Motion[] {
+export function motionsFor(events: GameEvent[], map: (MapCell | null)[], queued = 0): Motion[] {
   const motions: Motion[] = [];
   let current = map;
   let next = Math.max(0, queued);
@@ -53,14 +52,13 @@ export function motionsFor(events: GameEvent[], map: (MapCell | null)[], firstId
         if (!e.seen || e.ranged || e.ax < 1 || (!dx && !dy) || Math.abs(dx) > 1 || Math.abs(dy) > 1) continue;
         const cell = next <= LUNGE_LAG ? creatureAt(before, e.ax, e.ay) : null;
         if (!cell) continue;
-        motions.push({ id: firstId + motions.length, x: e.ax, y: e.ay, kind: "lunge", dx, dy, hit: e.hit, delay: next, cell });
+        motions.push({ x: e.ax, y: e.ay, kind: "lunge", dx, dy, hit: e.hit, delay: next, cell });
         next += LUNGE_GAP;
       } else if (e.kind === "damage" && e.seen) {
         const cell = creatureAt(before, e.x, e.y);
         if (!cell) continue;
         const lunge = [...motions].reverse().find((m) => m.kind === "lunge" && m.x + m.dx === e.x && m.y + m.dy === e.y);
         motions.push({
-          id: firstId + motions.length,
           x: e.x,
           y: e.y,
           kind: "shake",

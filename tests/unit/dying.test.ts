@@ -13,24 +13,24 @@ test("a monster seen to die fades as its square looked when the death came, befo
   const map = empty();
   map[6 * COLNO + 5] = cell(5, 6, JACKAL);
   const events: GameEvent[] = [death(5, 6), { type: "map", cells: [cell(5, 6, CORPSE)] }];
-  expect(dyingFor(events, map, 3)).toEqual([{ id: 3, x: 5, y: 6, cell: cell(5, 6, JACKAL) }]);
+  expect(dyingFor(events, map)).toEqual([{ x: 5, y: 6, cell: cell(5, 6, JACKAL) }]);
 });
 
 test("the map is followed through the batch, so a monster drawn earlier in it fades too", () => {
   const events: GameEvent[] = [{ type: "map", cells: [cell(5, 6, JACKAL)] }, death(5, 6), { type: "map", cells: [cell(5, 6, CORPSE)] }];
-  expect(dyingFor(events, empty(), 1)).toEqual([{ id: 1, x: 5, y: 6, cell: cell(5, 6, JACKAL) }]);
+  expect(dyingFor(events, empty())).toEqual([{ x: 5, y: 6, cell: cell(5, 6, JACKAL) }]);
 });
 
 test("a death the hero didn't see, or on a square never drawn, shows nothing", () => {
   const map = empty();
   map[6 * COLNO + 5] = cell(5, 6, JACKAL);
-  expect(dyingFor([death(5, 6, false)], map, 1)).toEqual([]);
-  expect(dyingFor([death(7, 8)], map, 1)).toEqual([]);
-  expect(dyingFor([{ type: "map_clear" }, death(5, 6)], map, 1)).toEqual([]);
+  expect(dyingFor([death(5, 6, false)], map)).toEqual([]);
+  expect(dyingFor([death(7, 8)], map)).toEqual([]);
+  expect(dyingFor([{ type: "map_clear" }, death(5, 6)], map)).toEqual([]);
 });
 
 test("a beam passing over the square fades the monster beneath it, not the beam", () => {
   const map = empty();
   map[6 * COLNO + 5] = { ...cell(5, 6, 4067), under: cell(5, 6, JACKAL) };
-  expect(dyingFor([death(5, 6)], map, 1)).toEqual([{ id: 1, x: 5, y: 6, cell: cell(5, 6, JACKAL) }]);
+  expect(dyingFor([death(5, 6)], map)).toEqual([{ x: 5, y: 6, cell: cell(5, 6, JACKAL) }]);
 });
