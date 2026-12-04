@@ -654,10 +654,13 @@ const settingsPage = computed<SettingsPage>(() => ({
   setAnimateAttacks: view.setAnimateAttacks,
   animateDeaths: view.animateDeaths.value,
   setAnimateDeaths: view.setAnimateDeaths,
+  animateMovement: view.animateMovement.value,
+  setAnimateMovement: view.setAnimateMovement,
   restoreDisplayDefaults: () => {
     view.setCombatNumbers(true);
     view.setAnimateAttacks(true);
     view.setAnimateDeaths(true);
+    view.setAnimateMovement(true);
     view.setAsciiFont(null);
     setTileSet(DEFAULT_TILE_SET, true);
     if (ascii.value) toggleAscii.value?.(false);
@@ -738,6 +741,7 @@ const textDone = (next?: KeyLike) => {
           :ascii-font="asciiFont"
           :ascii="ascii"
           :center-hero="centerHero"
+          :animate-movement="view.animateMovement.value"
           :on-ascii="toggleAscii"
           :describe="describe"
           :on-zoom="zoom"

@@ -37,6 +37,8 @@ export interface SettingsPage {
   setAnimateAttacks(on: boolean): void;
   animateDeaths: boolean;
   setAnimateDeaths(on: boolean): void;
+  animateMovement: boolean;
+  setAnimateMovement(on: boolean): void;
   restoreDisplayDefaults(): void;
 
   hints: { show: boolean; anySeen: boolean; setShow(on: boolean): void; reset(): void };
