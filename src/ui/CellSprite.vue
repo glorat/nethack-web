@@ -42,11 +42,12 @@ onMounted(() => {
   draw();
   const { walk } = props;
   if (!walk) return;
-  // a walk shown late, as after a lunge on its square, picks up where it has got to
-  const slide = canvas.value!.animate(walkFrames(walk.path), { duration: walk.ms, easing: WALK_EASING, fill: "forwards" });
-  slide.currentTime = Math.max(0, performance.now() - walk.at);
+  // timed from when the walk began, on the page's clock as the document's timeline is, so it doesn't wait a frame to
+  // start, and one shown late, as after a lunge on its square, picks up where it has got to
+  const slide = canvas.value!.animate(walkFrames(walk.path), { duration: walk.ms, easing: WALK_EASING, fill: "both" });
+  slide.startTime = walk.at;
 });
-watch(() => [props.cell, props.look, props.whole, props.cursor], draw, { flush: "post" });
+watch([() => props.cell, () => props.look, () => props.whole, () => props.cursor], draw, { flush: "post" });
 </script>
 
 <template>
