@@ -510,8 +510,25 @@ function deathCry(context: SoundContext, mclass: string, size: number, volume: n
 
 const together = (sounds: Sound[]) => sounds.map((sound) => ({ ...sound, together: true }));
 
+/** Where the hero was, when an event says: the cursor can be a level or a teleport behind it. */
+function heroIn(event: FxEvent): { x: number; y: number } | null {
+  switch (event.kind) {
+    case "attack":
+      if (event.defender === 0) return { x: event.x, y: event.y };
+      return event.attacker === 0 && event.ax ? { x: event.ax, y: event.ay } : null;
+    case "damage":
+    case "weapon_effect":
+      return event.target === 0 ? { x: event.x, y: event.y } : null;
+    case "launch":
+      return event.thrower === 0 ? { x: event.x, y: event.y } : null;
+    default:
+      return null;
+  }
+}
+
 /** Fighting: weapons, misses, the hero being hit, kinds of damage, deaths and launches. */
-function combat(event: FxEvent, context: SoundContext): Sound[] | null {
+function combat(event: FxEvent, gameContext: SoundContext): Sound[] | null {
+  const context = { ...gameContext, hero: heroIn(event) ?? gameContext.hero };
   switch (event.kind) {
     case "attack": {
       if (!event.seen) return [];
