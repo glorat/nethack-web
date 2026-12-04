@@ -4,6 +4,7 @@ import type { Loop, Sound } from "../port/sound-packs";
 // doesn't answer as Safari wants, so it would stay silent offline
 let context: AudioContext | null = null;
 const decoded = new Map<string, Promise<AudioBuffer | null>>();
+const ready = new Map<string, AudioBuffer>();
 
 function audio(): AudioContext {
   context ??= new AudioContext();
@@ -32,7 +33,7 @@ function load(audio: AudioContext, file: string): Promise<AudioBuffer | null> {
   if (!buffer) {
     buffer = decode(audio, file);
     // a failure, offline say, is tried again next time
-    void buffer.then((b) => b ?? decoded.delete(file));
+    void buffer.then((b) => (b ? ready.set(file, b) : decoded.delete(file)));
     decoded.set(file, buffer);
   }
   return buffer;
@@ -46,7 +47,9 @@ export async function playSounds(sounds: Sound[]): Promise<void> {
   const out = audio();
   // a suspended context would queue every sound to play at once when it wakes
   if (out.state !== "running") return;
-  const buffers = await Promise.all(sounds.map((s) => load(out, s.file)));
+  // started at once when they're decoded, not after the page has redrawn for the same event, which awaiting would wait for
+  const known = sounds.map((s) => ready.get(s.file));
+  const buffers = known.every(Boolean) ? known : await Promise.all(sounds.map((s) => load(out, s.file)));
   let at = out.currentTime;
   let started = at;
   sounds.forEach((sound, i) => {
