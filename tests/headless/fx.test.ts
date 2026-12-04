@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { FX_EVENTS, parseFxSchema } from "../../src/port/fx";
+import { SKILL } from "../../src/port/modern-sounds";
 import { Session } from "./harness";
 
 const DIRS: Record<string, [number, number]> = { h: [-1, 0], l: [1, 0], k: [0, -1], j: [0, 1], y: [-1, -1], u: [1, -1], b: [-1, 1], n: [1, 1] };
@@ -34,6 +35,9 @@ test("fighting a monster to its death reports each to-hit roll and the death", a
     expect(swing.roll).toBeLessThanOrEqual(20);
     expect(swing.hit).toBe(swing.roll < swing.tohit);
     expect([swing.ax, swing.ay, swing.ranged]).toEqual([x, y, false]);
+    // the default Valkyrie wields a spear
+    expect([swing.skill, swing.wclass, swing.bare]).toEqual([SKILL.spear, ")".charCodeAt(0), false]);
+    expect(swing.weapon).toBeGreaterThan(0);
   }
   const target = (swings[0] as { defender: number }).defender;
   expect(target).toBeGreaterThan(0);
@@ -41,7 +45,7 @@ test("fighting a monster to its death reports each to-hit roll and the death", a
   const dealt = g.fx.filter((e) => e.kind === "damage" && e.target === target);
   expect(dealt.length).toBeGreaterThan(0);
   expect(dealt.every((e) => e.kind === "damage" && e.amount > 0 && e.x === x + dx && e.y === y + dy && e.seen)).toBe(true);
-  expect(g.fx).toContainEqual({ kind: "death", turn: expect.any(Number), mon: target, species: expect.any(Number), x: x + dx, y: y + dy, seen: true });
+  expect(g.fx).toContainEqual({ kind: "death", turn: expect.any(Number), mon: target, species: expect.any(Number), x: x + dx, y: y + dy, seen: true, mclass: lichen, size: expect.any(Number) });
   // the hero lunges at it, and it shakes when hit, the killing blow too if it's still drawn when that lands
   const hero = expect.objectContaining({ ch: "@".charCodeAt(0), creature: true });
   expect(g.motions.filter((m) => m.kind === "lunge")).toEqual(swings.map(() => expect.objectContaining({ x, y, dx, dy, cell: hero })));
@@ -87,8 +91,10 @@ test("throwing a dagger reports its to-hit roll against the monster in its way",
 
   const thrown = g.fx.filter((e) => e.kind === "attack" && e.attacker === 0);
   expect(thrown).toEqual([
-    expect.objectContaining({ defender: expect.any(Number), x: x + dx, y: y + dy, sides: 20, seen: true }),
+    expect.objectContaining({ defender: expect.any(Number), x: x + dx, y: y + dy, sides: 20, seen: true, skill: SKILL.dagger, ranged: true }),
   ]);
+  // thrown by hand, not fired
+  expect(g.fx).toContainEqual(expect.objectContaining({ kind: "launch", thrower: 0, x, y, skill: SKILL.dagger, launcher: 0, seen: true }));
 });
 
 test("a monster killed by a ray is reported hurt by it, and fades as it looked, not as the ray over it", async () => {

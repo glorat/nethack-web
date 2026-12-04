@@ -2,9 +2,9 @@ import { expect, test } from "vitest";
 import { type Floater, floatersFor } from "../../src/port/floaters";
 
 const attack = (hit: boolean, x: number, y: number, seen = true) =>
-  ({ kind: "attack", turn: 1, attacker: 0, defender: 7, x, y, roll: 12, sides: 20, tohit: 10, hit, seen, ax: x - 1, ay: y, ranged: false }) as const;
+  ({ kind: "attack", turn: 1, attacker: 0, defender: 7, x, y, roll: 12, sides: 20, tohit: 10, hit, seen, ax: x - 1, ay: y, ranged: false, weapon: 0, skill: 0, wclass: 0, bare: true }) as const;
 const damage = (target: number, amount: number, x: number, y: number, seen = true) =>
-  ({ kind: "damage", turn: 1, target, x, y, amount, seen }) as const;
+  ({ kind: "damage", turn: 1, target, x, y, amount, seen, adtyp: 0 }) as const;
 const middle = () => 0.5;
 
 test("a miss and a monster hurt show as words, and the hero's damage as its amount", () => {
@@ -40,5 +40,5 @@ test("a miss or damage the hero can't spot shows nothing, nor does a square off 
 });
 
 test("a death or an attack that hit shows nothing of its own", () => {
-  expect(floatersFor([attack(true, 1, 1), { kind: "death", turn: 1, mon: 7, species: 3, x: 1, y: 1, seen: true }], 1, [], 0, middle)).toEqual([]);
+  expect(floatersFor([attack(true, 1, 1), { kind: "death", turn: 1, mon: 7, species: 3, x: 1, y: 1, seen: true, mclass: 100, size: 1 }], 1, [], 0, middle)).toEqual([]);
 });

@@ -1,12 +1,16 @@
 import type { FxEvent } from "./fx";
 import { MODERN } from "./modern-sounds";
 
-/** One file to play, at a volume from 0 to 1; its path is the site's. Pitch scales the speed, 1 as recorded; pan is -1 left to 1 right. */
+/**
+ * One file to play, at a volume from 0 to 1; its path is the site's. Pitch scales the speed, 1 as recorded; pan is -1
+ * left to 1 right. Sounds play one after another unless `together`, which starts with the one before.
+ */
 export interface Sound {
   file: string;
   volume: number;
   pitch?: number;
   pan?: number;
+  together?: boolean;
 }
 
 /** A sound that loops for as long as the hero stays in a place. */
@@ -26,6 +30,8 @@ export interface SoundContext {
   random(): number;
   /** When each key last sounded, for packs that space sounds out. */
   last: Map<string, number>;
+  /** Where the hero is, if known, for packs that place sounds around them. */
+  hero: { x: number; y: number } | null;
 }
 
 export interface SoundPack {
@@ -117,6 +123,7 @@ export class SoundChooser {
   constructor(
     private readonly clock: () => number = () => performance.now(),
     private readonly random: () => number = Math.random,
+    private readonly hero: () => { x: number; y: number } | null = () => null,
   ) {}
 
   /** The files a pack has, from its files.json. */
@@ -145,7 +152,7 @@ export class SoundChooser {
   private context(pack: SoundPack): SoundContext {
     let last = this.last.get(pack.id);
     if (!last) this.last.set(pack.id, (last = new Map()));
-    return { files: this.files.get(pack.id) ?? new Set(), now: this.clock(), random: this.random, last };
+    return { files: this.files.get(pack.id) ?? new Set(), now: this.clock(), random: this.random, last, hero: this.hero() };
   }
 
   private first(id: SoundPackId, sounds: (pack: SoundPack, context: SoundContext) => Sound[] | null): Sound[] {
