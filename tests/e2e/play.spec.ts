@@ -56,6 +56,19 @@ async function untilPlaying(page: Page) {
   }
 }
 
+/** Switches ASCII mode on or off from the View menu. */
+async function switchAscii(page: Page) {
+  await page.getByRole("menubar").getByRole("menuitem", { name: "View" }).click();
+  await page.getByRole("menu", { name: "View" }).getByRole("menuitemcheckbox", { name: "Use ASCII Mode" }).click();
+}
+
+/** Checks the View menu shows ASCII mode on or off. */
+async function expectAscii(page: Page, on: boolean) {
+  await page.getByRole("menubar").getByRole("menuitem", { name: "View" }).click();
+  await expect(page.getByRole("menu", { name: "View" }).getByRole("menuitemcheckbox", { name: "Use ASCII Mode" })).toHaveAttribute("aria-checked", String(on));
+  await page.keyboard.press("Escape");
+}
+
 /** The stat in the status panel with this label. */
 const stat = (page: Page, label: string) =>
   page.locator(".stat").filter({ has: page.locator(".stat-label").getByText(label, { exact: true }) });
@@ -1183,9 +1196,8 @@ test("ASCII mode draws the map as text and is kept across a reload", async ({ pa
   await startGame(page, name);
   const canvas = page.locator(".map canvas");
   const tiled = Number(await canvas.getAttribute("width"));
-  const toggle = page.getByRole("button", { name: "ASCII" });
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await switchAscii(page);
+  await expectAscii(page, true);
   // text cells are narrower than tiles
   await expect.poll(async () => Number(await canvas.getAttribute("width"))).toBeLessThan(tiled);
   await expect.poll(async () => {
@@ -1201,7 +1213,7 @@ test("ASCII mode draws the map as text and is kept across a reload", async ({ pa
 
   await enterGame(page, `${name}b`);
   await untilPlaying(page);
-  await expect(page.getByRole("button", { name: "ASCII", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expectAscii(page, true);
   await expect(canvas).toHaveAttribute("width", ascii!);
   // the core was started with ascii_map too
   await page.keyboard.press("#");
@@ -1212,13 +1224,13 @@ test("ASCII mode draws the map as text and is kept across a reload", async ({ pa
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 
-  await page.getByRole("button", { name: "ASCII" }).click();
+  await switchAscii(page);
   await expect(canvas).toHaveAttribute("width", String(tiled));
 });
 
 test("ASCII mode keeps the cursor outline on the hero", async ({ page }) => {
   await startGame(page, `Cursor${Date.now() % 100000}`);
-  await page.getByRole("button", { name: "ASCII" }).click();
+  await switchAscii(page);
   const canvas = page.locator(".map canvas");
   const green = await canvas.evaluate((el) => {
     const c = el as HTMLCanvasElement;
@@ -3064,7 +3076,7 @@ test("Choose Font sets the ASCII map's font and size, switches to ASCII, and is 
   await font.selectOption(family!);
   await dialog.getByLabel("Size").selectOption("24");
   await dialog.getByRole("button", { name: "OK" }).click();
-  await expect(page.getByRole("button", { name: "ASCII", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expectAscii(page, true);
   // the font's lines set the rows, not the tiles
   await expect.poll(height).not.toBe(tiled);
   const chosen = await height();
@@ -3473,7 +3485,7 @@ test("a narrow desktop window still offers Play", async ({ page }) => {
 for (const ascii of [false, true])
   test(`fighting ${ascii ? "shows no lunge or shake in ASCII" : "lunges the attacker and shakes the creature hit, with tiles"}`, async ({ page }) => {
     await startGame(page, `Lunge${Date.now() % 100000}`);
-    if (ascii) await page.getByRole("button", { name: "ASCII" }).click();
+    if (ascii) await switchAscii(page);
     // each lasts a fraction of a second, so count them as they come rather than look for them after
     await page.evaluate(() => {
       const w = window as unknown as { moved: string[]; floated: number };
@@ -3572,9 +3584,9 @@ test("the minimap sits below the inventory while the map overflows, and a click 
   await expect.poll(() => map.evaluate((el) => el.scrollLeft)).toBeGreaterThanOrEqual(end - 1);
 
   // ASCII fits this window whole
-  await page.getByRole("button", { name: "ASCII" }).click();
+  await switchAscii(page);
   await expect(minimap).toBeHidden();
-  await page.getByRole("button", { name: "ASCII" }).click();
+  await switchAscii(page);
   await expect(minimap).toBeVisible();
 });
 

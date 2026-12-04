@@ -762,7 +762,6 @@ const textDone = (next?: KeyLike) => {
           :ascii="ascii"
           :center-hero="centerHero"
           :animate-movement="view.animateMovement.value"
-          :on-ascii="toggleAscii"
           :describe="describe"
           :on-zoom="zoom"
           :on-show-inventory="showInventory ? undefined : showInventoryAgain"
