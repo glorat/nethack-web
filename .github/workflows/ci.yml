@@ -38,6 +38,7 @@ jobs:
             public/nethack.js
             public/nethack.wasm
             public/tiles/tiles16.bmp
+            public/sounds/nethack/
           key: wasm-${{ steps.core.outputs.sha }}-${{ hashFiles('scripts/build-wasm.sh') }}
 
       - name: Build the WebAssembly core
