@@ -2717,7 +2717,9 @@ test("when the game ends, a dialog offers a new game under the same name, or the
   const settings = await openSettings(page, "NetHack Options");
   await settings.getByLabel("Options file", { exact: true }).press("Enter");
   await expect(settings).toBeVisible();
+  page.once("dialog", (d) => void d.accept());
   await settings.getByRole("button", { name: "Close" }).click();
+  await expect(settings).toBeHidden();
 
   // Return starts another game at once, without going through the landing page
   await page.keyboard.press("Enter");
@@ -3751,3 +3753,39 @@ test("the map's sound button turns all sound off and on, as the Game menu's Play
   await expect(off).toBeVisible();
 });
 
+
+test("Settings' tabs follow the arrow keys, focus goes back to what opened it, and unsaved options outlast a look at another tab", async ({ page }) => {
+  await startGame(page, `Tabs${Date.now() % 100000}`);
+  const gear = page.getByRole("button", { name: "Settings", exact: true });
+  await gear.click();
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  const tab = (name: string) => settings.getByRole("tab", { name });
+  await tab("Sound").click();
+  await page.keyboard.press("ArrowRight");
+  await expect(tab("Display")).toHaveAttribute("aria-selected", "true");
+  await expect(tab("Display")).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(tab("NetHack Options")).toHaveAttribute("aria-selected", "true");
+
+  const text = settings.getByLabel("Options file", { exact: true });
+  await text.fill("OPTIONS=time\n");
+  await tab("Sound").click();
+  await tab("NetHack Options").click();
+  await expect(text).toHaveValue("OPTIONS=time\n");
+  // closing asks before the edit is lost
+  page.once("dialog", (d) => void d.dismiss());
+  await page.keyboard.press("Escape");
+  await expect(settings).toBeVisible();
+  await settings.getByRole("button", { name: "Save" }).click();
+  await expect(settings).toContainText("Saved.");
+  await page.keyboard.press("Escape");
+  await expect(settings).toBeHidden();
+  await expect(gear).toBeFocused();
+  expect(await page.evaluate(() => localStorage.getItem("nethack.options"))).toBe("OPTIONS=time\n");
+});
+
+test("Settings can't be opened while the game asks something", async ({ page }) => {
+  await enterGame(page, `Asked${Date.now() % 100000}`);
+  await expect(page.getByRole("dialog", { name: "Choose your character" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeDisabled();
+});

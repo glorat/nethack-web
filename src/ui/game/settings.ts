@@ -50,6 +50,8 @@ export interface TileChoice {
   title: string;
   set: TileSet;
   chosen: boolean;
+  /** Kept as the choice for next time; not a set the browser keeps only until the page closes, which the next page couldn't load. */
+  keep: boolean;
 }
 
 /** The tile sets to draw the map in, the shipped ones first; one chosen only while the map isn't ASCII. */
@@ -58,6 +60,7 @@ export function tileChoices(page: Pick<SettingsPage, "ascii" | "tileSet" | "impo
     title: set.imported ? (keptThisVisitOnly(set.file) ? `${set.file} (until you close this page)` : set.file) : `${set.title} Tiles`,
     set,
     chosen: !page.ascii && sameTileSet(set, page.tileSet),
+    keep: !(set.imported && keptThisVisitOnly(set.file)),
   }));
 }
 

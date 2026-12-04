@@ -601,6 +601,7 @@ const menus = computed(() =>
     runCommand,
     // a new online game is chosen at home, where its time zone is
     newGame: () => (replay.value ? location.assign(PLACE.mode === "online" ? LANDING_PATH : playAddress("offline")) : location.reload()),
+    settingsAllowed: settingsAllowed.value,
     openSettings: () => (settingsOpen.value = true),
     soundOn: view.soundOn.value,
     setSoundOn: view.setSoundOn,
@@ -622,8 +623,8 @@ const menus = computed(() =>
     setShowMinimap: view.setShowMinimap,
   }),
 );
-// as the menu's Settings item: not over a question, whose keys the panel's text would answer
-const settingsAllowed = computed(() => !pending.value && !ownDialog.value);
+// as the menu's Settings item: only while the game waits for a command, has ended, or replays, so no question comes up over it
+const settingsAllowed = computed(() => !pending.value && !ownDialog.value && (commanding.value || state.value.gameOver !== null || !!replay.value));
 const settingsPage = computed<SettingsPage>(() => ({
   soundOn: view.soundOn.value,
   setSoundOn: view.setSoundOn,
@@ -659,7 +660,7 @@ const settingsPage = computed<SettingsPage>(() => ({
     view.setAnimateDeaths(true);
     view.setAsciiFont(null);
     setTileSet(DEFAULT_TILE_SET, true);
-    toggleAscii.value?.(false);
+    if (ascii.value) toggleAscii.value?.(false);
   },
   hints: { show: hints.show.value, anySeen: hints.anySeen.value, setShow: hints.setShow, reset: hints.reset },
   options: savedOptions,
