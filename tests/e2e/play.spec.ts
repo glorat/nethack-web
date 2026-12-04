@@ -3745,6 +3745,7 @@ test("the map's sound button turns all sound off and on, as the Game menu's Play
   await expect(on).toBeVisible();
   settings = await openSettings(page, "Sound");
   await expect(settings.getByRole("slider", { name: "Effects volume" })).toHaveValue("40");
+  await expect(settings.getByRole("slider", { name: "Level ambience volume" })).toHaveValue("80");
   await settings.getByRole("button", { name: "Turn Sound On" }).click();
   await expect(settings).not.toContainText("All sound is off.");
   await settings.getByRole("button", { name: "Restore Defaults" }).click();
