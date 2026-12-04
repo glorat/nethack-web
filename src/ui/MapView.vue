@@ -14,7 +14,7 @@ import { drawMarks } from "./marks";
 import { centerOn, clipAround } from "./scroll";
 import petMarkUrl from "./petmark.png";
 import type { Viewport } from "../port/minimap";
-import { easeOut, glides, heroStep, STEP_MS, stepMs } from "../port/slide";
+import { coast, glides, heroStep, STEP_MS, stepMs } from "../port/slide";
 
 const props = defineProps<{
   state: GameState;
@@ -155,7 +155,6 @@ const slide = shallowRef<Slide | null>(null);
 let slides = 0;
 let slideEnds = 0;
 let lastStep = 0;
-/** How long the last step took to show, for the view to glide with it. */
 let stepPace = STEP_MS;
 const stillMap = () => !props.animateMovement || matchMedia("(prefers-reduced-motion: reduce)").matches;
 watch(
@@ -364,32 +363,43 @@ onBeforeUnmount(() => {
   clearTimeout(idle);
 });
 
-// the view easing to where it's going, a step or two at a time, with the hero's slide
-let glide: { left: number; top: number; frame: number } | null = null;
+// the view coasting to where it's going, quickly while far off and slowing as it comes, so steps one after another
+// make one movement; it keeps its own position, as the browser may round the one it scrolls to
+let glide: { left: number; top: number; x: number; y: number; at: number; frame: number } | null = null;
 const stopGlide = () => {
   if (glide) cancelAnimationFrame(glide.frame);
   glide = null;
 };
 onBeforeUnmount(stopGlide);
-const glideTo = (el: HTMLElement, left: number, top: number, ms: number) => {
-  stopGlide();
+const glideTo = (el: HTMLElement, left: number, top: number, glided: boolean) => {
   left = Math.max(0, Math.min(el.scrollWidth - el.clientWidth, left));
   top = Math.max(0, Math.min(el.scrollHeight - el.clientHeight, top));
-  const from = { left: el.scrollLeft, top: el.scrollTop };
-  if (!ms || stillMap() || !glides(left - from.left, top - from.top, shownSize.width, shownSize.height)) {
+  const was = { left: glide?.left ?? el.scrollLeft, top: glide?.top ?? el.scrollTop };
+  if (left === was.left && top === was.top) return;
+  if (!glided || stillMap() || !glides(left - was.left, top - was.top, shownSize.width, shownSize.height)) {
+    stopGlide();
     el.scrollLeft = left;
     el.scrollTop = top;
     return;
   }
-  const start = performance.now();
+  if (glide) {
+    glide.left = left;
+    glide.top = top;
+    return;
+  }
   const tick = (now: number) => {
-    const p = Math.min(1, (now - start) / ms);
-    el.scrollLeft = from.left + (left - from.left) * easeOut(p);
-    el.scrollTop = from.top + (top - from.top) * easeOut(p);
-    if (p < 1 && glide) glide.frame = requestAnimationFrame(tick);
-    else glide = null;
+    if (!glide) return;
+    const k = coast((now - glide.at) / 1000);
+    glide.at = now;
+    glide.x += (glide.left - glide.x) * k;
+    glide.y += (glide.top - glide.y) * k;
+    const done = Math.abs(glide.left - glide.x) < 0.5 && Math.abs(glide.top - glide.y) < 0.5;
+    el.scrollLeft = done ? glide.left : glide.x;
+    el.scrollTop = done ? glide.top : glide.y;
+    if (done) glide = null;
+    else glide.frame = requestAnimationFrame(tick);
   };
-  glide = { left, top, frame: requestAnimationFrame(tick) };
+  glide = { left, top, x: el.scrollLeft, y: el.scrollTop, at: performance.now(), frame: requestAnimationFrame(tick) };
 };
 // a hand on the map takes over from a glide
 const takeOver = (e: Event) => {
@@ -412,9 +422,7 @@ const follow = (glided: boolean) => {
   };
   if (props.centerHero) centerOn(view, cursor.x, cursor.y, shownSize.width, shownSize.height);
   else clipAround(view, cursor.x, cursor.y, shownSize.width, shownSize.height);
-  // a cursor moved but not by a step glides at a step's pace
-  const ms = !glided ? 0 : performance.now() - lastStep < 2 * STEP_MS ? stepPace : STEP_MS;
-  if (view.scrollLeft !== (glide?.left ?? el.scrollLeft) || view.scrollTop !== (glide?.top ?? el.scrollTop)) glideTo(el, view.scrollLeft, view.scrollTop, ms);
+  glideTo(el, view.scrollLeft, view.scrollTop, glided);
 };
 // after the next paint, once the panels above have taken their size, and once for changes that come together
 let following = 0;
@@ -680,7 +688,7 @@ const searchWiki = (term: string) => {
   40% { transform: translate(calc(var(--dx) * var(--reach) * 100%), calc(var(--dy) * var(--reach) * 100%)); animation-timing-function: ease-in-out; }
   to { transform: none; }
 }
-/* in from the square before, as quickly as it eases into a glide */
+/* in from the square before, quickly at first and settling */
 .slide { position: absolute; pointer-events: none; animation: slide cubic-bezier(0.33, 1, 0.68, 1) both; }
 @keyframes slide {
   from { transform: translate(calc(var(--dx) * -100%), calc(var(--dy) * -100%)); }
