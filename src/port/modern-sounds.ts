@@ -586,6 +586,8 @@ export const MODERN: SoundPack = {
   title: "NetHack Modern Sounds",
   dir: DIR,
   fallback: "nethack",
+  // fighting comes thick and fast, with several variants of each sound
+  preload: (files) => [...files].filter((name) => /^(wpn|hit|hurt|miss|death|lvl)_/.test(name)).map((name) => `${DIR}/${name}.m4a`),
   sounds(event, context) {
     switch (event.kind) {
       case "sound_effect": {

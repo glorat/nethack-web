@@ -10,7 +10,7 @@ import { type Floater, floatersFor } from "../port/floaters";
 import { type Dying, dyingFor } from "../port/dying";
 import { LUNGE_MS, type Motion, motionsFor, SHAKE_MS } from "../port/motion";
 import { SoundChooser, soundPack, type SoundPackId } from "../port/sound-packs";
-import { packFiles, playLoop, playSounds, wakeSounds } from "./sounds";
+import { packFiles, playLoop, playSounds, preloadSounds, wakeSounds } from "./sounds";
 import type { Answer, GameRequest, ReplayProgress, ShadowStatus } from "../protocol";
 import { buildDebugPackage, debugPackageName, namedBones } from "../port/debug-package";
 import { isHighScoreList } from "../port/high-score-list";
@@ -175,6 +175,7 @@ const knowPack = async (id: SoundPackId) => {
   if (!files.length) return;
   sounds.knowFiles(id, files);
   packKnown.value = new Set([...packKnown.value, id]);
+  void preloadSounds(soundPack(id).preload?.(new Set(files)) ?? []);
 };
 watch([view.soundPack, () => state.value.place], ([id]) => void knowPack(id), { immediate: true });
 const loop = computed(() => {

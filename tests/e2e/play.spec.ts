@@ -3702,7 +3702,10 @@ test("NetHack Modern's sounds bring the level's ambience, which can be turned of
   await view.click();
   await expect(item("Level Ambience")).toBeDisabled();
   const loop = page.waitForResponse(/\/sounds\/modern\/amb_cave\.m4a$/);
+  // the fighting sounds load ahead, to sound on time the first time
+  const preloaded = page.waitForResponse(/\/sounds\/modern\/wpn_blade_hit_1\.m4a$/);
   await item("NetHack Modern Sounds").click();
+  expect((await preloaded).ok()).toBe(true);
   // the build converts Modern's sounds to a form every browser's Web Audio decodes
   expect((await loop).ok()).toBe(true);
   const seconds = await page.evaluate(async () => {

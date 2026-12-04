@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import type { FxEvent } from "../../src/port/fx";
-import { AD, EARSHOT, MODERN_MESSAGE_SOUNDS, MODERN_PLACE_SOUNDS, SKILL } from "../../src/port/modern-sounds";
+import { AD, EARSHOT, MODERN, MODERN_MESSAGE_SOUNDS, MODERN_PLACE_SOUNDS, SKILL } from "../../src/port/modern-sounds";
 import { SoundChooser, unpackNotes } from "../../src/port/sound-packs";
 
 const WAV = new URL("../../nethack/sound/wav/", import.meta.url);
@@ -246,5 +246,17 @@ test("what happens to the hero sounds from where the hero is, wherever the curso
   const { sounds } = chooser(0, FIGHT_FILES);
   expect(sounds.event("modern", { kind: "damage", turn: 1, target: 0, x: 30, y: 5, amount: 3, seen: true, adtyp: AD.fire })).toEqual([
     { file: "sounds/modern/hit_fire_1.m4a", volume: 0.7 * 0.8, pitch: 0.92, pan: 0 },
+  ]);
+});
+
+test("Modern loads its fighting and level sounds ahead, and nothing else", () => {
+  const files = new Set(["wpn_blade_hit_1", "hit_2", "hurt_1", "miss_1", "death_canine_1", "lvl_up_1", "amb_cave", "msg_death_1", "se_door_open_1"]);
+  expect(MODERN.preload?.(files)).toEqual([
+    "sounds/modern/wpn_blade_hit_1.m4a",
+    "sounds/modern/hit_2.m4a",
+    "sounds/modern/hurt_1.m4a",
+    "sounds/modern/miss_1.m4a",
+    "sounds/modern/death_canine_1.m4a",
+    "sounds/modern/lvl_up_1.m4a",
   ]);
 });

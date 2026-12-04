@@ -50,6 +50,8 @@ export interface SoundPack {
   accent?(place: string, context: SoundContext): Sound[];
   /** The pack that sounds whatever this one has nothing for. */
   fallback?: SoundPackId;
+  /** Of its files, those to load ahead, as their site paths, so they sound on time the first time. */
+  preload?(files: ReadonlySet<string>): string[];
 }
 
 const NETHACK_DIR = "sounds/nethack";
