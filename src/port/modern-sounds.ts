@@ -432,6 +432,12 @@ const WEAPON_SOUNDS: Record<WeaponSet, { hit: string; swing: string }> = {
   stone: { hit: "wpn_stone_hit", swing: "wpn_arrow_miss" },
 };
 
+/** How far from the hero, in squares, a fight is heard, whether or not it's seen. */
+export const EARSHOT = 12;
+
+const inEarshot = (context: SoundContext, x: number, y: number) =>
+  !context.hero || Math.max(Math.abs(x - context.hero.x), Math.abs(y - context.hero.y)) <= EARSHOT;
+
 /** Quieter with distance from the hero, and to the side it's on. */
 function placed(context: SoundContext, x: number, y: number): { volume: number; pan: number } {
   if (!context.hero) return { volume: 1, pan: 0 };
@@ -526,12 +532,12 @@ function heroIn(event: FxEvent): { x: number; y: number } | null {
   }
 }
 
-/** Fighting: weapons, misses, the hero being hit, kinds of damage, deaths and launches. */
+/** Fighting, within earshot: weapons, misses, the hero being hit, kinds of damage, deaths and launches. */
 function combat(event: FxEvent, gameContext: SoundContext): Sound[] | null {
   const context = { ...gameContext, hero: heroIn(event) ?? gameContext.hero };
   switch (event.kind) {
     case "attack": {
-      if (!event.seen) return [];
+      if (!inEarshot(context, event.x, event.y)) return [];
       const { volume, pan } = placed(context, event.x, event.y);
       if (!event.hit) return weaponAttack(context, event, volume, pan) ?? play(context, "miss", 0.55 * volume, between(context, 0.92, 1.12), pan) ?? [];
       // the hero being hit: the weapon, if any, and a heavy punch
@@ -543,24 +549,24 @@ function combat(event: FxEvent, gameContext: SoundContext): Sound[] | null {
       return weaponAttack(context, event, volume, pan) ?? play(context, "hit", 0.75 * volume, between(context, 0.95, 1.15), pan) ?? [];
     }
     case "damage": {
-      if (!event.seen) return [];
+      if (!inEarshot(context, event.x, event.y)) return [];
       const { volume, pan } = placed(context, event.x, event.y);
       return damageKind(context, event.adtyp, volume, pan, false) ?? [];
     }
     case "weapon_effect": {
-      if (!event.seen) return [];
+      if (!inEarshot(context, event.x, event.y)) return [];
       const { volume, pan } = placed(context, event.x, event.y);
       return damageKind(context, event.adtyp, event.target === 0 ? 1 : volume, pan, true) ?? [];
     }
     case "death": {
-      if (!event.seen) return [];
+      if (!inEarshot(context, event.x, event.y)) return [];
       // the body falling, and a last cry
       const { volume, pan } = placed(context, event.x, event.y);
       const fall = play(context, "death", 0.9 * volume, between(context, 0.88, 1.05), pan) ?? [];
       return [...fall, ...together(deathCry(context, String.fromCharCode(event.mclass), event.size, volume, pan))];
     }
     case "launch": {
-      if (!event.seen) return [];
+      if (!inEarshot(context, event.x, event.y)) return [];
       const { volume, pan } = placed(context, event.x, event.y);
       if (event.launcher === SKILL.bow) return play(context, "wpn_launch_bow", 0.8 * volume, between(context, 0.95, 1.08), pan) ?? [];
       if (event.launcher === SKILL.crossbow) return play(context, "wpn_launch_crossbow", 0.8 * volume, between(context, 0.95, 1.05), pan) ?? [];
