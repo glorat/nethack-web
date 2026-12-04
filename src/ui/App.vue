@@ -164,6 +164,7 @@ useShortcuts(playing, view);
 const sounds = new SoundChooser(undefined, undefined, () => state.value.cursor);
 const deaf = computed(() => (state.value.status.BL_CONDITION?.text ?? "").split(" ").includes("DEAF"));
 const packKnown = ref(new Set<string>());
+const knownFiles = new Map<string, string[]>();
 const loading = new Set<string>();
 // asked again on each new place, in case it couldn't be had before
 const knowPack = async (id: SoundPackId) => {
@@ -174,9 +175,16 @@ const knowPack = async (id: SoundPackId) => {
   loading.delete(id);
   if (!files.length) return;
   sounds.knowFiles(id, files);
+  knownFiles.set(id, files);
   packKnown.value = new Set([...packKnown.value, id]);
-  void preloadSounds(soundPack(id).preload?.(new Set(files)) ?? []);
 };
+// once the game is running, so they don't share the connection with the game's own download
+const preloaded = new Set<string>();
+watch([view.soundPack, packKnown, () => state.value.started], ([id, known, started]) => {
+  if (!started || !known.has(id) || preloaded.has(id)) return;
+  preloaded.add(id);
+  void preloadSounds(soundPack(id).preload?.(new Set(knownFiles.get(id))) ?? []);
+});
 watch([view.soundPack, () => state.value.place], ([id]) => void knowPack(id), { immediate: true });
 const loop = computed(() => {
   void packKnown.value;
