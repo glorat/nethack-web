@@ -456,7 +456,7 @@ const openMenu = (e: MouseEvent) => {
   if (!at) return;
   const opened = { ...at, left: e.clientX, top: e.clientY, term: null };
   menu.value = opened;
-  props.describe(at.x, at.y).then((text) => {
+  void props.describe(at.x, at.y).then((text) => {
     const term = text ? wikiTerm(text) : "";
     if (term && menu.value === opened) menu.value = { ...opened, term };
   });

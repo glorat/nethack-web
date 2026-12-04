@@ -6,7 +6,7 @@ export function useOfflineReady(busy: () => boolean): Ref<boolean> {
   const ready = ref(false);
   let stop = () => {};
   onMounted(() => {
-    if (import.meta.env.PROD) navigator.serviceWorker?.ready.then(() => (ready.value = true));
+    if (import.meta.env.PROD) void navigator.serviceWorker?.ready.then(() => (ready.value = true));
     stop = updateWhenIdle(busy);
   });
   onBeforeUnmount(() => stop());

@@ -11,6 +11,7 @@ function deps(answers: (object | { code: string })[]) {
     ask: async () => {
       asked.push(now);
       const answer = answers.shift()!;
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- as Firebase throws its errors, a plain object with a code
       if ("code" in answer) throw answer;
       return answer;
     },

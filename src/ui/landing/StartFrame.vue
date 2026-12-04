@@ -73,6 +73,7 @@ function useScreenAdvice() {
 </script>
 
 <template>
+  <!-- eslint-disable vue/no-mutating-props -- the page hands in its element refs for this frame to fill -->
   <section class="frame start-frame" aria-labelledby="start-title">
     <div class="frame-label" aria-hidden="true">Play</div>
     <form class="start-card" :ref="(el) => (refs.form.value = el as HTMLFormElement | null)" @submit.prevent="submit">

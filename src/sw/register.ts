@@ -38,7 +38,7 @@ export function updateWhenIdle(busy: () => boolean): () => void {
     .then((registration) => {
       if (stopped) return;
       let checks = 0;
-      timer = setInterval(async () => {
+      const check = async () => {
         if (!busy()) {
           if (reload) location.reload();
           else if (registration.waiting && !(await gamePageOpen())) {
@@ -47,7 +47,8 @@ export function updateWhenIdle(busy: () => boolean): () => void {
           }
         }
         document.documentElement.dataset.updateChecks = String(++checks);
-      }, RETRY_MS);
+      };
+      timer = setInterval(() => void check(), RETRY_MS);
     })
     .catch((e) => console.warn("offline support unavailable", e));
   return () => {

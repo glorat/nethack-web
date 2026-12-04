@@ -60,7 +60,7 @@ test("a command that passes both points asks there and waits, and the next count
 
 test("the server's figures in each reply set the next point", async () => {
   const seeds = serverSeeds(1, "1 reseed 7 26 5", askSeed);
-  seeds.injectedSeed!(21, "26 5");
+  void seeds.injectedSeed!(21, "26 5");
   answer(26, { validTurns: 10, askAheadTurns: 2 });
   await settle();
   expect(await seeds.injectedSeed!(26, "26 5")).toEqual({ seed: 26000, schedule: "36 2" });
@@ -80,7 +80,7 @@ test("a game that comes back carries on with the timetable its recording holds, 
 
 test("a seed asked for a point the recording no longer holds, as after a cut-back, gives way to the point it does", async () => {
   const seeds = serverSeeds(1, "1 reseed 7 126 5", askSeed);
-  seeds.injectedSeed!(121, "126 5");
+  void seeds.injectedSeed!(121, "126 5");
   expect(seeds.injectedSeed!(98, "101 5")).toBeNull();
   expect(asks).toEqual([126, 101]);
   answer(101);
@@ -90,7 +90,7 @@ test("a seed asked for a point the recording no longer holds, as after a cut-bac
 
 test("the core's own seeds, as on a level change, leave the timetable alone, and the clock never goes back", async () => {
   const seeds = serverSeeds(1, "1 reseed 7 26 5", askSeed);
-  seeds.injectedSeed!(21, "26 5");
+  void seeds.injectedSeed!(21, "26 5");
   coreTurn = 23;
   const level = seeds.randomSeed();
   answer(undefined);
@@ -104,7 +104,7 @@ test("the core's own seeds, as on a level change, leave the timetable alone, and
   expect(asks).toEqual([26, undefined]);
 
   // answered before a later core seed, so its time is earlier, and the clock keeps the later
-  seeds.injectedSeed!(46, "51 5");
+  void seeds.injectedSeed!(46, "51 5");
   pending.get(51)!({ seed: 51000, now: 9040, validTurns: 25, askAheadTurns: 5 });
   coreTurn = 48;
   const later = seeds.randomSeed();

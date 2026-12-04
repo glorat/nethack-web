@@ -70,7 +70,7 @@ const NHWEB_EVENT_OPTION = 5;
 /** Decodes the shim's `shim_game_event(kind, a, b, turn, format, text)`. */
 export function coreEvent(args: unknown[]): CoreEvent | null {
   const [kind, a, b, turn] = args as number[];
-  const [format, text] = [String(args[4] ?? ""), String(args[5] ?? "")];
+  const [format, text] = [String((args[4] as string | undefined) ?? ""), String((args[5] as string | undefined) ?? "")];
   switch (CORE_EVENT_KINDS[kind]) {
     case "achievement":
       return { kind: "achievement", id: a, turn };
