@@ -83,7 +83,8 @@ export type GameEvent =
   | { type: "map"; cells: MapCell[] }
   | { type: "map_clear" }
   | { type: "cursor"; x: number; y: number }
-  | { type: "status"; fields: Record<string, StatusValue> }
+  /** past: as for a message. */
+  | { type: "status"; fields: Record<string, StatusValue>; past?: boolean }
   | { type: "inventory"; items: MenuItem[]; equipment: EquipmentSlot[] }
   | { type: "bell" }
   /** What the core reported happening since its last screen update, before that update's map. */

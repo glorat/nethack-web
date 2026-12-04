@@ -33,6 +33,10 @@ export interface SettingsPage {
   chooseFont?: () => void;
   combatNumbers: boolean;
   setCombatNumbers(on: boolean): void;
+  statusChanges: boolean;
+  setStatusChanges(on: boolean): void;
+  xpGained: boolean;
+  setXpGained(on: boolean): void;
   animateAttacks: boolean;
   setAnimateAttacks(on: boolean): void;
   animateDeaths: boolean;
