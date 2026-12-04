@@ -12,13 +12,25 @@ function audio(): AudioContext {
   return context;
 }
 
+/** Safari starts audio only within a gesture, and sounds come from the worker, outside one: call in one. */
+export function wakeSounds(): void {
+  const wake = () => void audio();
+  wake();
+  window.addEventListener("pointerdown", wake, { capture: true, once: true });
+  window.addEventListener("keydown", wake, { capture: true, once: true });
+}
+
+function decode(audio: AudioContext, file: string): Promise<AudioBuffer | null> {
+  return fetch(`${import.meta.env.BASE_URL}${file}`)
+    .then((response) => (response.ok ? response.arrayBuffer() : null))
+    .then((bytes) => (bytes ? audio.decodeAudioData(bytes) : null))
+    .catch(() => null);
+}
+
 function load(audio: AudioContext, file: string): Promise<AudioBuffer | null> {
   let buffer = decoded.get(file);
   if (!buffer) {
-    buffer = fetch(`${import.meta.env.BASE_URL}${file}`)
-      .then((response) => (response.ok ? response.arrayBuffer() : null))
-      .then((bytes) => (bytes ? audio.decodeAudioData(bytes) : null))
-      .catch(() => null);
+    buffer = decode(audio, file);
     // a failure, offline say, is tried again next time
     void buffer.then((b) => b ?? decoded.delete(file));
     decoded.set(file, buffer);
@@ -32,6 +44,8 @@ const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(h
 export async function playSounds(sounds: Sound[]): Promise<void> {
   if (!sounds.length) return;
   const out = audio();
+  // a suspended context would queue every sound to play at once when it wakes
+  if (out.state !== "running") return;
   const buffers = await Promise.all(sounds.map((s) => load(out, s.file)));
   let at = out.currentTime;
   sounds.forEach((sound, i) => {
@@ -63,7 +77,7 @@ function fadeOut(out: AudioContext, seconds: number): void {
   playing = null;
 }
 
-/** Crossfades to a loop over `fadeMs`, or fades out to silence with null. */
+/** Crossfades to a loop over `fadeMs`, or fades out to silence with null; one asked for before the player's first gesture starts with it. */
 export async function playLoop(loop: Loop | null, fadeMs: number): Promise<void> {
   wanted = loop;
   if (!loop && !playing) return;
@@ -75,7 +89,8 @@ export async function playLoop(loop: Loop | null, fadeMs: number): Promise<void>
   }
   fadeOut(out, seconds);
   if (!loop) return;
-  const buffer = await load(out, loop.file);
+  // a loop is a minute or more of audio, so it isn't kept once it's no longer playing
+  const buffer = await decode(out, loop.file);
   // another place came first while this one loaded
   if (wanted !== loop || !buffer) return;
   fadeOut(out, seconds);

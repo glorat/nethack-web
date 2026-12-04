@@ -9,8 +9,8 @@ import { applyEvents, initialState, nextBatch } from "../port/state";
 import { type Floater, floatersFor } from "../port/floaters";
 import { type Dying, dyingFor } from "../port/dying";
 import { LUNGE_MS, type Motion, motionsFor, SHAKE_MS } from "../port/motion";
-import { SoundChooser, soundPack } from "../port/sound-packs";
-import { packFiles, playLoop, playSounds } from "./sounds";
+import { SoundChooser, soundPack, type SoundPackId } from "../port/sound-packs";
+import { packFiles, playLoop, playSounds, wakeSounds } from "./sounds";
 import type { Answer, GameRequest, ReplayProgress, ShadowStatus } from "../protocol";
 import { buildDebugPackage, debugPackageName, namedBones } from "../port/debug-package";
 import { isHighScoreList } from "../port/high-score-list";
@@ -162,26 +162,30 @@ const { cell, zoom, textSize, setTextSize, showInventory, setShowInventory, side
 useShortcuts(playing, view);
 const sounds = new SoundChooser();
 const deaf = computed(() => (state.value.status.BL_CONDITION?.text ?? "").split(" ").includes("DEAF"));
-const packKnown = ref(0);
-watch(
-  view.soundPack,
-  async (id) => {
-    const dir = soundPack(id).dir;
-    if (!dir) return;
-    const files = await packFiles(dir);
-    if (!files.length) return;
-    sounds.knowFiles(id, files);
-    packKnown.value++;
-  },
-  { immediate: true },
-);
+const packKnown = ref(new Set<string>());
+const loading = new Set<string>();
+// asked again on each new place, in case it couldn't be had before
+const knowPack = async (id: SoundPackId) => {
+  const dir = soundPack(id).dir;
+  if (!dir || packKnown.value.has(id) || loading.has(id)) return;
+  loading.add(id);
+  const files = await packFiles(dir);
+  loading.delete(id);
+  if (!files.length) return;
+  sounds.knowFiles(id, files);
+  packKnown.value = new Set([...packKnown.value, id]);
+};
+watch([view.soundPack, () => state.value.place], ([id]) => void knowPack(id), { immediate: true });
 const loop = computed(() => {
   void packKnown.value;
   const { started, gameOver, place } = state.value;
   if (!view.ambience.value || deaf.value || !started || gameOver !== null) return null;
   return sounds.loop(view.soundPack.value, place);
 });
-watch(loop, (now, before) => void playLoop(now, before && now ? 2500 : 1500));
+watch(
+  () => (loop.value ? `${loop.value.file} ${loop.value.volume}` : null),
+  (now, before) => void playLoop(loop.value, before && now ? 2500 : 1500),
+);
 onBeforeUnmount(() => void playLoop(null, 500));
 watch(
   () => state.value.status.BL_TIME?.text,
@@ -516,6 +520,7 @@ onBeforeUnmount(() => window.removeEventListener("pagehide", closing));
 
 const start = async (name: string) => {
   wakeBeep();
+  wakeSounds();
   playing.value = true;
   const assetBase = new URL(import.meta.env.BASE_URL, location.href).href;
   const options = `name:${name}`;

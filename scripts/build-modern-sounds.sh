@@ -25,7 +25,8 @@ for ogg in "$SRC"/sound/modern/*.ogg; do
     m4a="$OUT/$(basename "${ogg%.ogg}").m4a"
     [ "$m4a" -nt "$ogg" ] && continue
     channels="$(ffprobe -v error -select_streams a:0 -show_entries stream=channels -of csv=p=0 "$ogg")"
-    ffmpeg -loglevel error -y -i "$ogg" -c:a aac -b:a "$((48 * channels))k" "$m4a"
+    ffmpeg -loglevel error -y -i "$ogg" -c:a aac -b:a "$((48 * channels))k" "$m4a.part.m4a"
+    mv "$m4a.part.m4a" "$m4a"
 done
 cp "$SRC/sound/modern/attributions.txt" "$OUT/"
 (cd "$SRC/sound/modern" && ls -- *.ogg) | node -e '
