@@ -5,8 +5,6 @@ import { HERO } from "./minimap";
 export const STEP_MS = 110;
 // a step quicker than this after the last isn't slid at all
 const MIN_STEP_MS = 30;
-// the view glides only this many squares or fewer; further, as after a teleport, it jumps
-const MAX_GLIDE_SQUARES = 2;
 
 /** The square showing the hero, if one does; not while a beam or explosion is drawn over it. */
 export function heroSquare(map: (MapCell | null)[]): { x: number; y: number } | null {
@@ -29,11 +27,6 @@ export function heroStep(before: (MapCell | null)[], after: (MapCell | null)[]):
 export function stepMs(sinceLast: number): number {
   const ms = Math.min(STEP_MS, sinceLast);
   return ms < MIN_STEP_MS ? 0 : ms;
-}
-
-/** Whether the view moving by this many pixels, in squares of this size, glides rather than jumps. */
-export function glides(dx: number, dy: number, width: number, height: number): boolean {
-  return (dx || dy) !== 0 && Math.abs(dx) <= MAX_GLIDE_SQUARES * width && Math.abs(dy) <= MAX_GLIDE_SQUARES * height;
 }
 
 // the share of the way still to go that's left after a second, as NetHack Animated's camera: 63% closed every 0.13s
