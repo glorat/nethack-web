@@ -16,13 +16,16 @@ import { centerOn, clipAround } from "./scroll";
 import petMarkUrl from "./petmark.png";
 import type { Viewport } from "../port/minimap";
 import { coast } from "../port/slide";
-import type { Walk } from "../port/walk";
+import type { HeroAura } from "../port/aura";
+import { WALK_EASING, walkFrames, type Walk } from "../port/walk";
 import { type Shown, useShown } from "./shown";
 
 const props = defineProps<{
   state: GameState;
   /** Hits, misses and the hero's damage rising from their squares. */
   floaters: Shown<Floater>[];
+  /** What shows on the hero while a status lasts, and where the hero stands; drawn only with tiles. */
+  aura: (HeroAura & { x: number; y: number }) | null;
   /** Monsters just killed, fading from their squares. */
   dying: Shown<Dying>[];
   /** Creatures walking from square to square, while they do. */
@@ -199,6 +202,27 @@ const showRing = (x: number, y: number) => rings.show([{ x, y }], RING_MS);
 // each effect's length, for its animation below
 const ms = (n: number) => `${n}ms`;
 const lengths = { floater: ms(FLOATER_MS), dying: ms(DYING_MS), lunge: ms(LUNGE_MS), shake: ms(SHAKE_MS), ring: ms(RING_MS), banner: ms(BANNER_MS) };
+// on the hero's square, sliding along the hero's walk as the hero's picture does
+const auraStyle = computed(() => {
+  const aura = props.aura;
+  if (!aura || !tiles.value || symbols.value) return null;
+  return { transform: `translate(${aura.x * width.value}px, ${aura.y * height.value}px)`, width: `${width.value}px`, height: `${height.value}px`, "--h": `${height.value}px` };
+});
+const auraEl = ref<HTMLElement | null>(null);
+const heroWalk = computed(() => [...walking.value.values()].find((w) => w.mon === 0) ?? null);
+watch([heroWalk, auraEl], ([walk, el]) => {
+  if (!el) return;
+  for (const a of el.getAnimations()) a.cancel();
+  if (!walk) return;
+  const slide = el.animate(walkFrames(walk.path), { duration: walk.ms, easing: WALK_EASING, fill: "both" });
+  slide.startTime = walk.at;
+});
+// an Archimedean spiral, two turns out from the middle, in a 20-unit box
+const SWIRL = Array.from({ length: 49 }, (_, i) => {
+  const a = (i / 48) * 4 * Math.PI;
+  const r = (i / 48) * 9;
+  return `${i ? "L" : "M"}${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`;
+}).join("");
 
 // BL_HP is the polymorphed form's while polymorphed, as Cocoa's u.mh
 const cursorStroke = computed(() => cursorColor(Number(props.state.status.BL_HP?.text), Number(props.state.status.BL_HPMAX?.text)));
@@ -585,6 +609,16 @@ const searchWiki = (term: string) => {
           class="hero-ring"
           :style="{ left: `${(r.x + 0.5) * width}px`, top: `${(r.y + 0.5) * height}px`, width: `${width}px`, height: `${width}px` }"
         />
+        <div v-if="aura && auraStyle" ref="auraEl" class="aura" :style="auraStyle" aria-hidden="true">
+          <div v-if="aura.glow" class="aura-glow" />
+          <div v-if="aura.head === 'stunned'" class="aura-stars">
+            <span v-for="i in 3" :key="i" class="aura-star" :style="{ '--i': i - 1 }">✦</span>
+          </div>
+          <svg v-else-if="aura.head === 'confused'" class="aura-swirl" viewBox="-10 -10 20 20"><path :d="SWIRL" /></svg>
+          <div v-else-if="aura.head === 'asleep'" class="aura-sleep">
+            <span v-for="i in 3" :key="i" class="aura-z" :style="{ '--i': i - 1 }">z</span>
+          </div>
+        </div>
         <span
           v-for="f in floaters"
           :key="f.id"
@@ -707,6 +741,44 @@ const searchWiki = (term: string) => {
   95% { transform: translate(calc(-0.4% + var(--dx) * 0.0%), calc(var(--dy) * 0.0%)); }
   100% { transform: translate(calc(0.0% + var(--dx) * 0.0%), calc(var(--dy) * 0.0%)); }
 }
+/* a status on the hero while it lasts, over its square and moving with it, as NetHack Modern draws them */
+.aura { position: absolute; left: 0; top: 0; pointer-events: none; }
+.aura-stars { position: absolute; left: 0; top: -22%; width: 100%; height: 44%; }
+.aura-star {
+  position: absolute; left: 0; top: 0; font-size: calc(var(--h) * 0.26); line-height: 1; color: #ffd84a;
+  text-shadow: 0 0 2px #000, 0 0 3px #000; offset-path: ellipse(40% 32% at 50% 50%); offset-rotate: 0deg;
+  animation: aura-orbit 1.6s linear infinite; animation-delay: calc(var(--i) * -0.5333s);
+}
+@keyframes aura-orbit {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+.aura-swirl {
+  position: absolute; left: 30%; top: -24%; width: 40%; height: 40%; fill: none; stroke: #c49bff; stroke-width: 2.2; stroke-linecap: round;
+  filter: drop-shadow(0 0 1px #000); animation: aura-spin 2.4s linear infinite;
+}
+@keyframes aura-spin {
+  to { transform: rotate(-360deg); }
+}
+.aura-sleep { position: absolute; left: 55%; top: -10%; width: 40%; height: 40%; }
+.aura-z {
+  position: absolute; left: 0; bottom: 0; font: 700 calc(var(--h) * 0.28) / 1 var(--font); color: #cfe3ff;
+  text-shadow: 0 0 2px #000, 0 0 3px #000; opacity: 0; animation: aura-z 2.4s ease-out infinite; animation-delay: calc(var(--i) * -0.8s);
+}
+@keyframes aura-z {
+  from { transform: translate(0, 0) scale(0.6); opacity: 0; }
+  15% { opacity: 1; }
+  to { transform: translate(60%, -140%) scale(1.25); opacity: 0; }
+}
+.aura-glow {
+  position: absolute; left: 0; top: 30%; width: 100%; height: 70%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 80, 50, 0.6), rgba(255, 80, 50, 0)); mix-blend-mode: screen;
+  animation: aura-glow 1.6s ease-in-out infinite alternate;
+}
+@keyframes aura-glow {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
 /* the meters' warning amber, as the hero's HP drops */
 .floater.taken { color: #d29922; }
 .floater.miss { color: var(--muted); font-weight: 400; }
@@ -732,6 +804,11 @@ const searchWiki = (term: string) => {
     to { opacity: 0; }
   }
   .motion.lunge, .motion.shake { animation: none; }
+  /* still: the stars set round the head, one z, a steady glow */
+  .aura-star { animation: none; offset-distance: calc(var(--i) * 33.3%); }
+  .aura-swirl, .aura-glow { animation: none; }
+  .aura-z { animation: none; }
+  .aura-z:first-child { opacity: 1; }
   .dying { animation-name: dying-fade; }
   @keyframes dying-fade {
     from { opacity: 1; }

@@ -3659,10 +3659,10 @@ test("Zoom to Fit shows the whole level as the window changes, stays on, and zoo
   await expect(button).toHaveAttribute("aria-pressed", "true");
 });
 
-test("combat numbers, attack motion, death fades, status changes and experience gained can each be turned off in Settings", async ({ page }) => {
+test("combat numbers, attack motion, death fades, status changes, experience gained and status auras can each be turned off in Settings", async ({ page }) => {
   await startGame(page, `Calm${Date.now() % 100000}`);
   const settings = await openSettings(page, "Display");
-  for (const name of ["Show Combat Numbers", "Animate Attacks", "Animate Deaths", "Show Status Changes", "Show XP Gained"]) {
+  for (const name of ["Show Combat Numbers", "Animate Attacks", "Animate Deaths", "Show Status Changes", "Show XP Gained", "Show Status Auras"]) {
     const box = settings.getByRole("checkbox", { name });
     await expect(box).toBeChecked();
     await box.uncheck();

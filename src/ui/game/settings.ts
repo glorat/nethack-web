@@ -37,6 +37,8 @@ export interface SettingsPage {
   setStatusChanges(on: boolean): void;
   xpGained: boolean;
   setXpGained(on: boolean): void;
+  statusAuras: boolean;
+  setStatusAuras(on: boolean): void;
   animateAttacks: boolean;
   setAnimateAttacks(on: boolean): void;
   animateDeaths: boolean;
