@@ -12,7 +12,8 @@ export interface Viewport {
 
 // what a square shows, broadly, as nhweb_glyph_kind() in the core sorts it: 0 is nothing to show
 const WALL = 1, FLOOR = 2, CORRIDOR = 3, DOOR = 4, STAIRS = 5, WATER = 6, LAVA = 7;
-const FEATURE = 8, TRAP = 9, OBJECT = 10, MONSTER = 11, PET = 12, HERO = 13;
+const FEATURE = 8, TRAP = 9, OBJECT = 10, MONSTER = 11, PET = 12;
+export const HERO = 13;
 
 const COLORS: Record<number, string> = {
   [WALL]: "#7a7a7a",
