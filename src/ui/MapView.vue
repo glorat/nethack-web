@@ -178,11 +178,17 @@ const walkStyle = (w: Walking) => {
   return { transform: `translate(${at.x * width.value}px, ${at.y * height.value}px)` };
 };
 
-// the level's name, for a moment, on arriving at a new one; not on the game's first, or the one it came back on
+// a few words over the map for a moment, a newer one taking an older one's place
 const BANNER_MS = 2200;
 const banner = shallowRef<{ id: number; title: string; subtitle: string } | null>(null);
 let banners = 0;
 let bannerEnds = 0;
+const showBanner = (title: string, subtitle: string) => {
+  banner.value = { id: ++banners, title, subtitle };
+  clearTimeout(bannerEnds);
+  bannerEnds = window.setTimeout(() => (banner.value = null), BANNER_MS);
+};
+// the level's name, on arriving at a new one; not on the game's first, or the one it came back on
 let levelShown: string | null = null;
 // by the core's own description of the level, as the dungeon's name, asked for afresh, can come first
 watch(
@@ -190,15 +196,24 @@ watch(
   (level) => {
     if (!level) return;
     if (levelShown !== null && level !== levelShown) {
-      banner.value = { id: ++banners, ...levelBanner(level, props.state.status.dungeon_name?.text ?? "") };
-      clearTimeout(bannerEnds);
-      bannerEnds = window.setTimeout(() => (banner.value = null), BANNER_MS);
+      const { title, subtitle } = levelBanner(level, props.state.status.dungeon_name?.text ?? "");
+      showBanner(title, subtitle);
     }
     levelShown = level;
   },
   { immediate: true },
 );
 onBeforeUnmount(() => clearTimeout(bannerEnds));
+
+// a ring spreading out from a square, as on gaining a level
+const RING_MS = 600;
+const rings = shallowRef<{ id: number; x: number; y: number }[]>([]);
+let ringIds = 0;
+const showRing = (x: number, y: number) => {
+  const ring = { id: ++ringIds, x, y };
+  rings.value = [...rings.value, ring];
+  setTimeout(() => (rings.value = rings.value.filter((r) => r !== ring)), RING_MS);
+};
 
 // BL_HP is the polymorphed form's while polymorphed, as Cocoa's u.mh
 const cursorStroke = computed(() => cursorColor(Number(props.state.status.BL_HP?.text), Number(props.state.status.BL_HPMAX?.text)));
@@ -590,7 +605,7 @@ const goTo = (x: number, y: number) => {
   el.scrollLeft = x * width.value - el.clientWidth / 2;
   el.scrollTop = y * height.value - el.clientHeight / 2;
 };
-defineExpose({ goTo });
+defineExpose({ goTo, showBanner, showRing });
 const lookHere = (m: ContextMenu) => {
   menu.value = null;
   props.onClick(m.x, m.y, CLICK_SECONDARY);
@@ -643,6 +658,12 @@ const searchWiki = (term: string) => {
           :height="height"
           :style="walkStyle(w)"
         />
+        <div
+          v-for="r in rings"
+          :key="`ring${r.id}`"
+          class="hero-ring"
+          :style="{ left: `${(r.x + 0.5) * width}px`, top: `${(r.y + 0.5) * height}px`, width: `${width}px`, height: `${width}px` }"
+        />
         <span
           v-for="f in floaters"
           :key="f.id"
@@ -693,6 +714,15 @@ const searchWiki = (term: string) => {
 .context-menu button { text-align: left; background: none; border: none; padding: 4px 10px; border-radius: 4px; }
 .context-menu button:hover { background: var(--border); }
 .show-inventory { position: absolute; top: 8px; right: 20px; font-size: 11px; padding: 2px 8px; opacity: 0.8; }
+/* gold, as Animated's, from the square's middle out to well past it */
+.hero-ring {
+  position: absolute; pointer-events: none; border: 3px solid #ffe14a; border-radius: 50%;
+  box-shadow: 0 0 6px #ffe14a; animation: hero-ring 0.6s ease-out forwards;
+}
+@keyframes hero-ring {
+  from { transform: translate(-50%, -50%) scale(0.3); opacity: 1; }
+  to { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
+}
 /* over the map's upper middle, fading in and out; the status panel says the same for screen readers */
 .level-banner {
   position: absolute; left: 0; right: 0; top: 22%; text-align: center; pointer-events: none;
@@ -772,6 +802,7 @@ const searchWiki = (term: string) => {
   to { transform: translate(-50%, -250%); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .hero-ring { display: none; }
   .level-banner { animation-name: level-banner-fade; }
   @keyframes level-banner-fade {
     from { opacity: 0; }

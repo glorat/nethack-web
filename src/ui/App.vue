@@ -11,6 +11,7 @@ import { type Floater, floatersFor, StatusFloats, statusFloaters } from "../port
 import { type Dying, dyingFor } from "../port/dying";
 import { LUNGE_MS, type Motion, motionsFor, SHAKE_MS } from "../port/motion";
 import { type Walking, walksFor } from "../port/walk";
+import { levelGained } from "../port/status-header";
 import { SoundChooser, soundPack, type SoundPackId } from "../port/sound-packs";
 import { packFiles, playLoop, playSounds, preloadSounds, setVolumes, wakeSounds } from "./sounds";
 import type { Answer, GameEvent, GameRequest, ReplayProgress, ShadowStatus, StatusValue } from "../protocol";
@@ -281,6 +282,11 @@ const floatStatus = (status: Record<string, StatusValue>) => {
   const from = statusFloats.float(status);
   const at = state.value.cursor;
   if (from && at) showFloaters(statusFloaters(from, status, at, { statuses: view.statusChanges.value, xp: view.xpGained.value }, nextFloater, floaters.value, performance.now(), Math.random));
+  const level = from && levelGained(from, status);
+  if (level) {
+    mapView.value?.showBanner("Level Up!", `Experience level ${level}`);
+    if (at) mapView.value?.showRing(at.x, at.y);
+  }
 };
 
 const showFloaters = (added: Floater[]) => {
