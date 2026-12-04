@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { SOUND_PACKS, soundPack } from "../port/sound-packs";
 import OptionsEditor from "./dialogs/OptionsEditor.vue";
 import { saveTab, savedTab, type SettingsPage, type SettingsTab, tileChoices } from "./game/settings";
@@ -23,17 +23,19 @@ const choose = (next: SettingsTab) => {
   saveTab(next);
 };
 const tabList = ref<HTMLDivElement | null>(null);
-// arrow keys move between tabs, as a tab list's do
-const step = (by: number) => {
-  const i = (TABS.findIndex((t) => t.id === tab.value) + by + TABS.length) % TABS.length;
-  choose(TABS[i].id);
-  void nextTick(() => tabList.value?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus());
+const focusTab = () => void nextTick(() => tabList.value?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus());
+const moveTab = (to: (i: number) => number) => {
+  choose(TABS[(to(TABS.findIndex((t) => t.id === tab.value)) + TABS.length) % TABS.length].id);
+  focusTab();
 };
+const TAB_KEYS: Record<string, (i: number) => number> = { ArrowRight: (i) => i + 1, ArrowLeft: (i) => i - 1, Home: () => 0, End: () => TABS.length - 1 };
 
 const page = computed(() => props.page);
 const tiles = computed(() => tileChoices(page.value));
 const hasLoop = computed(() => !!soundPack(page.value.soundPack).loop);
-// remounted to drop what was typed and not saved
+// kept once shown, so what's typed there survives a look at another tab; remounted to drop it
+const editorShown = ref(tab.value === "nethack");
+watch(tab, (t) => t === "nethack" && (editorShown.value = true));
 const editorKey = ref(0);
 const editor = ref<InstanceType<typeof OptionsEditor> | null>(null);
 const optionsDone = (text: string | null): boolean => {
@@ -43,29 +45,56 @@ const optionsDone = (text: string | null): boolean => {
   }
   return page.value.saveOptions(text);
 };
+const close = () => {
+  if (editor.value?.checking) return;
+  if (editor.value?.dirty && !window.confirm("Discard your changes to the options file?")) return;
+  emit("close");
+};
 
-// keys typed here are for the panel, not commands for the game, which listens on window
+const panel = ref<HTMLDivElement | null>(null);
+// Tab stays within the panel, as the map behind it can't be used while it's open
+const trap = (e: KeyboardEvent) => {
+  const stops = [...(panel.value?.querySelectorAll<HTMLElement>("button, input, select, textarea") ?? [])].filter((el) => !(el as HTMLButtonElement).disabled && el.tabIndex >= 0 && el.offsetParent !== null);
+  if (!stops.length) return;
+  const at = stops.indexOf(document.activeElement as HTMLElement);
+  const next = e.shiftKey ? (at <= 0 ? stops.length - 1 : at - 1) : at === stops.length - 1 ? 0 : at + 1;
+  e.preventDefault();
+  stops[next].focus();
+};
+// keys typed here are for the panel, not commands for the game, which listens on window; so the panel acts on them itself
 const onKey = (e: KeyboardEvent) => {
   if (props.covered) return;
   e.stopPropagation();
-  if (e.key === "Escape" && !e.isComposing && !editor.value?.checking) emit("close");
+  if (e.isComposing) return;
+  if (e.key === "Escape") return close();
+  if (e.key === "Tab") return trap(e);
+  const move = TAB_KEYS[e.key];
+  if (move && (e.target as Element).getAttribute?.("role") === "tab") {
+    e.preventDefault();
+    moveTab(move);
+  }
 };
+// focus goes back where it was, the button or menu that opened the panel
+const opener = document.activeElement as HTMLElement | null;
 onMounted(() => {
   window.addEventListener("keydown", onKey, true);
-  tabList.value?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus();
+  focusTab();
 });
-onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", onKey, true);
+  if (opener?.isConnected) opener.focus();
+});
 const volume = (e: Event) => Number((e.target as HTMLInputElement).value);
 </script>
 
 <template>
-  <div class="settings-backdrop" @mousedown.self="emit('close')">
-    <div class="settings-panel" :class="{ wide: tab === 'nethack' }" role="dialog" aria-modal="true" aria-label="Settings">
+  <div class="settings-backdrop" @mousedown.self="close">
+    <div ref="panel" class="settings-panel" :class="{ wide: tab === 'nethack' }" role="dialog" aria-modal="true" aria-label="Settings">
       <div class="settings-head">
         <div class="dialog-title">Settings</div>
-        <button class="settings-close" aria-label="Close" @click="emit('close')">✕</button>
+        <button class="settings-close" aria-label="Close" @click="close">✕</button>
       </div>
-      <div ref="tabList" class="settings-tabs" role="tablist" aria-label="Settings" @keydown.right.prevent="step(1)" @keydown.left.prevent="step(-1)">
+      <div ref="tabList" class="settings-tabs" role="tablist" aria-label="Settings">
         <button
           v-for="t in TABS"
           :id="`settings-tab-${t.id}`"
@@ -120,7 +149,7 @@ const volume = (e: Event) => Number((e.target as HTMLInputElement).value);
               :checked="choice.chosen"
               :disabled="page.ascii && !page.toggleAscii"
               @change="
-                page.setTileSet(choice.set, true);
+                page.setTileSet(choice.set, choice.keep);
                 if (page.ascii) page.toggleAscii?.(false);
               "
             />
@@ -149,8 +178,8 @@ const volume = (e: Event) => Number((e.target as HTMLInputElement).value);
         </fieldset>
       </section>
 
-      <section v-else id="settings-nethack" class="settings-tab" role="tabpanel" aria-labelledby="settings-tab-nethack">
-        <OptionsEditor ref="editor" :key="editorKey" :text="page.options()" :on-done="optionsDone" cancel-label="Revert" save-label="Save" />
+      <section v-if="editorShown" v-show="tab === 'nethack'" id="settings-nethack" class="settings-tab" role="tabpanel" aria-labelledby="settings-tab-nethack">
+        <OptionsEditor ref="editor" :key="editorKey" :text="page.options()" :on-done="optionsDone" cancel-label="Revert" save-label="Save" no-focus />
       </section>
     </div>
   </div>

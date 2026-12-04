@@ -16,6 +16,8 @@ export interface MenuPage {
   wizard: boolean;
   runCommand(name: string): void;
   newGame(): void;
+  /** Only while the game waits for a command, has ended, or replays, so no question comes up over the panel. */
+  settingsAllowed: boolean;
   openSettings(): void;
   soundOn: boolean;
   setSoundOn(on: boolean): void;
@@ -54,8 +56,7 @@ export function gameMenus(page: MenuPage): BarMenu[] {
       title: "Game",
       entries: [
         ...GAME_MENU.slice(0, 1).map(command),
-        // not over a question, whose keys the panel's text would answer
-        { title: "Settings…", disabled: page.asking || page.ownDialog, run: page.openSettings },
+        { title: "Settings…", disabled: !page.settingsAllowed, run: page.openSettings },
         { title: "Play Sounds", checked: page.soundOn, run: () => page.setSoundOn(!page.soundOn) },
         ...GAME_MENU.slice(1).map(command),
         null,

@@ -10,9 +10,15 @@ const props = defineProps<{
   onDone: (text: string | null) => boolean;
   cancelLabel: string;
   saveLabel: string;
+  /** Leave focus where it is as it opens. */
+  noFocus?: boolean;
 }>();
 
 const value = ref(props.text);
+/** As last kept, to tell whether there's anything to save. */
+const kept = ref(props.text);
+const dirty = computed(() => value.value !== kept.value);
+const saved = ref(false);
 const failed = ref(false);
 const checking = ref(false);
 const problems = ref<ConfigProblem[]>([]);
@@ -25,10 +31,11 @@ const settings = computed(() =>
     return { setting, written: "written" in now ? now.written : null, choice: "choice" in now ? now.choice : null };
   }),
 );
-onMounted(() => common.value?.querySelector("select")?.focus());
+onMounted(() => props.noFocus || common.value?.querySelector("select")?.focus());
 const edit = (next: string) => {
   value.value = next;
   problems.value = [];
+  saved.value = false;
 };
 // nothing can change or close the editor while the core checks the file, so its answer is about what's shown
 const save = async () => {
@@ -44,7 +51,12 @@ const save = async () => {
     requestAnimationFrame(() => problemList.value?.querySelector("button")?.focus());
     return;
   }
-  failed.value = !props.onDone(value.value);
+  const text = value.value;
+  failed.value = !props.onDone(text);
+  if (!failed.value) {
+    kept.value = text;
+    saved.value = true;
+  }
 };
 const showLine = (line: number) => {
   const el = area.value;
@@ -54,7 +66,7 @@ const showLine = (line: number) => {
   el.focus();
   el.setSelectionRange(start, start + (lines[line - 1]?.length ?? 0));
 };
-defineExpose({ checking });
+defineExpose({ checking, dirty });
 </script>
 
 <template>
@@ -82,7 +94,7 @@ defineExpose({ checking });
     </ul>
   </div>
   <div class="dialog-buttons">
-    <span class="hint">{{ failed ? "This browser won't keep the file; copy it somewhere safe." : problems.length ? "Fix these lines to save." : "Changes take effect when you start a new game." }}</span>
+    <span class="hint">{{ failed ? "This browser won't keep the file; copy it somewhere safe." : problems.length ? "Fix these lines to save." : saved ? "Saved. Changes take effect when you start a new game." : "Changes take effect when you start a new game." }}</span>
     <button :disabled="checking" @click="onDone(null)">{{ cancelLabel }}</button>
     <button class="primary" :disabled="checking" @click="void save()">{{ checking ? "Checking…" : saveLabel }}</button>
   </div>
