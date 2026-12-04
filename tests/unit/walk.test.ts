@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import type { FxEvent } from "../../src/port/fx";
 import { STEP_MS } from "../../src/port/slide";
 import { COLNO, ROWNO } from "../../src/port/state";
-import { walkAt, walkMs, walksFor } from "../../src/port/walk";
+import { walkFrames, walkMs, walksFor } from "../../src/port/walk";
 import type { GameEvent, MapCell } from "../../src/protocol";
 
 const HERO = 340;
@@ -69,10 +69,10 @@ test("steps quicker than the slides keep up, and very quick ones don't walk", ()
   expect(walkMs(1, 10)).toBe(0);
 });
 
-test("a walk is drawn along its path, easing to a stop at its end", () => {
-  const walk = { id: 1, mon: 0, path: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }], cell: cell(1, 1, HERO), ms: 100 };
-  expect(walkAt(walk, 0)).toEqual({ x: 0, y: 0 });
-  expect(walkAt(walk, 1)).toEqual({ x: 1, y: 1 });
-  // past the corner before halfway, as it eases out
-  expect(walkAt(walk, 0.4).y).toBeGreaterThan(0);
+test("a walk goes through each square of its path, a square being its picture's own size", () => {
+  expect(walkFrames([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 2 }])).toEqual([
+    { transform: "translate(0%, 0%)" },
+    { transform: "translate(100%, 0%)" },
+    { transform: "translate(100%, 200%)" },
+  ]);
 });
