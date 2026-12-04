@@ -25,7 +25,7 @@ function readBack(text: string): Line[][] {
 }
 
 test("a session's lines read back as parsing them all up front gives them", () => {
-  const awkward = `${head}6 k 108\r\n\n\n9 l "a b"\n10 y "y"\n11 session restore 2026-01-27T12:00:00.000Z\n12 opt "name:A"\n13 rc ""\n14 k 46`;
+  const awkward = `${head}6 k 108\r\n\n\n9 l "a\u2028b"\n10 y "y"\n11 session restore 2026-01-27T12:00:00.000Z\n12 opt "name:A"\n13 rc ""\n14 k 46`;
   for (const text of [golden("valkyrie"), golden("archeologist"), awkward]) expect(readBack(text)).toEqual(eachLineParsed(text));
 });
 

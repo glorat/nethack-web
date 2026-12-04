@@ -22,8 +22,8 @@ test("bot plays a game", async () => {
     character: process.env.BOT_CHARACTER || "role:Valkyrie,race:human,gender:female,align:neutral",
     options: BOT_OPTIONS,
   });
-  let taken = 0;
-  let stopped = false;
+  let taken: number;
+  let stopped: boolean;
   try {
     ({ taken, stopped } = await drive(sessionGame(session), steps));
   } finally {

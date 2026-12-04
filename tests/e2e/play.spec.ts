@@ -132,6 +132,7 @@ async function discoveryMenu() {
   await g.answer({ kind: "menu", selection: [{ identifier: types.identifier, count: -1 }] });
   if (g.prompt?.kind !== "menu") throw new Error("no object type menu");
   const { how, prompt, items, unlisted } = g.prompt;
+  // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- TypeScript keeps g.prompt narrowed across the awaits above, so it takes how for never
   if (how !== "one") throw new Error(`the object type menu is ${how}, not one`);
   return { how, prompt, items, unlisted };
 }

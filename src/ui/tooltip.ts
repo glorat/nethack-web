@@ -25,10 +25,11 @@ export function useTooltip() {
 
   const show = (text: () => string | null | Promise<string | null>, left: number, top: number) => {
     hide();
-    const timer = window.setTimeout(async () => {
+    const open = async () => {
       const t = await text();
       if (t && pending === timer) shown.value = { text: t, left, top };
-    }, TOOLTIP_DELAY);
+    };
+    const timer = window.setTimeout(() => void open(), TOOLTIP_DELAY);
     pending = timer;
   };
 

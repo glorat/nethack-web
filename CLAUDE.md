@@ -2,7 +2,7 @@
 
 ## Commands
 
-There is no linter. To run one test:
+`pnpm run lint` runs ESLint, with only rules that catch bugs (CI runs it). To run one test:
 
 ```sh
 pnpm exec vitest run tests/headless/game.test.ts -t "<test name>"

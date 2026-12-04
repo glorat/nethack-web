@@ -46,6 +46,7 @@ pnpm run build           # dist/, a static site that works offline
 ## Testing
 
 ```sh
+pnpm run lint            # ESLint; CI runs it too
 pnpm test                # unit tests, plus scenarios played on the real core in Node
 pnpm run test:e2e        # Playwright: play, save/restore, offline
 pnpm run test:e2e:update # Playwright, on demand: a new version taking over

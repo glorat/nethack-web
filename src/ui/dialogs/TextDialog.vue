@@ -32,7 +32,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
 <template>
   <div class="dialog-backdrop">
     <div class="dialog text-dialog" role="dialog">
-      <pre class="text-body"><div v-for="(l, i) in lines" :key="i" :class="l.attr === ATR_BOLD || l.attr === ATR_INVERSE ? 'strong' : undefined">{{ l.text || " " }}</div></pre>
+      <pre class="text-body"><div v-for="(l, i) in lines" :key="i" :class="l.attr === ATR_BOLD || l.attr === ATR_INVERSE ? 'strong' : undefined">{{ l.text || "\u00a0" }}</div></pre>
       <div class="dialog-buttons">
         <button class="primary" @click="emit('done')">OK</button>
       </div>

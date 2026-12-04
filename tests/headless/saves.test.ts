@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import { CANT_REPLAY } from "../../src/worker/game";
 import { replayRecording, Session } from "./harness";
 
