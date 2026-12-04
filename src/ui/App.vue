@@ -7,7 +7,7 @@ import { playerName, savedName } from "../port/name";
 import { BASE_OPTIONS, configFile, keptOption, OPTIONS_KEY, savedOptions, savedOptionsFile, saveOptions as keepOptions } from "../port/options";
 import { DEFAULT_TILE_SET } from "../port/tilesets";
 import { applyEvents, initialState, nextBatch } from "../port/state";
-import { type Floater, floatersFor } from "../port/floaters";
+import { type Floater, floatersFor, statusFloaters } from "../port/floaters";
 import { type Dying, dyingFor } from "../port/dying";
 import { LUNGE_MS, type Motion, motionsFor, SHAKE_MS } from "../port/motion";
 import { type Walking, walksFor } from "../port/walk";
@@ -277,7 +277,7 @@ const FLOATER_MS = 900;
 const floaters = shallowRef<Floater[]>([]);
 let nextFloater = 1;
 const showFloaters = (added: Floater[]) => {
-  if (!added.length || !view.combatNumbers.value) return;
+  if (!added.length) return;
   nextFloater += added.length;
   floaters.value = [...floaters.value, ...added];
   setTimeout(() => (floaters.value = floaters.value.filter((f) => !added.includes(f))), FLOATER_MS);
@@ -344,6 +344,7 @@ const stopMotions = () => {
 const client = new GameClient({
   events: (events) => {
     const died = dyingFor(events, state.value.map, nextDying);
+    let status = state.value.status;
     const moved = motionsFor(events, state.value.map, nextMotion, lungesEnd - performance.now());
     showWalks(events);
     state.value = applyEvents(state.value, events);
@@ -351,8 +352,13 @@ const client = new GameClient({
     for (const e of events) {
       if (e.type === "bell") beep();
       if (e.type === "fx") {
-        showFloaters(floatersFor(e.events, nextFloater, floaters.value, performance.now(), Math.random));
+        if (view.combatNumbers.value) showFloaters(floatersFor(e.events, nextFloater, floaters.value, performance.now(), Math.random));
         if (hearEffects.value) for (const fx of e.events) void playSounds(sounds.event(view.soundPack.value, fx));
+      }
+      if (e.type === "status") {
+        const at = state.value.cursor;
+        if (!e.past && at) showFloaters(statusFloaters(status, e.fields, at, { statuses: view.statusChanges.value, xp: view.xpGained.value }, nextFloater, floaters.value, performance.now(), Math.random));
+        status = e.fields;
       }
       if (e.type === "message" && !e.past && hearEffects.value) void playSounds(sounds.message(view.soundPack.value, e.text));
       // on another level, or seen afresh, the squares they rose from are gone
@@ -669,6 +675,10 @@ const settingsPage = computed<SettingsPage>(() => ({
   chooseFont: (ascii.value || toggleAscii.value) && (commanding.value || state.value.gameOver !== null) ? () => (choosingFont.value = true) : undefined,
   combatNumbers: view.combatNumbers.value,
   setCombatNumbers: view.setCombatNumbers,
+  statusChanges: view.statusChanges.value,
+  setStatusChanges: view.setStatusChanges,
+  xpGained: view.xpGained.value,
+  setXpGained: view.setXpGained,
   animateAttacks: view.animateAttacks.value,
   setAnimateAttacks: view.setAnimateAttacks,
   animateDeaths: view.animateDeaths.value,
@@ -677,6 +687,8 @@ const settingsPage = computed<SettingsPage>(() => ({
   setAnimateMovement: view.setAnimateMovement,
   restoreDisplayDefaults: () => {
     view.setCombatNumbers(true);
+    view.setStatusChanges(true);
+    view.setXpGained(true);
     view.setAnimateAttacks(true);
     view.setAnimateDeaths(true);
     view.setAnimateMovement(true);

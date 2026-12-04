@@ -84,6 +84,8 @@ test("the options file and both kinds of text size still reach the page, as they
   ]);
 });
 
-test("messages given back are marked as past, so they don't sound again", () => {
+test("messages and the status given back are marked as past, so they don't sound or float up again", () => {
   expect(held([{ type: "message", text: "You die...", attr: 0 }])).toEqual([{ type: "message", text: "You die...", attr: 0, past: true }]);
+  const fields = { BL_EXP: { text: "20", color: 0, percent: 0 } };
+  expect(held([{ type: "status", fields }])).toEqual([{ type: "status", fields, past: true }]);
 });

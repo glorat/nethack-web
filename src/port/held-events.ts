@@ -36,6 +36,9 @@ export class HeldEvents {
         case "bell":
         case "fx":
           break;
+        case "status":
+          this.latest.set("status", { ...event, past: true });
+          break;
         case "text_size":
           this.latest.set(`text_size ${event.atStart}`, event);
           break;

@@ -623,7 +623,7 @@ const searchWiki = (term: string) => {
           v-for="f in floaters"
           :key="f.id"
           class="floater"
-          :class="f.kind"
+          :class="[f.kind, f.severity]"
           :style="{ left: `${(f.x + 0.5 + f.shift) * width}px`, top: `${(f.y - f.stack * 0.45) * height}px`, fontSize: `${floaterSize}px` }"
           >{{ f.text }}</span
         >
@@ -719,6 +719,12 @@ const searchWiki = (term: string) => {
 /* the meters' warning amber, as the hero's HP drops */
 .floater.taken { color: #d29922; }
 .floater.miss { color: var(--muted); font-weight: 400; }
+/* a status in its badge's colour, one ended quieter, and experience green as a stat gone up */
+.floater.status.caution { color: #f5c518; }
+.floater.status.warning { color: #ea580c; }
+.floater.status.danger { color: var(--danger); }
+.floater.ended { color: var(--muted); font-weight: 400; }
+.floater.xp { color: var(--hp); }
 /* from just above the square, centred over it */
 @keyframes floater-rise {
   from { transform: translate(-50%, -100%); opacity: 1; }

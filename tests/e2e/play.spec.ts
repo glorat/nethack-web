@@ -3506,15 +3506,19 @@ for (const ascii of [false, true])
     else expect(kinds.some((c) => /lunge/.test(c)) && kinds.some((c) => /shake/.test(c))).toBe(true);
   });
 
-test("a monster killed flashes and fades from its square", async ({ page }) => {
+test("a monster killed flashes and fades from its square, and the experience gained rises over the hero", async ({ page }) => {
   await startGame(page, `Kill${Date.now() % 100000}`);
   // each lasts under a second, so count them as they come rather than look for them after
   await page.evaluate(() => {
-    const w = window as unknown as { fades: number };
+    const w = window as unknown as { fades: number; floaterTexts: string[] };
     w.fades = 0;
+    w.floaterTexts = [];
     new MutationObserver((changes) => {
       for (const change of changes)
-        for (const node of change.addedNodes) if (node instanceof HTMLCanvasElement && node.classList.contains("dying")) w.fades++;
+        for (const node of change.addedNodes) {
+          if (node instanceof HTMLCanvasElement && node.classList.contains("dying")) w.fades++;
+          if (node instanceof HTMLElement && node.classList.contains("floater")) w.floaterTexts.push(`${node.className.replace("floater", "").trim()} ${node.textContent}`);
+        }
     }).observe(document.body, { childList: true, subtree: true });
   });
   const fades = () => page.evaluate(() => (window as unknown as { fades: number }).fades);
@@ -3527,6 +3531,7 @@ test("a monster killed flashes and fades from its square", async ({ page }) => {
     if (await really.isVisible()) await page.keyboard.press("y");
   }
   expect(await fades()).toBe(1);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { floaterTexts: string[] }).floaterTexts)).toContainEqual(expect.stringMatching(/^xp \+\d+ XP$/));
 });
 
 test("fighting shows each miss and each hit rising from its square, with no number for a monster's damage", async ({ page }) => {
@@ -3641,10 +3646,10 @@ test("Zoom to Fit shows the whole level as the window changes, stays on, and zoo
   await expect(button).toHaveAttribute("aria-pressed", "true");
 });
 
-test("combat numbers, attack motion and death fades can each be turned off in Settings", async ({ page }) => {
+test("combat numbers, attack motion, death fades, status changes and experience gained can each be turned off in Settings", async ({ page }) => {
   await startGame(page, `Calm${Date.now() % 100000}`);
   const settings = await openSettings(page, "Display");
-  for (const name of ["Show Combat Numbers", "Animate Attacks", "Animate Deaths"]) {
+  for (const name of ["Show Combat Numbers", "Animate Attacks", "Animate Deaths", "Show Status Changes", "Show XP Gained"]) {
     const box = settings.getByRole("checkbox", { name });
     await expect(box).toBeChecked();
     await box.uncheck();

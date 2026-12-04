@@ -140,11 +140,16 @@ export interface Badge {
   wiki?: string;
 }
 
+/** What the player calls a condition, by its BL_MASK_ name without the prefix. */
+export function conditionLabel(condition: string): string {
+  return CONDITION_LABELS[condition] ?? condition;
+}
+
 /** Hunger first, then encumbrance, then the conditions in the core's order. */
 export function statusBadges(conditions: string[], hunger: string, encumbrance: string): Badge[] {
   const badges = conditions.map(
     (c): Badge => ({
-      label: CONDITION_LABELS[c] ?? c,
+      label: conditionLabel(c),
       severity: conditionSeverity(c),
       tip: CONDITION_TIPS[c],
       wiki: CONDITION_WIKI[c],

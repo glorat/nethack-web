@@ -129,7 +129,7 @@ export class ReplayRunner {
     if (run !== this.run) return;
     this.state = applyEvents(this.state, events);
     if (this.seekTo !== null) return;
-    if (this.turnsPerSecond > ANIMATE_UP_TO) this.held.push(...events.filter((e) => e.type !== "bell" && e.type !== "fx").map((e) => (e.type === "message" ? { ...e, past: true } : e)));
+    if (this.turnsPerSecond > ANIMATE_UP_TO) this.held.push(...events.filter((e) => e.type !== "bell" && e.type !== "fx").map((e) => (e.type === "message" || e.type === "status" ? { ...e, past: true } : e)));
     else this.page.events(events);
   }
 

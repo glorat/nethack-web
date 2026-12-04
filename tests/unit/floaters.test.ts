@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { type Floater, floatersFor } from "../../src/port/floaters";
+import { type Floater, floatersFor, statusFloaters } from "../../src/port/floaters";
 
 const attack = (hit: boolean, x: number, y: number, seen = true) =>
   ({ kind: "attack", turn: 1, attacker: 0, defender: 7, x, y, roll: 12, sides: 20, tohit: 10, hit, seen, ax: x - 1, ay: y, ranged: false, weapon: 0, skill: 0, wclass: 0, bare: true }) as const;
@@ -41,4 +41,49 @@ test("a miss or damage the hero can't spot shows nothing, nor does a square off 
 
 test("a death or an attack that hit shows nothing of its own", () => {
   expect(floatersFor([attack(true, 1, 1), { kind: "death", turn: 1, mon: 7, species: 3, x: 1, y: 1, seen: true, mclass: 100, size: 1 }], 1, [], 0, middle)).toEqual([]);
+});
+
+const status = (fields: Record<string, string>) =>
+  Object.fromEntries(Object.entries({ BL_TITLE: "Agnes the Stripling", ...fields }).map(([k, text]) => [k, { text, color: 0, percent: 0 }]));
+const hero = { x: 9, y: 4 };
+const both = { statuses: true, xp: true };
+const shown = (floaters: Floater[]) => floaters.map(({ text, kind, severity, x, y }) => ({ text, kind, severity, x, y }));
+
+test("a status the hero gains rises over the hero in its badge's colour, and one that ends rises quieter", () => {
+  const before = status({ BL_CONDITION: "BLIND", BL_HUNGER: "" });
+  const after = status({ BL_CONDITION: "CONF STONE", BL_HUNGER: "Hungry" });
+  expect(shown(statusFloaters(before, after, hero, both, 1, [], 0, middle))).toEqual([
+    { text: "Hungry", kind: "status", severity: "caution", x: 9, y: 4 },
+    { text: "Confused", kind: "status", severity: "warning", x: 9, y: 4 },
+    { text: "Stoning", kind: "status", severity: "danger", x: 9, y: 4 },
+    { text: "−Blind", kind: "ended", severity: undefined, x: 9, y: 4 },
+  ]);
+});
+
+test("hunger and encumbrance going from one state to the next show only the new one", () => {
+  const floaters = statusFloaters(status({ BL_HUNGER: "Hungry", BL_CAP: "Burdened" }), status({ BL_HUNGER: "Weak", BL_CAP: "" }), hero, both, 1, [], 0, middle);
+  expect(floaters.map((f) => f.text)).toEqual(["Weak", "−Burdened"]);
+});
+
+test("experience gained rises as +N XP, and experience lost shows nothing", () => {
+  expect(shown(statusFloaters(status({ BL_EXP: "20" }), status({ BL_EXP: "33" }), hero, both, 1, [], 0, middle))).toEqual([
+    { text: "+13 XP", kind: "xp", severity: undefined, x: 9, y: 4 },
+  ]);
+  expect(statusFloaters(status({ BL_EXP: "33" }), status({ BL_EXP: "20" }), hero, both, 1, [], 0, middle)).toEqual([]);
+});
+
+test("statuses and experience each show only while the player wants them", () => {
+  const before = status({ BL_EXP: "20", BL_CONDITION: "" });
+  const after = status({ BL_EXP: "33", BL_CONDITION: "STUN" });
+  expect(statusFloaters(before, after, hero, { statuses: false, xp: true }, 1, [], 0, middle).map((f) => f.text)).toEqual(["+13 XP"]);
+  expect(statusFloaters(before, after, hero, { statuses: true, xp: false }, 1, [], 0, middle).map((f) => f.text)).toEqual(["Stunned"]);
+});
+
+test("the first status of a game shows nothing, as nothing has changed yet", () => {
+  expect(statusFloaters({}, status({ BL_EXP: "0", BL_CONDITION: "LEV", BL_HUNGER: "Satiated" }), hero, both, 1, [], 0, middle)).toEqual([]);
+});
+
+test("several statuses at once stack up over the hero", () => {
+  const floaters = statusFloaters(status({ BL_EXP: "1" }), status({ BL_EXP: "5", BL_CONDITION: "CONF STUN" }), hero, both, 1, [], 0, middle);
+  expect(floaters.map((f) => f.stack)).toEqual([0, 1, 2]);
 });
