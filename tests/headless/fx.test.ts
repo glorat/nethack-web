@@ -166,3 +166,44 @@ test("a fire ant's bite reaches the hero as fire damage", async () => {
   }
   expect(g.fx).toContainEqual(expect.objectContaining({ kind: "damage", target: 0, x: g.hero.x, y: g.hero.y, adtyp: AD.fire }));
 });
+
+test("each step the hero takes is a move, and a run's steps between screen updates walk as one, along the way it went", async () => {
+  const g = await (await Session.start({ wizard: true, options: "pettype:none" })).skipText();
+  const start = g.hero;
+  // a step each way round until one is taken
+  for (const key of Object.keys(DIRS)) {
+    await g.send(key);
+    if (g.hero.x !== start.x || g.hero.y !== start.y) break;
+  }
+  const stepped = g.hero;
+  expect(stepped).not.toEqual(start);
+  expect(g.fx).toContainEqual({ kind: "move", turn: expect.any(Number), mon: 0, fx: start.x, fy: start.y, x: stepped.x, y: stepped.y, seen: true });
+  expect(g.walks).toContainEqual(expect.objectContaining({ mon: 0, path: [{ x: start.x, y: start.y }, { x: stepped.x, y: stepped.y }] }));
+
+  // run each way round until a run goes several squares
+  for (const key of Object.keys(DIRS)) {
+    const before = g.walks.length;
+    await g.send(key.toUpperCase());
+    if (g.walks.slice(before).some((w) => w.mon === 0 && w.path.length > 2)) break;
+  }
+  const run = g.walks.find((w) => w.mon === 0 && w.path.length > 2)!;
+  expect(run).toBeDefined();
+  // one square at a time, ending where the hero is drawn
+  for (let i = 1; i < run.path.length; i++)
+    expect(Math.max(Math.abs(run.path[i]!.x - run.path[i - 1]!.x), Math.abs(run.path[i]!.y - run.path[i - 1]!.y))).toBe(1);
+  expect(run.cell.ch).toBe("@".charCodeAt(0));
+});
+
+test("a monster seen stepping walks too, and one unseen doesn't", async () => {
+  const g = await (await Session.start({ wizard: true, options: "pettype:none" })).skipText();
+  await g.send("\x07");
+  await g.getlin("jackal");
+  // walk away, and it follows
+  for (const key of "hhhhllllkkkkjjjj") if (!g.walks.some((w) => w.mon > 0)) await g.send(key);
+  const walk = g.walks.find((w) => w.mon > 0)!;
+  expect(walk).toBeDefined();
+  expect(walk.cell.ch).toBe("d".charCodeAt(0));
+  expect(g.fx).toContainEqual(expect.objectContaining({ kind: "move", mon: walk.mon, fx: walk.path[0]!.x, fy: walk.path[0]!.y }));
+  const unseen = new Set(g.fx.filter((e) => e.kind === "move" && e.mon > 0 && !e.seen).map((e) => e.kind === "move" && e.mon));
+  expect(g.walks.filter((w) => unseen.has(w.mon))).toEqual([]);
+});

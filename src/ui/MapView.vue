@@ -14,7 +14,8 @@ import { drawMarks } from "./marks";
 import { centerOn, clipAround } from "./scroll";
 import petMarkUrl from "./petmark.png";
 import type { Viewport } from "../port/minimap";
-import { coast, heroStep, STEP_MS, stepMs } from "../port/slide";
+import { coast } from "../port/slide";
+import { walkAt, type Walking } from "../port/walk";
 
 const props = defineProps<{
   state: GameState;
@@ -22,6 +23,8 @@ const props = defineProps<{
   floaters: Floater[];
   /** Monsters just killed, fading from their squares. */
   dying: Dying[];
+  /** Creatures walking from square to square, while they do. */
+  walks: Walking[];
   /** Creatures lunging at what they attack or shaking as they're hurt; drawn only with tiles, as NetHack Modern does. */
   motions: Motion[];
   sheet: TileSheet;
@@ -140,44 +143,38 @@ const moving = computed(() => {
   return bySquare;
 });
 
-// the hero sliding onto its square from the one before, as NetHack Modern and NetHack Animated draw a step; with tiles
-// only, as the lunges are
-interface Slide {
-  id: number;
-  x: number;
-  y: number;
-  dx: number;
-  dy: number;
-  ms: number;
-  cell: MapCell;
-}
-const slide = shallowRef<Slide | null>(null);
-let slides = 0;
-let slideEnds = 0;
-let lastStep = 0;
-let stepPace = STEP_MS;
+// creatures walking from square to square, as NetHack Modern and NetHack Animated draw a step, each while the square it
+// ends on still shows it; with tiles only, as the lunges are
 const stillMap = () => !props.animateMovement || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const walking = computed(() => {
+  const bySquare = new Map<number, Walking>();
+  if (!tiles.value || symbols.value || stillMap()) return bySquare;
+  for (const w of props.walks) {
+    const end = w.path.at(-1)!;
+    const at = end.y * COLNO + end.x;
+    if (!moving.value.has(at) && props.state.map[at]?.glyph === w.cell.glyph) bySquare.set(at, w);
+  }
+  return bySquare;
+});
+const walked = (x: number, y: number) => walking.value.has(y * COLNO + x);
+// the time each frame while any creature walks
+const frame = ref(performance.now());
+let framing = 0;
+const nextFrame = () => {
+  frame.value = performance.now();
+  framing = walking.value.size ? requestAnimationFrame(nextFrame) : 0;
+};
 watch(
-  () => props.state.map,
-  (map, before) => {
-    const step = before ? heroStep(before, map) : null;
-    const now = performance.now();
-    if (step) {
-      stepPace = stepMs(now - lastStep);
-      lastStep = now;
-    }
-    const ms = step && tiles.value && !symbols.value && !stillMap() ? stepPace : 0;
-    const was = slide.value;
-    clearTimeout(slideEnds);
-    if (step && ms) {
-      slide.value = { ...step, ms, id: ++slides, cell: map[step.y * COLNO + step.x]! };
-      slideEnds = window.setTimeout(() => (slide.value = null), ms);
-    } else if (step || (was && map[was.y * COLNO + was.x]?.glyph !== was.cell.glyph)) slide.value = null;
-    else if (was) slideEnds = window.setTimeout(() => (slide.value = null), Math.max(0, was.ms - (now - lastStep)));
+  () => walking.value.size,
+  (n) => {
+    if (n && !framing) nextFrame();
   },
 );
-onBeforeUnmount(() => clearTimeout(slideEnds));
-const sliding = (x: number, y: number) => slide.value?.x === x && slide.value.y === y && !moving.value.has(y * COLNO + x);
+onBeforeUnmount(() => cancelAnimationFrame(framing));
+const walkStyle = (w: Walking) => {
+  const at = walkAt(w, (frame.value - w.at) / w.ms);
+  return { transform: `translate(${at.x * width.value}px, ${at.y * height.value}px)` };
+};
 
 // BL_HP is the polymorphed form's while polymorphed, as Cocoa's u.mh
 const cursorStroke = computed(() => cursorColor(Number(props.state.status.BL_HP?.text), Number(props.state.status.BL_HPMAX?.text)));
@@ -216,11 +213,11 @@ const draw = () => {
       const c = state.map[y * COLNO + x];
       if (!c) continue;
       // a creature moving is drawn over the map, so only its floor stays behind
-      if ((moving.value.has(y * COLNO + x) || sliding(x, y)) && tiles.value) drawTile(ctx, tiles.value, c.bgTile, x * w, y * h, w, h);
+      if ((moving.value.has(y * COLNO + x) || walked(x, y)) && tiles.value) drawTile(ctx, tiles.value, c.bgTile, x * w, y * h, w, h);
       else drawCell(ctx, c, x * w, y * h);
     }
   }
-  if (state.cursor && !sliding(state.cursor.x, state.cursor.y)) {
+  if (state.cursor && !walked(state.cursor.x, state.cursor.y)) {
     ctx.strokeStyle = cursorStroke.value;
     ctx.lineWidth = 1;
     ctx.strokeRect(state.cursor.x * w + 0.5, state.cursor.y * h + 0.5, w - 1, h - 1);
@@ -246,7 +243,7 @@ const drawMoving = (el: unknown, m: Motion) => {
 };
 
 // the cursor moves with the hero
-const drawSlide = (el: unknown, s: Slide) => {
+const drawWalk = (el: unknown, s: Walking) => {
   const ctx = el instanceof HTMLCanvasElement ? el.getContext("2d") : null;
   if (!ctx || !tiles.value) return;
   const w = width.value;
@@ -256,7 +253,8 @@ const drawSlide = (el: unknown, s: Slide) => {
   drawTile(ctx, tiles.value, s.cell.tile, 0, 0, w, h);
   if (s.cell.marks) drawMarks(ctx, s.cell.marks, 0, 0, w, h, petMark.value);
   const { cursor } = props.state;
-  if (cursor?.x === s.x && cursor.y === s.y) {
+  const end = s.path.at(-1)!;
+  if (cursor?.x === end.x && cursor.y === end.y) {
     ctx.strokeStyle = cursorStroke.value;
     ctx.lineWidth = 1;
     ctx.strokeRect(0.5, 0.5, w - 1, h - 1);
@@ -270,7 +268,7 @@ watch(
     () => props.state.map,
     () => props.state.cursor,
     moving,
-    slide,
+    walking,
     cursorStroke,
     () => props.sheet,
     tiles,
@@ -613,13 +611,13 @@ const searchWiki = (term: string) => {
           :style="{ left: `${m.x * width}px`, top: `${m.y * height}px`, '--dx': m.dx, '--dy': m.dy, '--reach': m.hit ? 0.28 : 0.2 }"
         />
         <canvas
-          v-if="slide && sliding(slide.x, slide.y)"
-          :key="`slide${slide.id}`"
-          :ref="(el) => drawSlide(el, slide!)"
-          class="slide"
+          v-for="w in walking.values()"
+          :key="`walk${w.id}`"
+          :ref="(el) => drawWalk(el, w)"
+          class="walk"
           :width="width"
           :height="height"
-          :style="{ left: `${slide.x * width}px`, top: `${slide.y * height}px`, '--dx': slide.dx, '--dy': slide.dy, animationDuration: `${slide.ms}ms` }"
+          :style="walkStyle(w)"
         />
         <span
           v-for="f in floaters"
@@ -692,12 +690,7 @@ const searchWiki = (term: string) => {
   40% { transform: translate(calc(var(--dx) * var(--reach) * 100%), calc(var(--dy) * var(--reach) * 100%)); animation-timing-function: ease-in-out; }
   to { transform: none; }
 }
-/* in from the square before, quickly at first and settling */
-.slide { position: absolute; pointer-events: none; animation: slide cubic-bezier(0.33, 1, 0.68, 1) both; }
-@keyframes slide {
-  from { transform: translate(calc(var(--dx) * -100%), calc(var(--dy) * -100%)); }
-  to { transform: none; }
-}
+.walk { position: absolute; left: 0; top: 0; pointer-events: none; }
 /* a jitter that dies away, pushed back from the blow */
 .motion.shake { animation: shake 220ms linear forwards; }
 @keyframes shake {
