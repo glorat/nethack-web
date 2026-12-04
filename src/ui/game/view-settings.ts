@@ -19,6 +19,7 @@ const FIT_KEY = "nethack.zoomToFit";
 const NUMBERS_KEY = "nethack.combatNumbers";
 const STATUS_CHANGES_KEY = "nethack.statusChanges";
 const XP_GAINED_KEY = "nethack.xpGained";
+const STATUS_AURAS_KEY = "nethack.statusAuras";
 const ATTACKS_KEY = "nethack.animateAttacks";
 const DEATHS_KEY = "nethack.animateDeaths";
 const MOVEMENT_KEY = "nethack.animateMovement";
@@ -202,6 +203,7 @@ export function useViewSettings() {
   const combatNumbers = ref(savedFlag(NUMBERS_KEY, true));
   const statusChanges = ref(savedFlag(STATUS_CHANGES_KEY, true));
   const xpGained = ref(savedFlag(XP_GAINED_KEY, true));
+  const statusAuras = ref(savedFlag(STATUS_AURAS_KEY, true));
   const animateAttacks = ref(savedFlag(ATTACKS_KEY, true));
   const animateDeaths = ref(savedFlag(DEATHS_KEY, true));
   const animateMovement = ref(savedFlag(MOVEMENT_KEY, true));
@@ -255,6 +257,10 @@ export function useViewSettings() {
   const setXpGained = (on: boolean) => {
     xpGained.value = on;
     saveFlag(XP_GAINED_KEY, on);
+  };
+  const setStatusAuras = (on: boolean) => {
+    statusAuras.value = on;
+    saveFlag(STATUS_AURAS_KEY, on);
   };
   const setAnimateAttacks = (on: boolean) => {
     animateAttacks.value = on;
@@ -355,6 +361,8 @@ export function useViewSettings() {
     setStatusChanges,
     xpGained,
     setXpGained,
+    statusAuras,
+    setStatusAuras,
     animateAttacks,
     setAnimateAttacks,
     animateDeaths,

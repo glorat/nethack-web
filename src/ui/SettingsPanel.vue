@@ -172,6 +172,7 @@ const volume = (e: Event) => Number((e.target as HTMLInputElement).value);
           <legend>Hero</legend>
           <label class="settings-choice"><input type="checkbox" :checked="page.statusChanges" @change="page.setStatusChanges(!page.statusChanges)" /> Show Status Changes</label>
           <label class="settings-choice"><input type="checkbox" :checked="page.xpGained" @change="page.setXpGained(!page.xpGained)" /> Show XP Gained</label>
+          <label class="settings-choice"><input type="checkbox" :checked="page.statusAuras" @change="page.setStatusAuras(!page.statusAuras)" /> Show Status Auras</label>
         </fieldset>
         <div class="settings-buttons"><button @click="page.restoreDisplayDefaults()">Restore Defaults</button></div>
       </section>

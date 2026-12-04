@@ -7,6 +7,7 @@ import { playerName, savedName } from "../port/name";
 import { BASE_OPTIONS, configFile, keptOption, OPTIONS_KEY, savedOptions, savedOptionsFile, saveOptions as keepOptions } from "../port/options";
 import { DEFAULT_TILE_SET } from "../port/tilesets";
 import { applyEvents, initialState, nextBatch } from "../port/state";
+import { heroAura } from "../port/aura";
 import { FLOATER_MS, type Floater, floatersFor, StatusFloats, statusFloaters } from "../port/floaters";
 import { type Dying, DYING_MS, dyingFor } from "../port/dying";
 import { LUNGE_MS, type Motion, motionsFor, SHAKE_MS } from "../port/motion";
@@ -276,6 +277,14 @@ const sendKey = (k: KeyLike) => {
 
 const floaters = useShown<Floater>();
 const showFloaters = (added: Floater[]) => floaters.show(added, FLOATER_MS);
+// where the hero stands, as the cursor shows while the game waits for the player, but not while a square is picked
+const heroAt = shallowRef<{ x: number; y: number } | null>(null);
+// a replay asks the page nothing, and its cursor is the hero's but for a moment while a square is picked
+const aura = computed(() => {
+  const at = replay.value ? state.value.cursor : heroAt.value;
+  const shown = view.statusAuras.value && at ? heroAura((state.value.status.BL_CONDITION?.text ?? "").split(" ").filter(Boolean)) : null;
+  return shown && at ? { ...shown, ...at } : null;
+});
 const statusFloats = new StatusFloats();
 const floatStatus = (status: Record<string, StatusValue>) => {
   const from = statusFloats.float(status);
@@ -342,6 +351,7 @@ const client = new GameClient({
       if (e.type === "message" && !e.past && hearEffects.value) void playSounds(sounds.message(view.soundPack.value, e.text));
       // on another level, or seen afresh, the squares they rose from are gone
       if (e.type === "map_clear") {
+        heroAt.value = null;
         floaters.clear();
         dying.clear();
         stopMotions();
@@ -388,7 +398,10 @@ const client = new GameClient({
   request: (id, request) => {
     // the changes since the game last waited for the player float up as it waits again, so a run, travel, rest or
     // count shows where it ended up rather than each step; not while picking a square, when the cursor isn't the hero
-    if (request.kind !== "poskey" || request.commandKey) floatStatus(state.value.status);
+    if (request.kind !== "poskey" || request.commandKey) {
+      floatStatus(state.value.status);
+      heroAt.value = state.value.cursor;
+    }
     if (unseen) {
       unseen = false;
       typeAhead = [];
@@ -662,6 +675,8 @@ const settingsPage = computed<SettingsPage>(() => ({
   setStatusChanges: view.setStatusChanges,
   xpGained: view.xpGained.value,
   setXpGained: view.setXpGained,
+  statusAuras: view.statusAuras.value,
+  setStatusAuras: view.setStatusAuras,
   animateAttacks: view.animateAttacks.value,
   setAnimateAttacks: view.setAnimateAttacks,
   animateDeaths: view.animateDeaths.value,
@@ -672,6 +687,7 @@ const settingsPage = computed<SettingsPage>(() => ({
     view.setCombatNumbers(true);
     view.setStatusChanges(true);
     view.setXpGained(true);
+    view.setStatusAuras(true);
     view.setAnimateAttacks(true);
     view.setAnimateDeaths(true);
     view.setAnimateMovement(true);
@@ -747,6 +763,7 @@ const textDone = (next?: KeyLike) => {
         <MapView
           :state="state"
           :floaters="floaters.shown.value"
+          :aura="aura"
           :dying="dying.shown.value"
           :walks="walks.shown.value"
           :motions="motions.shown.value"
