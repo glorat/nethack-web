@@ -46,8 +46,7 @@ async function untilPlaying(page: Page) {
     if (text.includes("choose your character")) {
       await pickCharacter(dialog, /Valkyrie/);
       await dialog.getByRole("button", { name: "Play" }).click();
-    }
-    else if (text.includes("shall i pick") || text.includes("is this ok")) await page.keyboard.press("y");
+    } else if (text.includes("shall i pick") || text.includes("is this ok")) await page.keyboard.press("y");
     else if (text.includes("tutorial")) await dialog.getByRole("button", { name: /just start play/i }).click();
     else if (await dialog.getByRole("button", { name: "OK", exact: true }).isVisible()) await dialog.getByRole("button", { name: "OK", exact: true }).click();
     else await page.keyboard.press("Escape");
@@ -57,8 +56,7 @@ async function untilPlaying(page: Page) {
 }
 
 /** The stat in the status panel with this label. */
-const stat = (page: Page, label: string) =>
-  page.locator(".stat").filter({ has: page.locator(".stat-label").getByText(label, { exact: true }) });
+const stat = (page: Page, label: string) => page.locator(".stat").filter({ has: page.locator(".stat-label").getByText(label, { exact: true }) });
 
 /** Every key so far has been dealt with: keys typed ahead go to the core before it asks for another command. */
 const untilCommand = (page: Page) => page.locator(".app[data-commanding]").waitFor({ state: "attached" });
@@ -101,18 +99,66 @@ async function startAs(page: Page, name: string, role: RegExp) {
 }
 
 const DISCOVERY_WISHES = [
-  "potion of healing", "potion of extra healing", "potion of full healing", "potion of gain energy", "potion of speed",
-  "potion of blindness", "potion of hallucination", "potion of invisibility", "potion of levitation", "potion of object detection",
-  "potion of monster detection", "potion of see invisible", "potion of water", "potion of booze", "potion of fruit juice",
-  "potion of acid", "potion of oil", "potion of sickness", "potion of confusion", "potion of paralysis",
-  "ring of protection", "ring of regeneration", "ring of teleportation", "ring of invisibility", "ring of see invisible",
-  "ring of levitation", "ring of free action", "ring of conflict", "ring of polymorph", "ring of polymorph control",
-  "ring of teleport control", "ring of gain strength", "ring of gain dexterity", "ring of gain constitution", "ring of gain intelligence",
-  "ring of gain wisdom", "ring of increase damage", "ring of increase accuracy", "ring of hunger", "ring of aggravate monster",
-  "ring of poison resistance", "ring of shock resistance", "ring of fire resistance", "ring of cold resistance", "ring of sleep resistance",
-  "wand of striking", "wand of magic missile", "wand of fire", "wand of cold", "wand of lightning",
-  "wand of sleep", "wand of death", "wand of polymorph", "wand of cancellation", "wand of teleportation",
-  "scroll of identify", "scroll of light", "scroll of enchant weapon", "scroll of enchant armor", "scroll of remove curse",
+  "potion of healing",
+  "potion of extra healing",
+  "potion of full healing",
+  "potion of gain energy",
+  "potion of speed",
+  "potion of blindness",
+  "potion of hallucination",
+  "potion of invisibility",
+  "potion of levitation",
+  "potion of object detection",
+  "potion of monster detection",
+  "potion of see invisible",
+  "potion of water",
+  "potion of booze",
+  "potion of fruit juice",
+  "potion of acid",
+  "potion of oil",
+  "potion of sickness",
+  "potion of confusion",
+  "potion of paralysis",
+  "ring of protection",
+  "ring of regeneration",
+  "ring of teleportation",
+  "ring of invisibility",
+  "ring of see invisible",
+  "ring of levitation",
+  "ring of free action",
+  "ring of conflict",
+  "ring of polymorph",
+  "ring of polymorph control",
+  "ring of teleport control",
+  "ring of gain strength",
+  "ring of gain dexterity",
+  "ring of gain constitution",
+  "ring of gain intelligence",
+  "ring of gain wisdom",
+  "ring of increase damage",
+  "ring of increase accuracy",
+  "ring of hunger",
+  "ring of aggravate monster",
+  "ring of poison resistance",
+  "ring of shock resistance",
+  "ring of fire resistance",
+  "ring of cold resistance",
+  "ring of sleep resistance",
+  "wand of striking",
+  "wand of magic missile",
+  "wand of fire",
+  "wand of cold",
+  "wand of lightning",
+  "wand of sleep",
+  "wand of death",
+  "wand of polymorph",
+  "wand of cancellation",
+  "wand of teleportation",
+  "scroll of identify",
+  "scroll of light",
+  "scroll of enchant weapon",
+  "scroll of enchant armor",
+  "scroll of remove curse",
 ];
 
 /** A real-core menu of every object type the hero has seen, built only through wishes and #name. */
@@ -499,7 +545,12 @@ test("a Cancel button stands in for the toolbar while the game waits for a map p
   await untilCommand(page);
   await expect(cancel).toHaveCount(0);
   await expect(page.getByRole("group", { name: "What you can do here" })).toBeVisible();
-  expect((await recording(page, name)).match(/^\d+ k (\d+)$/gm)!.slice(-2).map((l) => l.split(" ")[2])).toEqual(["95", "27"]);
+  expect(
+    (await recording(page, name))
+      .match(/^\d+ k (\d+)$/gm)!
+      .slice(-2)
+      .map((l) => l.split(" ")[2]),
+  ).toEqual(["95", "27"]);
 });
 
 test("arrow keys answer a direction prompt", async ({ page }) => {
@@ -540,8 +591,7 @@ for (const [option, keys] of [
     const name = `Five${Date.now() % 100000}`;
     await startGame(page, name);
     await page.evaluate(() => {
-      for (const code of ["Numpad5", "Numpad8"])
-        for (const type of ["keydown", "keyup"]) window.dispatchEvent(new KeyboardEvent(type, { key: code.slice(-1), code }));
+      for (const code of ["Numpad5", "Numpad8"]) for (const type of ["keydown", "keyup"]) window.dispatchEvent(new KeyboardEvent(type, { key: code.slice(-1), code }));
     });
     await untilCommand(page);
     const typed = (await recording(page, name)).match(/^\d+ k (\d+)$/gm)!.map((l) => String.fromCharCode(Number(l.split(" ")[2])));
@@ -561,7 +611,12 @@ test("the character picker gives each visible group its tty keys", async ({ page
 
   await expect(role).toHaveClass(/active/);
   // Each box shows the tty key that jumps to it, and the buttons show theirs.
-  for (const [label, key] of [["Role", "?"], ["Race", "/"], ["Gender", '"'], ["Alignment", "["]])
+  for (const [label, key] of [
+    ["Role", "?"],
+    ["Race", "/"],
+    ["Gender", '"'],
+    ["Alignment", "["],
+  ])
     await expect(picker.getByText(`${label} ${key}`, { exact: true })).toBeVisible();
   await expect(random.locator(".player-key")).toHaveText("*");
   await expect(quit.locator(".player-key")).toHaveText("q");
@@ -791,12 +846,7 @@ test("the character picker never clips its labels", async ({ page }) => {
   await enterGame(page, `Labels${Date.now() % 100000}`);
   const picker = page.getByRole("dialog", { name: "Choose your character" });
   await expect(picker).toBeVisible();
-  const clipped = () =>
-    picker.locator("button").evaluateAll((buttons) =>
-      buttons
-        .filter((button) => button.scrollWidth > button.clientWidth + 1)
-        .map((button) => button.textContent?.trim()),
-    );
+  const clipped = () => picker.locator("button").evaluateAll((buttons) => buttons.filter((button) => button.scrollWidth > button.clientWidth + 1).map((button) => button.textContent?.trim()));
   expect(await clipped()).toEqual([]);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await clipped()).toEqual([]);
@@ -1031,8 +1081,7 @@ test("a status badge pulses as it appears", async ({ page }) => {
       for (const r of records)
         for (const n of r.addedNodes)
           if (n instanceof HTMLElement)
-            for (const b of n.matches(".badge") ? [n] : n.querySelectorAll(".badge"))
-              (window as any).appeared.push([b.textContent, b.getAnimations().map((a) => (a as CSSAnimation).animationName)]);
+            for (const b of n.matches(".badge") ? [n] : n.querySelectorAll(".badge")) (window as any).appeared.push([b.textContent, b.getAnimations().map((a) => (a as CSSAnimation).animationName)]);
     }).observe(document.querySelector(".stats")!, { childList: true, subtree: true });
   });
   // searching until hungry, answering whatever interrupts
@@ -1187,14 +1236,18 @@ test("ASCII mode draws the map as text and is kept across a reload", async ({ pa
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   // text cells are narrower than tiles
   await expect.poll(async () => Number(await canvas.getAttribute("width"))).toBeLessThan(tiled);
-  await expect.poll(async () => {
-    const [w, h] = (await canvas.evaluate((el) => [(el as HTMLCanvasElement).width, (el as HTMLCanvasElement).height]))!;
-    return w / 80 / (h / 21);
-  }).toBeGreaterThan(0.42);
-  await expect.poll(async () => {
-    const [w, h] = (await canvas.evaluate((el) => [(el as HTMLCanvasElement).width, (el as HTMLCanvasElement).height]))!;
-    return w / 80 / (h / 21);
-  }).toBeLessThan(0.46);
+  await expect
+    .poll(async () => {
+      const [w, h] = (await canvas.evaluate((el) => [(el as HTMLCanvasElement).width, (el as HTMLCanvasElement).height]))!;
+      return w / 80 / (h / 21);
+    })
+    .toBeGreaterThan(0.42);
+  await expect
+    .poll(async () => {
+      const [w, h] = (await canvas.evaluate((el) => [(el as HTMLCanvasElement).width, (el as HTMLCanvasElement).height]))!;
+      return w / 80 / (h / 21);
+    })
+    .toBeLessThan(0.46);
   await page.screenshot({ path: "test-results/ascii.png" });
   const ascii = await canvas.getAttribute("width");
 
@@ -1303,10 +1356,18 @@ async function expectZoomKeepsView(page: Page, key: string, from: number, to: nu
   let left = clamp(((view.left + view.width / 2) / from) * to - view.width / 2, maxLeft);
   let top = clamp(((view.top + view.height / 2) / from) * to - view.height / 2, maxTop);
   const expected = {
-    get scrollLeft() { return left; },
-    set scrollLeft(v) { left = clamp(v, maxLeft); },
-    get scrollTop() { return top; },
-    set scrollTop(v) { top = clamp(v, maxTop); },
+    get scrollLeft() {
+      return left;
+    },
+    set scrollLeft(v) {
+      left = clamp(v, maxLeft);
+    },
+    get scrollTop() {
+      return top;
+    },
+    set scrollTop(v) {
+      top = clamp(v, maxTop);
+    },
     clientWidth: view.width,
     clientHeight: view.height,
   };
@@ -1435,7 +1496,12 @@ test("a count typed ahead of the menu it is for still takes only that many", asy
   const letter = (await water.locator(".inv-letter").innerText()).trim();
   await page.keyboard.press("Shift+D");
   const dialog = page.getByRole("dialog");
-  const all = (await dialog.locator(".menu-item", { hasText: /all types/i }).locator(".inv-letter").innerText()).trim();
+  const all = (
+    await dialog
+      .locator(".menu-item", { hasText: /all types/i })
+      .locator(".inv-letter")
+      .innerText()
+  ).trim();
   // the second menu opens only after these are typed, and replays them
   await page.keyboard.type(`${all}\n2${letter}\n`);
   await expect(water).toContainText("2 potions");
@@ -1538,13 +1604,13 @@ test("a real core menu of more than 52 items letters every row by position and s
   expect(partial!.partial).toBe(true);
   expect(partial!.labels).toBe(selectable.map((_, position) => letterAt(position)).join(""));
   await page.keyboard.press("z");
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __qaSelection: unknown }).__qaSelection)).toEqual([
-    { identifier: selectable[25].identifier, count: -1 },
-  ]);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __qaSelection: unknown }).__qaSelection)).toEqual([{ identifier: selectable[25].identifier, count: -1 }]);
   await expect(page.locator("#qa-menu")).toHaveCount(0);
 
   // a repeats at 52; the partly visible copy must win, not the first one
-  await page.evaluate(() => { (window as unknown as { __qaSelection: unknown }).__qaSelection = null; });
+  await page.evaluate(() => {
+    (window as unknown as { __qaSelection: unknown }).__qaSelection = null;
+  });
   await mount(menu);
   const again = page.locator("#qa-menu .menu-items");
   const repeated = await again.evaluate((el) => {
@@ -1559,13 +1625,13 @@ test("a real core menu of more than 52 items letters every row by position and s
   });
   expect(repeated?.partial).toBe(true);
   await page.keyboard.press("a");
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __qaSelection: unknown }).__qaSelection)).toEqual([
-    { identifier: selectable[52].identifier, count: -1 },
-  ]);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __qaSelection: unknown }).__qaSelection)).toEqual([{ identifier: selectable[52].identifier, count: -1 }]);
   await expect(page.locator("#qa-menu")).toHaveCount(0);
 
   // when neither copy of a repeated label is on screen, the key must not pick an invisible row
-  await page.evaluate(() => { (window as unknown as { __qaSelection: unknown }).__qaSelection = null; });
+  await page.evaluate(() => {
+    (window as unknown as { __qaSelection: unknown }).__qaSelection = null;
+  });
   await mount(menu);
   const away = page.locator("#qa-menu .menu-items");
   const hiddenAt = await away.evaluate((el) => {
@@ -1664,7 +1730,12 @@ test("wheel scrolling moves the menu without moving the hover highlight", async 
   const text = (await row.innerText()).replace(/\s+/g, "");
   await page.mouse.wheel(0, 240);
   await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-  expect(await list.locator(".menu-item.highlighted").innerText().then((shown) => shown.replace(/\s+/g, ""))).toBe(text);
+  expect(
+    await list
+      .locator(".menu-item.highlighted")
+      .innerText()
+      .then((shown) => shown.replace(/\s+/g, "")),
+  ).toBe(text);
   await expect(list.locator(".menu-item.highlighted")).toHaveCount(1);
   const scrolled = await list.evaluate((el) => el.scrollTop);
   await page.mouse.wheel(0, 120);
@@ -1692,9 +1763,7 @@ test("long read-only menus page with the page keys", async ({ page }) => {
   const snapshot = () =>
     list.evaluate((el) => {
       const box = el.getBoundingClientRect();
-      const sticky = [...el.querySelectorAll(".menu-heading")]
-        .filter((heading) => heading.getBoundingClientRect().top <= box.top + 1)
-        .at(-1);
+      const sticky = [...el.querySelectorAll(".menu-heading")].filter((heading) => heading.getBoundingClientRect().top <= box.top + 1).at(-1);
       const covered = sticky ? sticky.getBoundingClientRect().bottom : box.top;
       return {
         scrollTop: el.scrollTop,
@@ -1775,9 +1844,7 @@ test("menu page keys move exactly one page and never add a highlight", async ({ 
   const snapshot = (): Promise<Page> =>
     list.evaluate((el) => {
       const box = el.getBoundingClientRect();
-      const sticky = [...el.querySelectorAll(".menu-heading")]
-        .filter((heading) => heading.getBoundingClientRect().top <= box.top + 1)
-        .at(-1);
+      const sticky = [...el.querySelectorAll(".menu-heading")].filter((heading) => heading.getBoundingClientRect().top <= box.top + 1).at(-1);
       const covered = sticky ? sticky.getBoundingClientRect().bottom : box.top;
       return {
         scrollTop: el.scrollTop,
@@ -1788,7 +1855,10 @@ test("menu page keys move exactly one page and never add a highlight", async ({ 
             const rect = row.getBoundingClientRect();
             const style = getComputedStyle(row);
             return {
-              text: [...row.querySelectorAll(".menu-field, .menu-text")].map((field) => field.textContent ?? "").join(" ").trim(),
+              text: [...row.querySelectorAll(".menu-field, .menu-text")]
+                .map((field) => field.textContent ?? "")
+                .join(" ")
+                .trim(),
               top: rect.top + (parseFloat(style.paddingTop) || 0),
               bottom: rect.bottom - (parseFloat(style.paddingBottom) || 0),
             };
@@ -1887,7 +1957,10 @@ test("menu page keys move exactly one page and never add a highlight", async ({ 
   await noSelection();
 
   // a resize invalidates the measured page stops; grow and shrink the viewport
-  for (const size of [{ width: 1200, height: 600 }, { width: 1000, height: 400 }]) {
+  for (const size of [
+    { width: 1200, height: 600 },
+    { width: 1000, height: 400 },
+  ]) {
     await page.keyboard.press("^");
     await page.setViewportSize(size);
     await page.waitForTimeout(50);
@@ -1957,7 +2030,12 @@ test("a stationary pointer's synthetic mousemove never highlights a row", async 
     clientX: stayed!.x + stayed!.width / 2,
     clientY: stayed!.y + stayed!.height / 2,
   });
-  expect(await list.locator(".menu-item.highlighted").innerText().then((shown) => shown.replace(/\s+/g, ""))).toBe(text);
+  expect(
+    await list
+      .locator(".menu-item.highlighted")
+      .innerText()
+      .then((shown) => shown.replace(/\s+/g, "")),
+  ).toBe(text);
   await expect(list.locator(".menu-item.highlighted")).toHaveCount(1);
 
   // the same thing with the pointer resting on a heading rather than a row
@@ -1966,7 +2044,12 @@ test("a stationary pointer's synthetic mousemove never highlights a row", async 
   await page.mouse.wheel(0, 240);
   await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(beforeHeadingScroll);
   await rows.nth(8).dispatchEvent("mousemove", { bubbles: true, movementX: 0, movementY: 0, clientX: headingX, clientY: headingY });
-  expect(await list.locator(".menu-item.highlighted").innerText().then((shown) => shown.replace(/\s+/g, ""))).toBe(text);
+  expect(
+    await list
+      .locator(".menu-item.highlighted")
+      .innerText()
+      .then((shown) => shown.replace(/\s+/g, "")),
+  ).toBe(text);
   await expect(list.locator(".menu-item.highlighted")).toHaveCount(1);
 });
 
@@ -1982,7 +2065,12 @@ test("page keys move the list and keep an existing highlight on its row", async 
   const text = (await row.innerText()).replace(/\s+/g, "");
   const scrollTop = () => list.evaluate((el) => el.scrollTop);
   const stillOn = async () => {
-    expect(await list.locator(".menu-item.highlighted").innerText().then((shown) => shown.replace(/\s+/g, ""))).toBe(text);
+    expect(
+      await list
+        .locator(".menu-item.highlighted")
+        .innerText()
+        .then((shown) => shown.replace(/\s+/g, "")),
+    ).toBe(text);
     await expect(list.locator(".menu-item.highlighted")).toHaveCount(1);
   };
 
@@ -2139,9 +2227,7 @@ test("Sort A–Z sorts a menu's items under each heading by name, and unticking 
   await expect(dialog).toContainText("dagger");
   // a heading as "# name", an item as its text
   const rows = () =>
-    dialog.locator(".menu-items > *").evaluateAll((els) =>
-      els.map((el) => (el.classList.contains("menu-heading") ? `# ${el.textContent}` : el.querySelector(".menu-text")!.textContent!)),
-    );
+    dialog.locator(".menu-items > *").evaluateAll((els) => els.map((el) => (el.classList.contains("menu-heading") ? `# ${el.textContent}` : el.querySelector(".menu-text")!.textContent!)));
   const before = await rows();
 
   await dialog.getByLabel("Sort A–Z").check();
@@ -2198,8 +2284,7 @@ test("a read-only list is text that can be selected and copied", async ({ page }
   const list = dialog.locator(".menu-items");
   await expect(list).toContainText(/You are/);
 
-  const key = (key: string) =>
-    page.evaluate((key) => window.dispatchEvent(new KeyboardEvent("keydown", { key, ctrlKey: true, cancelable: true })), key);
+  const key = (key: string) => page.evaluate((key) => window.dispatchEvent(new KeyboardEvent("keydown", { key, ctrlKey: true, cancelable: true })), key);
   // Ctrl-A selects the list; Ctrl-C copies it, and nothing else reaches the browser
   expect(await key("a")).toBe(false);
   expect(await page.evaluate(() => getSelection()!.toString())).toMatch(/You are/i);
@@ -2478,10 +2563,16 @@ test("the menu bar runs commands by name while the game waits for one", async ({
   const width = Number(await canvas.getAttribute("width"));
   await bar.getByRole("menuitem", { name: "View" }).click();
   await expect(page.getByRole("menu", { name: "View" }).getByRole("menuitemcheckbox", { name: /Use ASCII Mode/ })).toHaveAttribute("aria-checked", "false");
-  await page.getByRole("menu", { name: "View" }).getByRole("menuitem", { name: /Zoom In/ }).click();
+  await page
+    .getByRole("menu", { name: "View" })
+    .getByRole("menuitem", { name: /Zoom In/ })
+    .click();
   await expect.poll(async () => Number(await canvas.getAttribute("width"))).toBeGreaterThan(width);
   await bar.getByRole("menuitem", { name: "View" }).click();
-  await page.getByRole("menu", { name: "View" }).getByRole("menuitem", { name: /Hide Inventory/ }).click();
+  await page
+    .getByRole("menu", { name: "View" })
+    .getByRole("menuitem", { name: /Hide Inventory/ })
+    .click();
   await expect(page.locator(".inventory")).toBeHidden();
   await bar.getByRole("menuitem", { name: "View" }).click();
   await expect(page.getByRole("menu", { name: "View" }).getByRole("menuitem", { name: /Show Inventory/ })).toBeVisible();
@@ -2884,10 +2975,7 @@ test("the Help menu opens the game's help and the NetHack Wiki", async ({ page, 
 
   await context.route("https://nethackwiki.com/**", (route) => route.fulfill({ body: "wiki" }));
   await bar.getByRole("menuitem", { name: "Help" }).click();
-  const [wiki] = await Promise.all([
-    page.waitForEvent("popup"),
-    page.getByRole("menu", { name: "Help" }).getByRole("menuitem", { name: "NetHack Wiki" }).click(),
-  ]);
+  const [wiki] = await Promise.all([page.waitForEvent("popup"), page.getByRole("menu", { name: "Help" }).getByRole("menuitem", { name: "NetHack Wiki" }).click()]);
   expect(wiki.url()).toBe("https://nethackwiki.com/");
   await wiki.close();
 });
@@ -2895,18 +2983,14 @@ test("the Help menu opens the game's help and the NetHack Wiki", async ({ page, 
 test("Option or Alt with a letter gives a meta command, such as loot", async ({ page }) => {
   await startGame(page, `Meta${Date.now() % 100000}`);
   // as macOS sends Option-L: the character it makes, ¬, on the L key
-  await page.evaluate(() =>
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "¬", code: "KeyL", altKey: true, cancelable: true })),
-  );
+  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "¬", code: "KeyL", altKey: true, cancelable: true })));
   await expect(page.getByRole("dialog")).toContainText(/Loot in what direction/);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
 
   // on a Mac, as Option-L is on a German layout, where it makes an @
   test.skip(!(await page.evaluate(() => /Mac/.test(navigator.platform))), "Option composes characters only on macOS");
-  await page.evaluate(() =>
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "@", code: "KeyL", altKey: true, cancelable: true })),
-  );
+  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "@", code: "KeyL", altKey: true, cancelable: true })));
   await expect(page.getByRole("dialog")).toContainText(/Loot in what direction/);
 });
 
@@ -3501,8 +3585,7 @@ for (const ascii of [false, true])
     if (ascii) {
       expect(await floated()).toBeGreaterThan(0);
       expect(kinds).toEqual([]);
-    }
-    else expect(kinds.some((c) => /lunge/.test(c)) && kinds.some((c) => /shake/.test(c))).toBe(true);
+    } else expect(kinds.some((c) => /lunge/.test(c)) && kinds.some((c) => /shake/.test(c))).toBe(true);
   });
 
 test("a monster killed flashes and fades from its square", async ({ page }) => {
@@ -3512,8 +3595,7 @@ test("a monster killed flashes and fades from its square", async ({ page }) => {
     const w = window as unknown as { fades: number };
     w.fades = 0;
     new MutationObserver((changes) => {
-      for (const change of changes)
-        for (const node of change.addedNodes) if (node instanceof HTMLCanvasElement && node.classList.contains("dying")) w.fades++;
+      for (const change of changes) for (const node of change.addedNodes) if (node instanceof HTMLCanvasElement && node.classList.contains("dying")) w.fades++;
     }).observe(document.body, { childList: true, subtree: true });
   });
   const fades = () => page.evaluate(() => (window as unknown as { fades: number }).fades);
@@ -3535,8 +3617,7 @@ test("fighting shows each miss and each hit rising from its square, with no numb
     const texts: string[] = ((window as unknown as { floaterTexts: string[] }).floaterTexts = []);
     new MutationObserver((changes) => {
       for (const change of changes)
-        for (const node of change.addedNodes)
-          if (node instanceof HTMLElement && node.classList.contains("floater")) texts.push(`${node.className.replace("floater", "").trim()} ${node.textContent}`);
+        for (const node of change.addedNodes) if (node instanceof HTMLElement && node.classList.contains("floater")) texts.push(`${node.className.replace("floater", "").trim()} ${node.textContent}`);
     }).observe(document.body, { childList: true, subtree: true });
   });
   const seen = () => page.evaluate(() => (window as unknown as { floaterTexts: string[] }).floaterTexts);
@@ -3653,9 +3734,7 @@ test("combat numbers, attack motion and death fades can each be turned off in Se
     const w = window as unknown as { effects: number };
     w.effects = 0;
     new MutationObserver((changes) => {
-      for (const change of changes)
-        for (const node of change.addedNodes)
-          if (node instanceof HTMLElement && ["floater", "motion", "dying"].some((c) => node.classList.contains(c))) w.effects++;
+      for (const change of changes) for (const node of change.addedNodes) if (node instanceof HTMLElement && ["floater", "motion", "dying"].some((c) => node.classList.contains(c))) w.effects++;
     }).observe(document.body, { childList: true, subtree: true });
   });
   // the pet is somewhere beside the hero: fight each way round until it dies
@@ -3689,7 +3768,6 @@ test("NetHack's own sounds can be chosen in Settings instead, and the choice is 
   });
   expect(seconds).toBeGreaterThan(0);
 });
-
 
 test("NetHack Modern's sounds play by default, with the level's ambience, which can be turned off and stays off", async ({ page }) => {
   const loop = page.waitForResponse(/\/sounds\/modern\/amb_cave\.m4a$/);
@@ -3753,7 +3831,6 @@ test("the map's sound button turns all sound off and on, as the Game menu's Play
   await expect(off).toBeVisible();
 });
 
-
 test("Settings' tabs follow the arrow keys, focus goes back to what opened it, and unsaved options outlast a look at another tab", async ({ page }) => {
   await startGame(page, `Tabs${Date.now() % 100000}`);
   const gear = page.getByRole("button", { name: "Settings", exact: true });
@@ -3813,8 +3890,7 @@ for (const still of ["none", "reduced", "setting"] as const)
       const w = window as unknown as { slid: number };
       w.slid = 0;
       new MutationObserver((changes) => {
-        for (const change of changes)
-          for (const node of change.addedNodes) if (node instanceof HTMLCanvasElement && node.classList.contains("slide")) w.slid++;
+        for (const change of changes) for (const node of change.addedNodes) if (node instanceof HTMLCanvasElement && node.classList.contains("slide")) w.slid++;
       }).observe(document.body, { childList: true, subtree: true });
     });
     const canvas = page.locator(".map canvas").first();

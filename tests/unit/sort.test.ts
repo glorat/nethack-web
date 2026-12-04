@@ -10,7 +10,14 @@ test("an item sorts by its name, past its count, sign and descriptions", () => {
 });
 
 const item = (text: string, identifier = 1): MenuItem => ({
-  identifier, accelerator: "", groupAccelerator: "", attr: 0, color: 8, text, tile: -1, preselected: false,
+  identifier,
+  accelerator: "",
+  groupAccelerator: "",
+  attr: 0,
+  color: 8,
+  text,
+  tile: -1,
+  preselected: false,
 });
 
 test("names are compared in any case, and ties keep their order whatever their details say", () => {

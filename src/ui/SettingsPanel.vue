@@ -54,7 +54,9 @@ const close = () => {
 const panel = ref<HTMLDivElement | null>(null);
 // Tab stays within the panel, as the map behind it can't be used while it's open
 const trap = (e: KeyboardEvent) => {
-  const stops = [...(panel.value?.querySelectorAll<HTMLElement>("button, input, select, textarea") ?? [])].filter((el) => !(el as HTMLButtonElement).disabled && el.tabIndex >= 0 && el.offsetParent !== null);
+  const stops = [...(panel.value?.querySelectorAll<HTMLElement>("button, input, select, textarea") ?? [])].filter(
+    (el) => !(el as HTMLButtonElement).disabled && el.tabIndex >= 0 && el.offsetParent !== null,
+  );
   if (!stops.length) return;
   const at = stops.indexOf(document.activeElement as HTMLElement);
   const next = e.shiftKey ? (at <= 0 ? stops.length - 1 : at - 1) : at === stops.length - 1 ? 0 : at + 1;
@@ -125,11 +127,30 @@ const volume = (e: Event) => Number((e.target as HTMLInputElement).value);
           <legend>Volume</legend>
           <div class="settings-volume">
             <label class="settings-choice"><input type="checkbox" :checked="page.effects" @change="page.setEffects(!page.effects)" /> Effects</label>
-            <input type="range" min="0" max="100" step="5" aria-label="Effects volume" :disabled="!page.effects" :value="page.effectsVolume" @input="page.setVolume('effects', volume($event))" @change="page.playSample()" />
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="5"
+              aria-label="Effects volume"
+              :disabled="!page.effects"
+              :value="page.effectsVolume"
+              @input="page.setVolume('effects', volume($event))"
+              @change="page.playSample()"
+            />
           </div>
           <div class="settings-volume">
             <label class="settings-choice"><input type="checkbox" :checked="page.ambience" :disabled="!hasLoop" @change="page.setAmbience(!page.ambience)" /> Level Ambience</label>
-            <input type="range" min="0" max="100" step="5" aria-label="Level ambience volume" :disabled="!page.ambience || !hasLoop" :value="page.ambienceVolume" @input="page.setVolume('ambience', volume($event))" />
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="5"
+              aria-label="Level ambience volume"
+              :disabled="!page.ambience || !hasLoop"
+              :value="page.ambienceVolume"
+              @input="page.setVolume('ambience', volume($event))"
+            />
           </div>
         </fieldset>
         <div class="settings-buttons"><button @click="page.restoreSoundDefaults()">Restore Defaults</button></div>
@@ -188,30 +209,116 @@ const volume = (e: Event) => Number((e.target as HTMLInputElement).value);
 
 <style scoped>
 /* the map stays in sight beside it, so a change shows as it's made; under the menu bar, which stays usable */
-.settings-backdrop { position: absolute; inset: 0; z-index: 10; }
-.settings-panel {
-  position: absolute; top: 0; right: 0; bottom: 0; width: min(360px, 100vw);
-  background: var(--panel); border-left: 1px solid var(--border); box-shadow: -8px 0 32px rgba(0, 0, 0, 0.45);
-  display: flex; flex-direction: column; gap: 10px; padding: 14px; overflow-y: auto;
+.settings-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
 }
-.settings-panel.wide { width: min(560px, 100vw); }
-.settings-head { display: flex; align-items: center; justify-content: space-between; }
-.settings-close { background: none; border: none; padding: 2px 6px; }
-.settings-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-.settings-tabs button { background: none; border-color: transparent; }
-.settings-tabs button[aria-selected="true"] { background: var(--selected); border-color: var(--accent); }
-.settings-tab { display: flex; flex-direction: column; gap: 12px; }
-fieldset { border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-legend { font-size: 12px; color: var(--muted); padding: 0; margin-bottom: 4px; }
-.settings-choice { display: flex; align-items: center; gap: 8px; }
-.settings-volume { display: grid; grid-template-columns: 9.5em 1fr; align-items: center; gap: 8px; }
-.settings-volume input[type="range"] { width: 100%; }
-.settings-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.settings-buttons { display: flex; justify-content: flex-end; }
-.settings-note { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; }
-.settings-tab :deep(.settings-body) { grid-template-columns: 1fr; }
-.settings-tab :deep(.options-text) { height: 40vh; }
+.settings-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(360px, 100vw);
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  overflow-y: auto;
+}
+.settings-panel.wide {
+  width: min(560px, 100vw);
+}
+.settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.settings-close {
+  background: none;
+  border: none;
+  padding: 2px 6px;
+}
+.settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+.settings-tabs button {
+  background: none;
+  border-color: transparent;
+}
+.settings-tabs button[aria-selected="true"] {
+  background: var(--selected);
+  border-color: var(--accent);
+}
+.settings-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+legend {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 0;
+  margin-bottom: 4px;
+}
+.settings-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.settings-volume {
+  display: grid;
+  grid-template-columns: 9.5em 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.settings-volume input[type="range"] {
+  width: 100%;
+}
+.settings-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.settings-buttons {
+  display: flex;
+  justify-content: flex-end;
+}
+.settings-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.settings-tab :deep(.settings-body) {
+  grid-template-columns: 1fr;
+}
+.settings-tab :deep(.options-text) {
+  height: 40vh;
+}
 @media (max-width: 640px) {
-  .settings-panel, .settings-panel.wide { width: 100vw; border-left: none; }
+  .settings-panel,
+  .settings-panel.wide {
+    width: 100vw;
+    border-left: none;
+  }
 }
 </style>

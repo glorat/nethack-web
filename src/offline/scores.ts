@@ -26,7 +26,7 @@ export { ascended } from "../port/xlog";
 
 /** The core's date as the browser's way of writing one. */
 export function scoreDate({ date }: Score): string {
-  const at = new Date(Math.floor(date / 10000), Math.floor(date / 100) % 100 - 1, date % 100);
+  const at = new Date(Math.floor(date / 10000), (Math.floor(date / 100) % 100) - 1, date % 100);
   return at.toLocaleDateString(undefined, { dateStyle: "medium" });
 }
 

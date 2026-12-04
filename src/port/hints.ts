@@ -54,7 +54,10 @@ export function hintTip(id: HintId, heroKind: string): string {
 
 /** A tip as text and keys, for keys written in backticks. */
 export function tipParts(tip: string): { text: string; key?: boolean }[] {
-  return tip.split(/`([^`]+)`/).map((text, i) => (i % 2 ? { text, key: true } : { text })).filter((p) => p.text);
+  return tip
+    .split(/`([^`]+)`/)
+    .map((text, i) => (i % 2 ? { text, key: true } : { text }))
+    .filter((p) => p.text);
 }
 
 /** The toolbar action each hint marks: fountains alone offer Dip, and altars Sacrifice. */
@@ -75,8 +78,17 @@ export function dungeonHint(dungeon: string, level: number): HintId | null {
 
 // the core's shtypes[] in shknam.c
 const SHOP_TYPES = [
-  "general store", "used armor dealership", "second-hand bookstore", "liquor emporium", "antique weapons outlet",
-  "delicatessen", "jewelers", "quality apparel and accessories", "hardware store", "rare books", "health food store",
+  "general store",
+  "used armor dealership",
+  "second-hand bookstore",
+  "liquor emporium",
+  "antique weapons outlet",
+  "delicatessen",
+  "jewelers",
+  "quality apparel and accessories",
+  "hardware store",
+  "rare books",
+  "health food store",
   "lighting store",
 ];
 

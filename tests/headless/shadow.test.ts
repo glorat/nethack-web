@@ -6,7 +6,11 @@ import { headlessBoot, Session, type SessionOptions, until } from "./harness";
 /** A shadow given a game's lines as the page gives them, one batch at a time; two cores can't run at once here. */
 async function shadowOf(g: Session, tamper: (line: string) => string = (l) => l) {
   const statuses: ShadowStatus[] = [];
-  const shadow = new Shadow((await headlessBoot())(() => true), () => undefined, (s) => statuses.push(s));
+  const shadow = new Shadow(
+    (await headlessBoot())(() => true),
+    () => undefined,
+    (s) => statuses.push(s),
+  );
   if (g.before) shadow.before(g.before);
   for (const { lines, atPrompt } of g.batches) {
     shadow.add(lines.map(tamper), atPrompt);

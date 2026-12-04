@@ -52,7 +52,7 @@ export function warmUpGamePage(game: string): Promise<unknown> {
 }
 
 /** Where an address asks the replay to start, by recording line or by turn, and whether to play on from there. */
-export function startingPoint(search: string): ({ line: number } | { turn: number }) & { play: boolean } | null {
+export function startingPoint(search: string): (({ line: number } | { turn: number }) & { play: boolean }) | null {
   const params = new URLSearchParams(search);
   const play = params.get("play") === "1";
   const count = (name: string) => {

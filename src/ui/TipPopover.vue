@@ -52,7 +52,12 @@ watch(() => props.open, place, { flush: "post" });
 <template>
   <div class="tip-backdrop" @mousedown="emit('dismiss')" @contextmenu.prevent>
     <div ref="popover" class="tip-popover" role="dialog" aria-label="What this means" @mousedown.stop>
-      <p><template v-for="(p, i) in tipParts(open.text)" :key="i"><kbd v-if="p.key">{{ p.text }}</kbd><template v-else>{{ p.text }}</template></template></p>
+      <p>
+        <template v-for="(p, i) in tipParts(open.text)" :key="i"
+          ><kbd v-if="p.key">{{ p.text }}</kbd
+          ><template v-else>{{ p.text }}</template></template
+        >
+      </p>
       <a v-if="open.wiki" :href="wikiUrl(open.wiki)" target="_blank" rel="noopener" @click="emit('dismiss')">Search the NetHack Wiki for ‘{{ open.wiki }}’</a>
     </div>
   </div>
@@ -60,13 +65,31 @@ watch(() => props.open, place, { flush: "post" });
 
 <style scoped>
 /* under dialogs, so a prompt that comes while it is open is seen */
-.tip-backdrop { position: fixed; inset: 0; z-index: 9; }
+.tip-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+}
 .tip-popover {
-  position: fixed; max-width: 320px; padding: 6px 10px; font-size: calc(12px * var(--text-scale));
-  background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+  position: fixed;
+  max-width: 320px;
+  padding: 6px 10px;
+  font-size: calc(12px * var(--text-scale));
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
 }
-.tip-popover p { margin: 0 0 6px; }
-.tip-popover p:last-child { margin: 0; }
-.tip-popover kbd { font-family: var(--mono); padding: 0 4px; border: 1px solid var(--border-hover); border-radius: 3px; }
+.tip-popover p {
+  margin: 0 0 6px;
+}
+.tip-popover p:last-child {
+  margin: 0;
+}
+.tip-popover kbd {
+  font-family: var(--mono);
+  padding: 0 4px;
+  border: 1px solid var(--border-hover);
+  border-radius: 3px;
+}
 </style>

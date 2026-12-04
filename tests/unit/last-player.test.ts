@@ -25,7 +25,17 @@ test("anything else kept under its name reads as no one", () => {
 });
 
 test("a browser that keeps nothing has no last player, and keeping one doesn't throw", () => {
-  vi.stubGlobal("localStorage", { getItem: () => { throw new Error("denied"); }, setItem: () => { throw new Error("denied"); }, removeItem: () => { throw new Error("denied"); } });
+  vi.stubGlobal("localStorage", {
+    getItem: () => {
+      throw new Error("denied");
+    },
+    setItem: () => {
+      throw new Error("denied");
+    },
+    removeItem: () => {
+      throw new Error("denied");
+    },
+  });
   expect(lastPlayer()).toBeNull();
   expect(() => keepLastPlayer({ signedIn: false, handle: null, email: null, request: null })).not.toThrow();
 });

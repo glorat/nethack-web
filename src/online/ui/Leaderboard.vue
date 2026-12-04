@@ -32,7 +32,12 @@ const classOf = (entry: LeaderboardEntry) => [ascended(entry.result) && "ascende
           <small>{{ i + 1 }}</small>
           <strong>{{ entry.result.points?.toLocaleString() ?? "–" }}</strong>
           <!-- the rest of the line opens the game -->
-          <span><a v-if="entry.handle" :href="playerAddress(entry.handle)">{{ entry.handle }}</a><template v-else>Anonymous</template>{{ afterPlayer(entry).startsWith("(") ? " " : "" }}<a v-if="entry.game" :href="shareAddress('', entry.game)">{{ afterPlayer(entry) }}</a><template v-else>{{ afterPlayer(entry) }}</template><em v-if="entry.yours"> (yours)</em></span>
+          <span
+            ><a v-if="entry.handle" :href="playerAddress(entry.handle)">{{ entry.handle }}</a
+            ><template v-else>Anonymous</template>{{ afterPlayer(entry).startsWith("(") ? " " : "" }}<a v-if="entry.game" :href="shareAddress('', entry.game)">{{ afterPlayer(entry) }}</a
+            ><template v-else>{{ afterPlayer(entry) }}</template
+            ><em v-if="entry.yours"> (yours)</em></span
+          >
           <small>{{ entry.endedAt !== undefined ? endedOn(entry.endedAt) : null }}</small>
         </li>
       </ol>
@@ -43,7 +48,19 @@ const classOf = (entry: LeaderboardEntry) => [ascended(entry.result) && "ascende
 </template>
 
 <style scoped>
-.leaderboard-head { color: var(--muted); font-size: 12.5px; padding: 2px 0; }
-.leaderboard-head small:nth-child(2) { text-align: right; padding-right: 8px; }
-.more-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 0; }
+.leaderboard-head {
+  color: var(--muted);
+  font-size: 12.5px;
+  padding: 2px 0;
+}
+.leaderboard-head small:nth-child(2) {
+  text-align: right;
+  padding-right: 8px;
+}
+.more-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 10px 0 0;
+}
 </style>

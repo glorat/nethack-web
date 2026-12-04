@@ -23,9 +23,17 @@ const sorted = computed(() => [...props.games].sort((a, b) => b.lastPlayedAt - a
 </template>
 
 <style scoped>
-.in-progress li { grid-template-columns: 1fr auto auto; align-items: baseline; }
+.in-progress li {
+  grid-template-columns: 1fr auto auto;
+  align-items: baseline;
+}
 @media (max-width: 900px) {
-  .in-progress li { grid-template-columns: 1fr auto; }
-  .in-progress small { grid-column: 1; grid-row: 2; }
+  .in-progress li {
+    grid-template-columns: 1fr auto;
+  }
+  .in-progress small {
+    grid-column: 1;
+    grid-row: 2;
+  }
 }
 </style>

@@ -38,6 +38,8 @@ const FIXED: Record<string, Omit<HereAction, "name">> = {
 export function toolbarActions(names: string, leavesDungeon = false): HereAction[] {
   const given = names.split(" ").filter((n) => n && !(leavesDungeon && n === "up"));
   const here = given.filter((n) => ACTIONS[n]).map((name) => ({ name, ...ACTIONS[name] }));
-  const fixed = Object.keys(FIXED).filter((n) => given.includes(n)).map((name) => ({ name, ...FIXED[name] }));
+  const fixed = Object.keys(FIXED)
+    .filter((n) => given.includes(n))
+    .map((name) => ({ name, ...FIXED[name] }));
   return [...here, ...fixed];
 }

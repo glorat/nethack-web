@@ -9,8 +9,7 @@ const LIST_EVERYTHING = "*".charCodeAt(0);
  * that such a menu should also take, though it doesn't list them; none for other menus.
  */
 export function unlistedLetters(how: MenuHow, items: MenuItem[], carried: string): string {
-  const asksForItem =
-    how === "one" && items.some((i) => i.identifier === LIST_EVERYTHING && i.text.startsWith("(list everything)"));
+  const asksForItem = how === "one" && items.some((i) => i.identifier === LIST_EVERYTHING && i.text.startsWith("(list everything)"));
   if (!asksForItem) return "";
   const listed = new Set(items.map((i) => i.accelerator));
   return [...carried].filter((c) => !listed.has(c)).join("");

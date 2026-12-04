@@ -28,7 +28,8 @@ export async function loadFirsts(): Promise<Firsts> {
   if (!response.ok) throw new Error(`the firsts answered ${response.status}`);
   const found = (await response.json()) as Partial<Firsts>;
   const fits = (f: Firsts["firsts"][number]) =>
-    typeof f?.name === "string" && (f.first === null || (typeof f.first?.handle === "string" && typeof f.first.game === "string" && typeof f.first.at === "number" && typeof f.first.turn === "number"));
+    typeof f?.name === "string" &&
+    (f.first === null || (typeof f.first?.handle === "string" && typeof f.first.game === "string" && typeof f.first.at === "number" && typeof f.first.turn === "number"));
   if (!Array.isArray(found.firsts) || typeof found.hiddenUnclaimed !== "number" || !found.firsts.every(fits)) throw new Error("the firsts answered without a list");
   return found as Firsts;
 }

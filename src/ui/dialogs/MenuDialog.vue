@@ -48,7 +48,11 @@ const label = (i: number) => labels.value.get(i) ?? "";
 const sortable = computed(() => how !== "none" && items.value.some((item) => item.tile >= 0));
 const question = computed(() => isQuestion(how, items.value));
 
-const finish = (picked: Map<number, number>) => emit("done", [...picked].map(([i, n]) => ({ identifier: items.value[i].identifier, count: n })));
+const finish = (picked: Map<number, number>) =>
+  emit(
+    "done",
+    [...picked].map(([i, n]) => ({ identifier: items.value[i].identifier, count: n })),
+  );
 
 const taking = () => {
   const n = count.value;
@@ -347,8 +351,12 @@ const clicked = (i: number) => {
       <div v-if="prompt" class="dialog-title">{{ prompt }}</div>
       <div class="answers">
         <template v-for="(item, i) in items" :key="i">
-          <template v-if="item.identifier === 0"><p v-if="item.text.trim()" class="hint">{{ item.text.trim() }}</p></template>
-          <button v-else :class="`answer${item.preselected ? ' primary' : ''}`" @click="choose(i)"><span class="inv-letter">{{ item.accelerator }}</span><span :style="textStyle(item.color, item.attr)">{{ item.text }}</span></button>
+          <template v-if="item.identifier === 0"
+            ><p v-if="item.text.trim()" class="hint">{{ item.text.trim() }}</p></template
+          >
+          <button v-else :class="`answer${item.preselected ? ' primary' : ''}`" @click="choose(i)">
+            <span class="inv-letter">{{ item.accelerator }}</span><span :style="textStyle(item.color, item.attr)">{{ item.text }}</span>
+          </button>
         </template>
       </div>
       <div class="dialog-buttons">
@@ -371,8 +379,12 @@ const clicked = (i: number) => {
       >
         <template v-for="{ item, i, line: l } in rows" :key="i">
           <template v-if="l">
-            <div v-if="l.shape === 'symbol'" :class="`${l.kind} with-symbol`" :style="l.style"><span class="menu-heading-text">{{ split(item)[0] }}</span><span class="menu-heading-sym">{{ l.symbol }}</span></div>
-            <div v-else-if="l.shape === 'columns'" :class="`${l.kind} columns`" :style="{ '--menu-lead': lead.length + 1 }"><span v-for="(f, n) in split(item)" :key="n" class="menu-field" :style="l.style">{{ f }}</span></div>
+            <div v-if="l.shape === 'symbol'" :class="`${l.kind} with-symbol`" :style="l.style">
+              <span class="menu-heading-text">{{ split(item)[0] }}</span><span class="menu-heading-sym">{{ l.symbol }}</span>
+            </div>
+            <div v-else-if="l.shape === 'columns'" :class="`${l.kind} columns`" :style="{ '--menu-lead': lead.length + 1 }">
+              <span v-for="(f, n) in split(item)" :key="n" class="menu-field" :style="l.style">{{ f }}</span>
+            </div>
             <div v-else-if="l.shape === 'indented'" :class="l.kind" :style="l.style">{{ item.text.slice(4) || " " }}</div>
             <div v-else :class="l.kind" :style="l.style">{{ item.text || " " }}</div>
           </template>
@@ -385,7 +397,19 @@ const clicked = (i: number) => {
             :aria-checked="how === 'any' ? selected.has(i) : undefined"
             @click="clicked(i)"
             @mousemove="hovered($event, i)"
-          ><span v-if="how === 'any'" class="menu-check" /><span v-if="hasTiles" class="inv-icon" :style="{ width: `${icon.width}px`, height: `${icon.height}px`, ...tileStyle(sheet, item.tile, icon.width, icon.height) }" /><span v-if="hasLetters" class="inv-letter">{{ label(i) }}</span><template v-if="columns > 1"><span v-for="(f, n) in split(item)" :key="n" class="menu-field" :style="textStyle(item.color, item.attr)"><span v-if="n === 0 && taken(i)" class="menu-count">{{ taken(i) }} of </span>{{ f }}</span></template><span v-else class="menu-text" :style="textStyle(item.color, item.attr)"><span v-if="taken(i)" class="menu-count">{{ taken(i) }} of </span>{{ item.text }}</span></component>
+            ><span v-if="how === 'any'" class="menu-check" /><span
+              v-if="hasTiles"
+              class="inv-icon"
+              :style="{ width: `${icon.width}px`, height: `${icon.height}px`, ...tileStyle(sheet, item.tile, icon.width, icon.height) }"
+            /><span v-if="hasLetters" class="inv-letter">{{ label(i) }}</span
+            ><template v-if="columns > 1"
+              ><span v-for="(f, n) in split(item)" :key="n" class="menu-field" :style="textStyle(item.color, item.attr)"
+                ><span v-if="n === 0 && taken(i)" class="menu-count">{{ taken(i) }} of </span>{{ f }}</span
+              ></template
+            ><span v-else class="menu-text" :style="textStyle(item.color, item.attr)"
+              ><span v-if="taken(i)" class="menu-count">{{ taken(i) }} of </span>{{ item.text }}</span
+            ></component
+          >
         </template>
       </div>
       <div class="dialog-buttons">
@@ -404,41 +428,143 @@ const clicked = (i: number) => {
 </template>
 
 <style scoped>
-.sort-toggle { display: flex; align-items: center; gap: 4px; color: var(--muted); }
-.menu-heading { font-size: calc(11px * var(--text-scale)); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 8px 14px 2px; }
-.menu-heading.strong { color: var(--text); }
-.menu-heading.with-symbol { display: flex; align-items: baseline; gap: 8px; }
-.menu-heading-text { display: inline-block; flex: none; }
-.menu-heading-sym { flex: none; white-space: pre; }
-.menu-items .menu-heading { position: sticky; top: 0; z-index: 1; background: var(--panel); }
+.sort-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+.menu-heading {
+  font-size: calc(11px * var(--text-scale));
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  padding: 8px 14px 2px;
+}
+.menu-heading.strong {
+  color: var(--text);
+}
+.menu-heading.with-symbol {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.menu-heading-text {
+  display: inline-block;
+  flex: none;
+}
+.menu-heading-sym {
+  flex: none;
+  white-space: pre;
+}
+.menu-items .menu-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+}
 /* a row scrolled into view from below stops under the pinned heading, not behind it */
-.menu-items { scroll-padding-top: calc(16px * var(--text-scale) + 10px); }
-.menu-line { white-space: pre-wrap; padding: 1px 14px; }
-.menu-items.tabbed > .menu-line:not(.columns), .menu-items.tabbed > .menu-heading:not(.columns) { display: block; }
-.menu-items.tabbed > .menu-heading.with-symbol { display: flex; }
-.menu-item { padding: 3px 14px; }
-.menu-item.selected { background: var(--selected); }
-.menu-items.pick-any .menu-item.selected { background: none; }
-.menu-items.pick-any .menu-item.selected:hover { background: var(--hover); }
-.menu-check { width: 14px; height: 14px; flex: none; box-sizing: border-box; border: 1px solid var(--muted); border-radius: 3px; display: grid; place-items: center; }
-.menu-item.selected .menu-check { background: var(--accent); border-color: var(--accent); }
-.menu-item.selected .menu-check::after { content: "✓"; color: var(--on-accent); font-size: 11px; line-height: 1; }
-.menu-item.highlighted { outline: 1px solid var(--accent); outline-offset: -1px; }
-.menu-items.readonly { user-select: text; }
-.menu-items.readonly .menu-item { cursor: text; }
-.menu-items.readonly .menu-item:hover { background: none; }
-.menu-text { white-space: pre; }
-.menu-dialog { max-width: 90vw; }
-.menu-dialog.question { width: calc(380px * var(--text-scale)); }
-.menu-dialog .answers .hint { font-size: calc(12px * var(--text-scale)); }
-.menu-dialog .answer { font-size: calc(14px * var(--text-scale)); }
-.menu-count { color: var(--accent); font-weight: 600; }
-.menu-items.tabbed { display: grid; column-gap: 6px; }
-.menu-items.tabbed > * { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
-.menu-heading.columns { text-transform: none; letter-spacing: normal; }
-.menu-items.tabbed > .columns > :first-child { grid-column: var(--menu-lead); }
-.menu-field { white-space: pre; padding-right: 10px; }
+.menu-items {
+  scroll-padding-top: calc(16px * var(--text-scale) + 10px);
+}
+.menu-line {
+  white-space: pre-wrap;
+  padding: 1px 14px;
+}
+.menu-items.tabbed > .menu-line:not(.columns),
+.menu-items.tabbed > .menu-heading:not(.columns) {
+  display: block;
+}
+.menu-items.tabbed > .menu-heading.with-symbol {
+  display: flex;
+}
+.menu-item {
+  padding: 3px 14px;
+}
+.menu-item.selected {
+  background: var(--selected);
+}
+.menu-items.pick-any .menu-item.selected {
+  background: none;
+}
+.menu-items.pick-any .menu-item.selected:hover {
+  background: var(--hover);
+}
+.menu-check {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  box-sizing: border-box;
+  border: 1px solid var(--muted);
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+}
+.menu-item.selected .menu-check {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.menu-item.selected .menu-check::after {
+  content: "✓";
+  color: var(--on-accent);
+  font-size: 11px;
+  line-height: 1;
+}
+.menu-item.highlighted {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.menu-items.readonly {
+  user-select: text;
+}
+.menu-items.readonly .menu-item {
+  cursor: text;
+}
+.menu-items.readonly .menu-item:hover {
+  background: none;
+}
+.menu-text {
+  white-space: pre;
+}
+.menu-dialog {
+  max-width: 90vw;
+}
+.menu-dialog.question {
+  width: calc(380px * var(--text-scale));
+}
+.menu-dialog .answers .hint {
+  font-size: calc(12px * var(--text-scale));
+}
+.menu-dialog .answer {
+  font-size: calc(14px * var(--text-scale));
+}
+.menu-count {
+  color: var(--accent);
+  font-weight: 600;
+}
+.menu-items.tabbed {
+  display: grid;
+  column-gap: 6px;
+}
+.menu-items.tabbed > * {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+}
+.menu-heading.columns {
+  text-transform: none;
+  letter-spacing: normal;
+}
+.menu-items.tabbed > .columns > :first-child {
+  grid-column: var(--menu-lead);
+}
+.menu-field {
+  white-space: pre;
+  padding-right: 10px;
+}
 @media (pointer: coarse) {
-  .menu-items.tabbed > .menu-item { align-items: center; }
+  .menu-items.tabbed > .menu-item {
+    align-items: center;
+  }
 }
 </style>

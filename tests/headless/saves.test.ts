@@ -86,8 +86,21 @@ test("a game that comes back while engulfed is still engulfed", async () => {
 
 /** Debug mode only: teleports to the first free square beside or on the altar. */
 async function toAltar(g: Session, altar: { x: number; y: number }) {
-  for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) {
-    const there = await g.teleport(altar.x + dx, altar.y + dy).then(() => true, () => false);
+  for (const [dx, dy] of [
+    [0, 0],
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1],
+    [-1, -1],
+    [1, 1],
+    [-1, 1],
+    [1, -1],
+  ]) {
+    const there = await g.teleport(altar.x + dx, altar.y + dy).then(
+      () => true,
+      () => false,
+    );
     await g.skipText();
     if (there) return;
   }
@@ -263,7 +276,10 @@ test("a game that came back by replay records on, and replays and comes back aga
   const restored = await (await Session.start({ ...resumeOptions, saves: again.saves() })).skipText();
   expect(restored.messages.some((t) => /welcome back/i.test(t))).toBe(true);
   await restored.send("s");
-  const text = [...restored.persisted].filter(([k]) => k.startsWith("replay/")).map(([, v]) => new TextDecoder().decode(v)).join("");
+  const text = [...restored.persisted]
+    .filter(([k]) => k.startsWith("replay/"))
+    .map(([, v]) => new TextDecoder().decode(v))
+    .join("");
   expect(text.match(/^\d+ back \S+Z$/gm)).toHaveLength(3);
   expect((await replayRecording(text)).error).toBeNull();
 });

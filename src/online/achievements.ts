@@ -10,7 +10,10 @@ export type Shown = Exclude<Achievement, { hidden: true }>;
 export const earned = (list: Achievement[]): Shown[] => list.filter((a): a is Shown => "earned" in a && a.earned !== undefined);
 
 /** The latest earned first. */
-export const latest = (list: Achievement[], count: number): Shown[] => earned(list).sort((a, b) => b.earned!.at - a.earned!.at).slice(0, count);
+export const latest = (list: Achievement[], count: number): Shown[] =>
+  earned(list)
+    .sort((a, b) => b.earned!.at - a.earned!.at)
+    .slice(0, count);
 
 /** Those the server shows, under their headings in its order, and how many it keeps hidden. */
 export function grouped(list: Achievement[]): { groups: { name: string; items: Shown[] }[]; hidden: number } {

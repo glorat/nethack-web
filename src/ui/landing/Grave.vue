@@ -18,5 +18,10 @@ const label = computed(() => [props.who, props.points !== undefined ? `${props.p
 </template>
 
 <style scoped>
-.grave { margin: 4px 0 8px; font: 10.5px/1.2 var(--type); color: var(--text); overflow-x: auto; }
+.grave {
+  margin: 4px 0 8px;
+  font: 10.5px/1.2 var(--type);
+  color: var(--text);
+  overflow-x: auto;
+}
 </style>

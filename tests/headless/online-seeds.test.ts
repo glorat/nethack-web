@@ -10,7 +10,11 @@ const ASK_AHEAD_TURNS = 5;
 /** The server's seed function, and every answer it gave. */
 function server() {
   const answers: { turn: number; seed: number; inject: boolean }[] = [];
-  const seedFor = (turn: number, inject: boolean) => createHmac("sha256", "secret").update(inject ? `inject:${turn}` : String(turn)).digest().readUInt32BE(0);
+  const seedFor = (turn: number, inject: boolean) =>
+    createHmac("sha256", "secret")
+      .update(inject ? `inject:${turn}` : String(turn))
+      .digest()
+      .readUInt32BE(0);
   return {
     answers,
     seed: async ({ turn, inject = false }: { turn: number; inject?: boolean }) => {
@@ -46,7 +50,10 @@ async function onlineGame(back?: { answering: ReturnType<typeof server>; before:
 }
 
 const lines = (g: Session) => g.recorded.map((l) => l.slice(l.indexOf(" ") + 1));
-const turnsOf = (g: Session) => lines(g).filter((l) => l.startsWith("T ")).map((l) => Number(l.split(" ")[1]));
+const turnsOf = (g: Session) =>
+  lines(g)
+    .filter((l) => l.startsWith("T "))
+    .map((l) => Number(l.split(" ")[1]));
 const lastTurn = (g: Session) => turnsOf(g).at(-1) ?? 0;
 
 async function passTo(g: Session, turn: number) {
@@ -163,7 +170,12 @@ test("a game that comes back carries on with the timetable its last reseed line 
   const whole = { recorded: [...first.g.recorded, ...second.g.recorded] } as Session;
 
   // no fresh start at turn 1: the next is the point the last line named
-  expect(first.answers.slice(asked).filter((a) => a.inject).map((a) => a.turn)).toEqual([51, 76]);
+  expect(
+    first.answers
+      .slice(asked)
+      .filter((a) => a.inject)
+      .map((a) => a.turn),
+  ).toEqual([51, 76]);
   expect(reseeds(whole).map((r) => r.turn)).toEqual([1, 26, 51, 76]);
   expect(offTimetable(whole, first.answers)).toEqual([]);
   expect(unexplainedSeeds(whole, first.answers)).toEqual([]);

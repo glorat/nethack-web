@@ -126,7 +126,10 @@ test("a seed to inject asks for its own key and turn, and leaves that turn's cou
   session.recorded("1 T 25 abcd");
   expect((await session.seed()).seed).toBe(25000);
   expect((await session.seed()).seed).toBe(25001);
-  expect(asks.map(({ turn, inject }) => ({ turn, inject }))).toEqual([{ turn: 25, inject: true }, { turn: 25, inject: undefined }]);
+  expect(asks.map(({ turn, inject }) => ({ turn, inject }))).toEqual([
+    { turn: 25, inject: true },
+    { turn: 25, inject: undefined },
+  ]);
 });
 
 test("no answer means waiting, however long, and saying so", async () => {
@@ -160,7 +163,7 @@ test("starting a game waits for the server too", async () => {
 });
 
 test("the last turn is read from whole lines only", () => {
-  expect(lastTurnIn("1 k 84\n1 T 3 abcd\n1 y \"T 9\"")).toBe(3);
+  expect(lastTurnIn('1 k 84\n1 T 3 abcd\n1 y "T 9"')).toBe(3);
   expect(lastTurnIn("1 seed 5")).toBeNull();
   expect(lastTurnIn('1 T 3 abcd\n1 l "x\u20281 T 99999"')).toBe(3);
   expect(lastTurnIn("1 T 3 abcd")).toBe(3);

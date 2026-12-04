@@ -25,6 +25,8 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - run: pnpm run format:check
+
       - name: Core commit
         id: core
         run: echo "sha=$(git -C nethack rev-parse HEAD)" >> "$GITHUB_OUTPUT"

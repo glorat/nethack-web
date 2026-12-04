@@ -26,29 +26,91 @@ const SPACE = 32;
 
 /** Indexes into blstats, as NLE has them. */
 export const BL = {
-  X: 0, Y: 1, STR25: 2, STR125: 3, DEX: 4, CON: 5, INT: 6, WIS: 7, CHA: 8, SCORE: 9, HP: 10, HPMAX: 11, DEPTH: 12,
-  GOLD: 13, ENE: 14, ENEMAX: 15, AC: 16, HD: 17, XP: 18, EXP: 19, TIME: 20, HUNGER: 21, CAP: 22, DNUM: 23, DLEVEL: 24,
-  CONDITION: 25, ALIGN: 26,
+  X: 0,
+  Y: 1,
+  STR25: 2,
+  STR125: 3,
+  DEX: 4,
+  CON: 5,
+  INT: 6,
+  WIS: 7,
+  CHA: 8,
+  SCORE: 9,
+  HP: 10,
+  HPMAX: 11,
+  DEPTH: 12,
+  GOLD: 13,
+  ENE: 14,
+  ENEMAX: 15,
+  AC: 16,
+  HD: 17,
+  XP: 18,
+  EXP: 19,
+  TIME: 20,
+  HUNGER: 21,
+  CAP: 22,
+  DNUM: 23,
+  DLEVEL: 24,
+  CONDITION: 25,
+  ALIGN: 26,
 } as const;
 
 // NetHack 3.6's glyph flags and condition bits, which NLE gives
 const MG36: Record<string, number> = {
-  MG_CORPSE: 0x01, MG_INVIS: 0x02, MG_DETECT: 0x04, MG_PET: 0x08, MG_RIDDEN: 0x10, MG_STATUE: 0x20, MG_OBJPILE: 0x40,
+  MG_CORPSE: 0x01,
+  MG_INVIS: 0x02,
+  MG_DETECT: 0x04,
+  MG_PET: 0x08,
+  MG_RIDDEN: 0x10,
+  MG_STATUE: 0x20,
+  MG_OBJPILE: 0x40,
   MG_BW_LAVA: 0x80,
 };
 const CONDITIONS36: Record<string, number> = {
-  STONE: 0x1, SLIME: 0x2, STRNGL: 0x4, FOODPOIS: 0x8, TERMILL: 0x10, BLIND: 0x20, DEAF: 0x40, STUN: 0x80, CONF: 0x100,
-  HALLU: 0x200, LEV: 0x400, FLY: 0x800, RIDE: 0x1000,
+  STONE: 0x1,
+  SLIME: 0x2,
+  STRNGL: 0x4,
+  FOODPOIS: 0x8,
+  TERMILL: 0x10,
+  BLIND: 0x20,
+  DEAF: 0x40,
+  STUN: 0x80,
+  CONF: 0x100,
+  HALLU: 0x200,
+  LEV: 0x400,
+  FLY: 0x800,
+  RIDE: 0x1000,
 };
 
 const DUNGEONS: Record<string, number> = {
-  "The Dungeons of Doom": 0, Gehennom: 1, "The Gnomish Mines": 2, "The Quest": 3, Sokoban: 4, "Fort Ludios": 5,
-  "Vlad's Tower": 6, "The Elemental Planes": 7,
+  "The Dungeons of Doom": 0,
+  Gehennom: 1,
+  "The Gnomish Mines": 2,
+  "The Quest": 3,
+  Sokoban: 4,
+  "Fort Ludios": 5,
+  "Vlad's Tower": 6,
+  "The Elemental Planes": 7,
 };
 // the inventory's class headings, in class order (names[] in the core's invent.c)
 const HEADINGS = [
-  "Illegal objects", "Weapons", "Armor", "Rings", "Amulets", "Tools", "Comestibles", "Potions", "Scrolls",
-  "Spellbooks", "Wands", "Coins", "Gems/Stones", "Boulders/Statues", "Iron balls", "Chains", "Venoms",
+  "Illegal objects",
+  "Weapons",
+  "Armor",
+  "Rings",
+  "Amulets",
+  "Tools",
+  "Comestibles",
+  "Potions",
+  "Scrolls",
+  "Spellbooks",
+  "Wands",
+  "Coins",
+  "Gems/Stones",
+  "Boulders/Statues",
+  "Iron balls",
+  "Chains",
+  "Venoms",
 ];
 const HUNGER: Record<string, number> = { Satiated: 0, "": 1, Hungry: 2, Weak: 3, Fainting: 4, Fainted: 5 };
 const CAPACITY: Record<string, number> = { "": 0, Burdened: 1, Stressed: 2, Strained: 3, Overtaxed: 4, Overloaded: 5 };
@@ -150,7 +212,10 @@ function number(text: string | undefined, dflt = 0): number {
 const encoder = new TextEncoder();
 function bytes(text: string, width: number): number[] {
   const out = new Array<number>(width).fill(0);
-  encoder.encode(text).slice(0, width).forEach((b, i) => (out[i] = b));
+  encoder
+    .encode(text)
+    .slice(0, width)
+    .forEach((b, i) => (out[i] = b));
   return out;
 }
 
@@ -553,10 +618,20 @@ function translation(data: NhData): Int16Array {
   const STATUE = WARNING + c.WARNCOUNT;
   const MAX = STATUE + NUMMONS;
   Object.assign(c, {
-    GLYPH_MON_OFF36: MON, GLYPH_PET_OFF36: PET, GLYPH_INVIS_OFF36: INVIS, GLYPH_DETECT_OFF36: DETECT,
-    GLYPH_BODY_OFF36: BODY, GLYPH_RIDDEN_OFF36: RIDDEN, GLYPH_OBJ_OFF36: OBJ, GLYPH_CMAP_OFF36: CMAP,
-    GLYPH_EXPLODE_OFF36: EXPLODE, GLYPH_ZAP_OFF36: ZAP, GLYPH_SWALLOW_OFF36: SWALLOW, GLYPH_WARNING_OFF36: WARNING,
-    GLYPH_STATUE_OFF36: STATUE, MAX_GLYPH36: MAX,
+    GLYPH_MON_OFF36: MON,
+    GLYPH_PET_OFF36: PET,
+    GLYPH_INVIS_OFF36: INVIS,
+    GLYPH_DETECT_OFF36: DETECT,
+    GLYPH_BODY_OFF36: BODY,
+    GLYPH_RIDDEN_OFF36: RIDDEN,
+    GLYPH_OBJ_OFF36: OBJ,
+    GLYPH_CMAP_OFF36: CMAP,
+    GLYPH_EXPLODE_OFF36: EXPLODE,
+    GLYPH_ZAP_OFF36: ZAP,
+    GLYPH_SWALLOW_OFF36: SWALLOW,
+    GLYPH_WARNING_OFF36: WARNING,
+    GLYPH_STATUE_OFF36: STATUE,
+    MAX_GLYPH36: MAX,
   });
 
   const t = new Int16Array(c.MAX_GLYPH).fill(-1);

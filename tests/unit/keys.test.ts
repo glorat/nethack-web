@@ -1,8 +1,7 @@
 import { expect, test } from "vitest";
 import { ArrowChords, commandInputKey, directionKey, keyCode, takeLine, type KeyLike } from "../../src/port/keys";
 
-const k = (key: string, mods: Partial<{ ctrlKey: boolean; altKey: boolean; metaKey: boolean }> = {}) =>
-  keyCode({ key, ctrlKey: false, altKey: false, metaKey: false, ...mods });
+const k = (key: string, mods: Partial<{ ctrlKey: boolean; altKey: boolean; metaKey: boolean }> = {}) => keyCode({ key, ctrlKey: false, altKey: false, metaKey: false, ...mods });
 
 test("printable keys pass through", () => {
   expect(k("a")).toBe(97);
@@ -125,8 +124,7 @@ test("macOS's Option keys give meta commands from the key pressed, not the chara
 });
 
 test("where Option composes, the layout's own character for the key gives the meta command, on any layout", () => {
-  const option = (key: string, code: string, base: string, shiftKey = false) =>
-    keyCode({ key, code, base, shiftKey, ctrlKey: false, altKey: true, metaKey: false });
+  const option = (key: string, code: string, base: string, shiftKey = false) => keyCode({ key, code, base, shiftKey, ctrlKey: false, altKey: true, metaKey: false });
   // German: Option-L is @
   expect(option("@", "KeyL", "l")).toBe(0x80 | "l".charCodeAt(0));
   // Dvorak: L is where QWERTY has P

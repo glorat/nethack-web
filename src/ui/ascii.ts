@@ -1,12 +1,7 @@
 import { drawBoxGlyph } from "./box";
 
 // Cocoa's ASCII map colors, brighter than the text colors so blue, green and brown read on black
-const ASCII_COLORS = [
-  "#555555", "#ff0000", "#1aa61a", "#b3731a",
-  "#4066ff", "#ff00ff", "#00ffff", "#b9c0c5",
-  "#ffffff", "#ffaa00", "#00ff00", "#ffff00",
-  "#00bfff", "#ff80ff", "#80ffff", "#ffffff",
-];
+const ASCII_COLORS = ["#555555", "#ff0000", "#1aa61a", "#b3731a", "#4066ff", "#ff00ff", "#00ffff", "#b9c0c5", "#ffffff", "#ffaa00", "#00ff00", "#ffff00", "#00bfff", "#ff80ff", "#80ffff", "#ffffff"];
 
 export interface AsciiCell {
   width: number;
@@ -32,16 +27,12 @@ export function asciiCell(cell: number, chosen: AsciiFont | null, scale: number)
   const key = chosen ? `${chosen.family}/${chosen.size * scale}` : `/${cell}`;
   let found = cells.get(key);
   if (!found) {
-    const font = chosen
-      ? `${Math.round(chosen.size * scale)}px "${chosen.family}", "JuliaMono", monospace`
-      : `${Math.round(cell * 0.72)}px ui-monospace, Menlo, Consolas, "JuliaMono", monospace`;
+    const font = chosen ? `${Math.round(chosen.size * scale)}px "${chosen.family}", "JuliaMono", monospace` : `${Math.round(cell * 0.72)}px ui-monospace, Menlo, Consolas, "JuliaMono", monospace`;
     const ctx = document.createElement("canvas").getContext("2d")!;
     ctx.font = font;
     // The terminal's map cell is 8x18 and its font is about 13px in an 18px row. Keep that cell shape (14x32 here)
     // and use the same font-to-row proportion, rather than scaling the cell with the font.
-    const width = chosen
-      ? Math.max(...Array.from({ length: 95 }, (_, i) => ctx.measureText(String.fromCharCode(32 + i)).width))
-      : cell * 0.4375;
+    const width = chosen ? Math.max(...Array.from({ length: 95 }, (_, i) => ctx.measureText(String.fromCharCode(32 + i)).width)) : cell * 0.4375;
     found = { width: Math.max(1, Math.round(width)), height: cell, font };
     if (chosen) {
       const px = Math.round(chosen.size * scale);
@@ -73,20 +64,11 @@ const BLOCKS: Record<number, { horizontal: "left" | "right"; vertical: "top" | "
 };
 
 function symbolColor(color: number, customColor?: number): string {
-  if (customColor !== undefined && (customColor & ALT_PALETTE) !== 0)
-    return `#${(customColor & 0xffffff).toString(16).padStart(6, "0")}`;
+  if (customColor !== undefined && (customColor & ALT_PALETTE) !== 0) return `#${(customColor & 0xffffff).toString(16).padStart(6, "0")}`;
   return ASCII_COLORS[color] ?? ASCII_COLORS[8];
 }
 
-export function drawSymbol(
-  ctx: CanvasRenderingContext2D,
-  cell: AsciiCell,
-  symbol: string,
-  color: number,
-  left: number,
-  top: number,
-  customColor?: number,
-) {
+export function drawSymbol(ctx: CanvasRenderingContext2D, cell: AsciiCell, symbol: string, color: number, left: number, top: number, customColor?: number) {
   const fill = symbolColor(color, customColor);
   const ch = symbol.codePointAt(0) ?? 0;
 
@@ -101,8 +83,7 @@ export function drawSymbol(
     return;
   }
 
-  if (drawBoxGlyph(ctx, symbol, left, top, cell.width, cell.height, fill, Math.max(1, cell.width / 8)))
-    return;
+  if (drawBoxGlyph(ctx, symbol, left, top, cell.width, cell.height, fill, Math.max(1, cell.width / 8))) return;
 
   // One-eighth blocks used by Enhanced1/2 for swimming and explosions. Ghostty
   // rounds the block size first and then aligns it to the cell edge, so the

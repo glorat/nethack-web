@@ -30,7 +30,10 @@ test("all 128 box drawing characters have Ghostty definitions", () => {
   for (let ch = 0x2500; ch <= 0x257f; ch++) {
     const { ctx, calls } = recorder();
     expect(drawBoxGlyph(ctx, String.fromCodePoint(ch), 0, 0, 14, 32, "#fff"), String.fromCodePoint(ch)).toBe(true);
-    expect(calls.some((c) => c.startsWith("fillRect:") || c === "stroke"), String.fromCodePoint(ch)).toBe(true);
+    expect(
+      calls.some((c) => c.startsWith("fillRect:") || c === "stroke"),
+      String.fromCodePoint(ch),
+    ).toBe(true);
   }
 });
 

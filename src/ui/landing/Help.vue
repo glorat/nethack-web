@@ -19,5 +19,7 @@ defineProps<{ open: boolean }>();
 </template>
 
 <style scoped>
-ul + p { margin-top: 8px; }
+ul + p {
+  margin-top: 8px;
+}
 </style>

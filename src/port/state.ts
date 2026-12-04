@@ -102,8 +102,7 @@ export function applyEvents(state: GameState, events: GameEvent[]): GameState {
         let id = next.nextMessageId;
         const added: Message[] = [];
         const last = next.messages.at(-1);
-        if (next.messagesCleared && last && !last.separator)
-          added.push({ id: id++, text: TURN_SEPARATOR, attr: 0, batch: next.batch, separator: true });
+        if (next.messagesCleared && last && !last.separator) added.push({ id: id++, text: TURN_SEPARATOR, attr: 0, batch: next.batch, separator: true });
         added.push({ id: id++, text: event.text, attr: event.attr, batch: next.batch });
         next = {
           ...next,

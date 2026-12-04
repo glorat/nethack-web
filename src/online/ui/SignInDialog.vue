@@ -125,18 +125,24 @@ const gamesSwapped = (n: number) =>
             :data-first="tab === t ? '' : undefined"
             @click="choose(t)"
             @keydown="arrow($event, t)"
-          >{{ t === "new" ? "New Account" : "Sign In" }}</button>
+          >
+            {{ t === "new" ? "New Account" : "Sign In" }}
+          </button>
         </div>
         <div id="sign-in-panel" role="tabpanel" :aria-labelledby="tabId(tab)">
           <form class="sign-in-panel" @submit.prevent="submit">
             <p v-if="games > 0">{{ tab === "new" ? gamesKept(games) : gamesSwapped(games) }}</p>
             <button type="button" class="sign-in-google" :disabled="busy" @click="google">
               <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-                <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z" />
+                <path
+                  fill="#FFC107"
+                  d="M43.6 20.1H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"
+                />
                 <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
                 <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
-                <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z" />
-              </svg>{{ tab === "new" ? "Create Account with Google" : "Sign In with Google" }}</button>
+                <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z" /></svg
+              >{{ tab === "new" ? "Create Account with Google" : "Sign In with Google" }}
+            </button>
             <div class="sign-in-or" aria-hidden="true"><span />or<span /></div>
             <p v-if="note" class="sign-in-note" role="alert">
               {{ note }}
@@ -164,18 +170,71 @@ const gamesSwapped = (n: number) =>
 </template>
 
 <style scoped>
-.sign-in-backdrop { align-items: flex-start; overflow-y: auto; padding: 12vh 16px 16px; user-select: auto; }
-.sign-in-dialog .dialog-close { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; padding: 0; background: none; border: none; color: var(--muted); }
-.sign-in-dialog .dialog-close:hover { color: var(--bright); }
-.sign-in-tabs { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid var(--rule); }
-.sign-in-google { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40px; color: var(--bright); font-weight: 600; }
-.sign-in-or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12.5px; }
-.sign-in-or span { flex: 1; height: 1px; background: var(--rule); }
-.sign-in-note { color: var(--danger); }
-.sign-in-password { display: flex; gap: 8px; }
-.sign-in-password input { flex: 1; min-width: 0; }
+.sign-in-backdrop {
+  align-items: flex-start;
+  overflow-y: auto;
+  padding: 12vh 16px 16px;
+  user-select: auto;
+}
+.sign-in-dialog .dialog-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--muted);
+}
+.sign-in-dialog .dialog-close:hover {
+  color: var(--bright);
+}
+.sign-in-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.sign-in-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 40px;
+  color: var(--bright);
+  font-weight: 600;
+}
+.sign-in-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.sign-in-or span {
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
+.sign-in-note {
+  color: var(--danger);
+}
+.sign-in-password {
+  display: flex;
+  gap: 8px;
+}
+.sign-in-password input {
+  flex: 1;
+  min-width: 0;
+}
 /* a finger's target, as for every other button on a touch screen */
 @media (pointer: coarse) {
-  .sign-in-google { min-height: 44px; }
+  .sign-in-google {
+    min-height: 44px;
+  }
 }
 </style>

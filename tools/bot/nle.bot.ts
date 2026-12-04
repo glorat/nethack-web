@@ -15,9 +15,7 @@ let term: NleTerminal;
 const data = loadNhData();
 
 beforeEach(async () => {
-  game = sessionGame(
-    await Session.start({ name: "Bot", seed: 7, character: "role:Valkyrie,race:human,gender:female,align:neutral", options: BOT_OPTIONS }),
-  );
+  game = sessionGame(await Session.start({ name: "Bot", seed: 7, character: "role:Valkyrie,race:human,gender:female,align:neutral", options: BOT_OPTIONS }));
   const core = (globalThis as unknown as { nethackGlobal: { constants: Record<string, Record<string, number>> } }).nethackGlobal.constants;
   observer = new Observer(game, core.GLYPH.GLYPH_UNEXPLORED);
   term = new NleTerminal(data, { MG: core.MG, BL_MASK: core.BL_MASK });
@@ -38,8 +36,7 @@ async function press(keys: string): Promise<NleObservation> {
   return term.observation();
 }
 
-const screen = (o: NleObservation) =>
-  Array.from({ length: 24 }, (_, row) => String.fromCharCode(...o.tty_chars.slice(row * COLNO, (row + 1) * COLNO)));
+const screen = (o: NleObservation) => Array.from({ length: 24 }, (_, row) => String.fromCharCode(...o.tty_chars.slice(row * COLNO, (row + 1) * COLNO)));
 const text = (bytes: number[]) => new TextDecoder().decode(new Uint8Array(bytes.filter((b) => b))).trim();
 
 test("the hero is where blstats says, as NetHack 3.6 shows a Valkyrie, on the map and the terminal", async () => {
@@ -131,9 +128,7 @@ test("a text window longer than the screen turns its pages before it's dismissed
 });
 
 test("peaceful lists the squares whose monster the map marks peaceful", async () => {
-  const session = await (
-    await Session.start({ name: "Bot", seed: 7, wizard: true, character: "role:Valkyrie,race:human,gender:female,align:neutral", options: BOT_OPTIONS })
-  ).skipText();
+  const session = await (await Session.start({ name: "Bot", seed: 7, wizard: true, character: "role:Valkyrie,race:human,gender:female,align:neutral", options: BOT_OPTIONS })).skipText();
   const core = (globalThis as unknown as { nethackGlobal: { constants: Record<string, Record<string, number>> } }).nethackGlobal.constants;
   const peek = new Observer(session, core.GLYPH.GLYPH_UNEXPLORED);
   const t = new NleTerminal(data, { MG: core.MG, BL_MASK: core.BL_MASK });

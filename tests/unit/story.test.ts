@@ -12,7 +12,12 @@ test("each chronicle entry is a chapter, its kind from what the core says of it"
   expect(chapters.map((c) => c.kind)).toEqual(["feat", "descent", "feat", "event", "end"]);
   expect(chapters[4]).toEqual({ turn: 527, line: 914, text: "Killed by a dwarf", kind: "end" });
   // only the last entry is the end
-  expect(chaptersOf([{ turn: 1, line: 1, flags: 0x4000, text: "x" }, { turn: 2, line: 2, flags: 0x20, text: "y" }]).map((c) => c.kind)).toEqual(["event", "event"]);
+  expect(
+    chaptersOf([
+      { turn: 1, line: 1, flags: 0x4000, text: "x" },
+      { turn: 2, line: 2, flags: 0x20, text: "y" },
+    ]).map((c) => c.kind),
+  ).toEqual(["event", "event"]);
 });
 
 test("a link names where to start, by recording line or by turn, and whether to play on", () => {

@@ -25,7 +25,9 @@ const count = computed(() => earned(props.list).length);
       <!-- a scroller holding links isn't reachable by keyboard unless it's focusable itself -->
       <div class="achievements-groups" tabindex="0" role="region" aria-label="All achievements">
         <section v-for="g in shown.groups" :key="g.name">
-          <h3>{{ g.name }} <small>{{ `${g.items.filter((a) => a.earned).length} of ${g.items.length} earned` }}</small></h3>
+          <h3>
+            {{ g.name }} <small>{{ `${g.items.filter((a) => a.earned).length} of ${g.items.length} earned` }}</small>
+          </h3>
           <ul class="achievements">
             <AchievementRow v-for="a in g.items" :key="a.id" :a="a" />
           </ul>
@@ -40,8 +42,21 @@ const count = computed(() => earned(props.list).length);
 </template>
 
 <style scoped>
-.achievements-dialog { width: min(720px, 92vw); }
-.achievements-groups { overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
-.achievements-groups h3 { margin: 0 0 8px; font-size: 14px; }
-.achievements-groups h3 small { color: var(--muted); font-weight: normal; }
+.achievements-dialog {
+  width: min(720px, 92vw);
+}
+.achievements-groups {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.achievements-groups h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.achievements-groups h3 small {
+  color: var(--muted);
+  font-weight: normal;
+}
 </style>

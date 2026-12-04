@@ -96,7 +96,7 @@ export function fxDecoder(schemaText: string, soundNames: string): (words: Int32
   const named = (list: string[] | undefined, n: number) => (n >= 1 && list?.[n - 1]) || "";
   return (words) => {
     const events: FxEvent[] = [];
-    for (let at = 0; at < words.length; ) {
+    for (let at = 0; at < words.length;) {
       const [type, length, turn] = [words[at], words[at + 1], words[at + 2]];
       const schema = types[type - 1];
       if (schema === undefined || length < HEADER) throw new Error(`bad event record at ${at}: type ${type}, length ${length}`);

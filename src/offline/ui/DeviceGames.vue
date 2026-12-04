@@ -19,7 +19,9 @@ const replayable = lastGame() !== null;
       <ol class="device-scores">
         <li v-for="(s, i) in scores" :key="i" :class="ascended(s) ? 'ascended' : undefined">
           <strong>{{ s.points.toLocaleString() }}</strong>
-          <span>{{ s.name }} ({{ s.role }}-{{ s.race }}): <span class="death">{{ s.death }}</span></span>
+          <span
+            >{{ s.name }} ({{ s.role }}-{{ s.race }}): <span class="death">{{ s.death }}</span></span
+          >
           <small>{{ scoreDate(s) }}</small>
         </li>
       </ol>

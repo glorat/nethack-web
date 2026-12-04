@@ -204,8 +204,7 @@ export interface ShadowStatus {
 /** What a replay tells the page, besides the game's own events. */
 export type ReplayMessage =
   /** Everything a seek skipped over, all at once. */
-  | { type: "replay_state"; state: GameState }
-  | { type: "replay_progress"; progress: ReplayProgress };
+  { type: "replay_state"; state: GameState } | { type: "replay_progress"; progress: ReplayProgress };
 
 export interface ReplayProgress {
   turn: number;

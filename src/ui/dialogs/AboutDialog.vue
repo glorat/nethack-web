@@ -32,8 +32,8 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
       </p>
       <p>Modelled on <a href="https://github.com/glorat/nethack-cocoa" target="_blank" rel="noopener">nethack-cocoa</a>, the Cocoa interface by Bryce Cogswell and Dirk Zimmermann.</p>
       <p>
-        Painted tiles by Kevin Tam, derived from the NetHack tiles and distributed under the NetHack General Public License. Classic tiles from NetHack. Geoduck tiles by Robert M. Cook (Geoduck), used with
-        credit.
+        Painted tiles by Kevin Tam, derived from the NetHack tiles and distributed under the NetHack General Public License. Classic tiles from NetHack. Geoduck tiles by Robert M. Cook (Geoduck), used
+        with credit.
       </p>
       <div class="dialog-buttons">
         <button class="primary" @click="emit('close')">OK</button>
@@ -43,7 +43,14 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
 </template>
 
 <style scoped>
-.about-dialog { width: min(480px, 92vw); }
-.about-dialog p { margin: 0; line-height: 1.45; }
-.about-dialog a { color: var(--link); }
+.about-dialog {
+  width: min(480px, 92vw);
+}
+.about-dialog p {
+  margin: 0;
+  line-height: 1.45;
+}
+.about-dialog a {
+  color: var(--link);
+}
 </style>

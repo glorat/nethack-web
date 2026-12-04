@@ -25,5 +25,13 @@ const share = async () => {
 </template>
 
 <style scoped>
-.row-share { padding: 0; background: none; border: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.row-share {
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
 </style>

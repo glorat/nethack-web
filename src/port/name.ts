@@ -7,9 +7,7 @@ import type { GameMode } from "./modes";
 const PL_NSIZ = 32;
 
 export function playerName(typed: string): string {
-  return [...typed.trim().slice(0, PL_NSIZ - 1)]
-    .map((c, i) => (/[A-Za-z@-]/.test(c) || (/[0-9]/.test(c) && i > 0) ? c : "_"))
-    .join("");
+  return [...typed.trim().slice(0, PL_NSIZ - 1)].map((c, i) => (/[A-Za-z@-]/.test(c) || (/[0-9]/.test(c) && i > 0) ? c : "_")).join("");
 }
 
 // each mode keeps its own, so a name from one never turns up in the other

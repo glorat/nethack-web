@@ -30,8 +30,12 @@ const gone = (deleted: FinishedGame) => {
 </template>
 
 <style scoped>
-.online-scores li { grid-template-columns: 6em 1fr auto auto; }
+.online-scores li {
+  grid-template-columns: 6em 1fr auto auto;
+}
 @media (max-width: 900px) {
-  .online-scores li { grid-template-columns: 6.5em 1fr; }
+  .online-scores li {
+    grid-template-columns: 6.5em 1fr;
+  }
 }
 </style>

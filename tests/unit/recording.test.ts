@@ -23,8 +23,7 @@ test("text holding any character reads back as it was written", () => {
   expect(parseRecording(head).utcOffset).toBe(11 * 3600);
 });
 
-const item = (identifier: number, text: string) =>
-  ({ identifier, text, accelerator: "", groupAccelerator: "", attr: 0, color: 0, tile: -1, preselected: false });
+const item = (identifier: number, text: string) => ({ identifier, text, accelerator: "", groupAccelerator: "", attr: 0, color: 0, tile: -1, preselected: false });
 const menu = (items: ReturnType<typeof item>[]) => ({ kind: "menu" as const, how: "any" as const, prompt: "", items, unlisted: "?" });
 
 test("menu answers keep an empty choice apart from a cancelled menu", () => {
@@ -36,21 +35,48 @@ test("menu answers keep an empty choice apart from a cancelled menu", () => {
 
 test("a menu answer finds its items by their text, whatever number the core gives them now", () => {
   const then = menu([item(0, "Weapons"), item(5000, "a sword"), item(5008, "an apple"), item(5016, "an apple")]);
-  const rest = answerLine(then, { kind: "menu", selection: [{ identifier: 5016, count: 3 }, { identifier: 5000, count: -1 }, { identifier: 63, count: 1 }] }).slice(2);
+  const rest = answerLine(then, {
+    kind: "menu",
+    selection: [
+      { identifier: 5016, count: 3 },
+      { identifier: 5000, count: -1 },
+      { identifier: 63, count: 1 },
+    ],
+  }).slice(2);
   expect(rest).not.toMatch(/50\d\d/);
 
   const now = menu([item(0, "Weapons"), item(0, "an apple"), item(7000, "a new thing"), item(7008, "an apple"), item(7016, "a sword"), item(7024, "an apple")]);
-  expect(parseAnswer(now, rest)).toEqual({ kind: "menu", selection: [{ identifier: 7024, count: 3 }, { identifier: 7016, count: -1 }, { identifier: 63, count: 1 }] });
+  expect(parseAnswer(now, rest)).toEqual({
+    kind: "menu",
+    selection: [
+      { identifier: 7024, count: 3 },
+      { identifier: 7016, count: -1 },
+      { identifier: 63, count: 1 },
+    ],
+  });
   expect(() => parseAnswer(menu([item(1, "an apple")]), rest)).toThrow(/no item/);
 });
 
 const command = (c: { index: number; name: string }) => ({ ...c, description: "", autocompletes: false });
 
 test("an extended command is named, so a command added before it doesn't change what's replayed", () => {
-  const then = { kind: "ext_cmd" as const, commands: [{ index: 0, name: "pray" }, { index: 1, name: "quit" }].map(command) };
+  const then = {
+    kind: "ext_cmd" as const,
+    commands: [
+      { index: 0, name: "pray" },
+      { index: 1, name: "quit" },
+    ].map(command),
+  };
   const rest = answerLine(then, { kind: "ext_cmd", index: 1 }).slice(2);
   expect(rest).toBe('"quit"');
-  const now = { kind: "ext_cmd" as const, commands: [{ index: 0, name: "new" }, { index: 1, name: "pray" }, { index: 2, name: "quit" }].map(command) };
+  const now = {
+    kind: "ext_cmd" as const,
+    commands: [
+      { index: 0, name: "new" },
+      { index: 1, name: "pray" },
+      { index: 2, name: "quit" },
+    ].map(command),
+  };
   expect(parseAnswer(now, rest)).toEqual({ kind: "ext_cmd", index: 2 });
   expect(() => parseAnswer({ ...now, commands: [] }, rest)).toThrow(/no command/);
   expect(parseAnswer(now, answerLine(then, { kind: "ext_cmd", index: -1 }).slice(2))).toBeNull();

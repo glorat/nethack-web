@@ -108,5 +108,4 @@ describe("the share page", () => {
     expect(meta(html, "og:image")).toBe("https://nethack.app/social.jpg");
     expect(html).toContain("This game can't be shown");
   });
-
 });

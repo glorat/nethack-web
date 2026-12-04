@@ -2,15 +2,29 @@
 import type { MenuItem } from "../protocol";
 
 const PREFIXES = [
-  "a ", "an ", "the ", "blessed ", "cursed ", "uncursed ",
-  "very ", "thoroughly ", "rustproof ", "fireproof ", "corrodeproof ", "fixed ",
-  "rusty ", "burnt ", "corroded ", "rotted ", "partly eaten ",
+  "a ",
+  "an ",
+  "the ",
+  "blessed ",
+  "cursed ",
+  "uncursed ",
+  "very ",
+  "thoroughly ",
+  "rustproof ",
+  "fireproof ",
+  "corrodeproof ",
+  "fixed ",
+  "rusty ",
+  "burnt ",
+  "corroded ",
+  "rotted ",
+  "partly eaten ",
 ];
 
 /** "2 blessed +1 daggers" sorts as "daggers". */
 export function sortKey(title: string): string {
   let s = title;
-  for (let changed = true; changed; ) {
+  for (let changed = true; changed;) {
     changed = false;
     const number = /^[+-]?\d+ /.exec(s);
     if (number) {
@@ -36,9 +50,8 @@ function withoutDetail(text: string): string {
 /** The order to show `items` in: each run of items between headings sorted, headings left in place. */
 export function sortedOrder(items: MenuItem[]): number[] {
   const order = items.map((_, i) => i);
-  const byName = (a: number, b: number) =>
-    sortKey(withoutDetail(items[a].text)).localeCompare(sortKey(withoutDetail(items[b].text)), undefined, { sensitivity: "base" });
-  for (let start = 0; start < order.length; ) {
+  const byName = (a: number, b: number) => sortKey(withoutDetail(items[a].text)).localeCompare(sortKey(withoutDetail(items[b].text)), undefined, { sensitivity: "base" });
+  for (let start = 0; start < order.length;) {
     if (items[start].identifier === 0) {
       start++;
       continue;

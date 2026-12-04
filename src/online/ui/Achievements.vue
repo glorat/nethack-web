@@ -22,7 +22,9 @@ const close = () => {
 
 <template>
   <section v-if="list && count" class="frame landing-device" aria-labelledby="achievements">
-    <h2 class="frame-label" id="achievements">Your achievements <small>{{ `${count} of ${list.length} earned` }}</small></h2>
+    <h2 class="frame-label" id="achievements">
+      Your achievements <small>{{ `${count} of ${list.length} earned` }}</small>
+    </h2>
     <progress class="achievement-progress" :max="list.length" :value="count" aria-hidden="true" />
     <ul class="achievements">
       <AchievementRow v-for="a in latest(list, LATEST)" :key="a.id" :a="a" />
@@ -33,6 +35,21 @@ const close = () => {
 </template>
 
 <style scoped>
-.achievement-progress { display: block; width: 100%; height: 6px; margin: 0 0 12px; accent-color: var(--hp); }
-.link-button { margin-top: 12px; padding: 0; background: none; border: none; color: var(--link); font: inherit; text-decoration: underline; cursor: pointer; }
+.achievement-progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin: 0 0 12px;
+  accent-color: var(--hp);
+}
+.link-button {
+  margin-top: 12px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
 </style>

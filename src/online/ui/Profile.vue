@@ -44,7 +44,9 @@ const earnedGroups = computed(() => {
   </main>
   <main v-else class="page-main">
     <div class="page-head">
-      <h1>{{ found.handle }}<small v-if="mine"> (you)</small><small v-if="found.since !== undefined"> Playing since {{ day(found.since) }}</small></h1>
+      <h1>
+        {{ found.handle }}<small v-if="mine"> (you)</small><small v-if="found.since !== undefined"> Playing since {{ day(found.since) }}</small>
+      </h1>
       <a :href="scoresAddress()">All High Scores</a>
     </div>
     <section class="frame" aria-labelledby="record-label">
@@ -73,7 +75,9 @@ const earnedGroups = computed(() => {
       <ProgressChart :record="found" />
     </section>
     <section class="frame" aria-labelledby="top-label">
-      <h2 class="frame-label" id="top-label">Top games <small v-if="found.games > found.top.length">{{ `${found.top.length} of ${found.games.toLocaleString()}` }}</small></h2>
+      <h2 class="frame-label" id="top-label">
+        Top games <small v-if="found.games > found.top.length">{{ `${found.top.length} of ${found.games.toLocaleString()}` }}</small>
+      </h2>
       <ScoreTable v-if="found.top.length" :rows="found.top.map((g) => ({ ...g, handle: found!.handle }))" :player="false" :your-handle="null" />
       <p v-else class="empty">No scored games yet.</p>
     </section>
@@ -94,7 +98,15 @@ const earnedGroups = computed(() => {
 </template>
 
 <style scoped>
-.empty + p { margin-top: 8px; }
-.ach-group h3 { margin: 4px 0 8px; color: var(--muted); font: 600 12px var(--type); }
-.ach-group + .ach-group { margin-top: 14px; }
+.empty + p {
+  margin-top: 8px;
+}
+.ach-group h3 {
+  margin: 4px 0 8px;
+  color: var(--muted);
+  font: 600 12px var(--type);
+}
+.ach-group + .ach-group {
+  margin-top: 14px;
+}
 </style>

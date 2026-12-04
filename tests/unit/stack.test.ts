@@ -3,7 +3,15 @@ import { listsStack } from "../../src/port/stack";
 import type { MenuItem } from "../../src/protocol";
 
 const item = (text: string, more: Partial<MenuItem> = {}): MenuItem => ({
-  identifier: 97, accelerator: "a", groupAccelerator: "", attr: 0, color: 8, text, tile: 10, preselected: false, ...more,
+  identifier: 97,
+  accelerator: "a",
+  groupAccelerator: "",
+  attr: 0,
+  color: 8,
+  text,
+  tile: 10,
+  preselected: false,
+  ...more,
 });
 
 test("a menu of things with a stack in it lists a stack", () => {

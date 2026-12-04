@@ -62,7 +62,17 @@ const heading = computed(() => {
 </template>
 
 <style scoped>
-.period-note { margin: 0 0 4px; color: var(--muted); font-size: 12.5px; }
-.period-note + p { margin-top: 8px; }
-.see-also { margin: 14px 0 0; color: var(--muted); font-size: 12.5px; }
+.period-note {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.period-note + p {
+  margin-top: 8px;
+}
+.see-also {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
 </style>

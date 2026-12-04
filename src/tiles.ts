@@ -62,20 +62,11 @@ export function sheetForCell(sheet: TileSheet, width: number, height = width): D
   if (!ctx) return sheet;
   ctx.imageSmoothingQuality = "high";
   for (let row = 0; row < rows; row++)
-    for (let column = 0; column < sheet.columns; column++)
-      ctx.drawImage(sheet.image, column * sheet.width, row * sheet.height, sheet.width, sheet.height, column * width, row * height, width, height);
+    for (let column = 0; column < sheet.columns; column++) ctx.drawImage(sheet.image, column * sheet.width, row * sheet.height, sheet.width, sheet.height, column * width, row * height, width, height);
   return { image: canvas, width, height, columns: sheet.columns };
 }
 
-export function drawTile(
-  ctx: CanvasRenderingContext2D,
-  sheet: DrawableSheet,
-  tile: number,
-  dx: number,
-  dy: number,
-  width: number,
-  height = width,
-): void {
+export function drawTile(ctx: CanvasRenderingContext2D, sheet: DrawableSheet, tile: number, dx: number, dy: number, width: number, height = width): void {
   if (tile < 0) return;
   const sx = (tile % sheet.columns) * sheet.width;
   const sy = Math.floor(tile / sheet.columns) * sheet.height;
@@ -93,13 +84,7 @@ export function tileBox(sheet: Pick<TileSheet, "width" | "height">, width: numbe
 }
 
 /** CSS background for a tile shown in a DOM box of the given size. Small icons fill their box; larger portraits keep the tile's aspect. */
-export function tileStyle(
-  sheet: TileSheet,
-  tile: number,
-  width: number,
-  height = width,
-  fit: TileFit = width <= 32 && height <= 32 ? "fill" : "contain",
-): Record<string, string> {
+export function tileStyle(sheet: TileSheet, tile: number, width: number, height = width, fit: TileFit = width <= 32 && height <= 32 ? "fill" : "contain"): Record<string, string> {
   if (tile < 0) return {};
   if (fit === "fill") {
     const scaleX = width / sheet.width;

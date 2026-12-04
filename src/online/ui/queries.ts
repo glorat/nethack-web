@@ -45,7 +45,14 @@ export const useFinishedGames = (enabled: MaybeRefOrGetter<boolean>) =>
 
 /** One of the high score boards. */
 export const useBoard = (period: MaybeRefOrGetter<Period>) =>
-  useQuery({ key: () => ["board", toValue(period)], ...remembered(() => `board-${toValue(period)}`, "load the high scores", () => loadBoard(toValue(period))) });
+  useQuery({
+    key: () => ["board", toValue(period)],
+    ...remembered(
+      () => `board-${toValue(period)}`,
+      "load the high scores",
+      () => loadBoard(toValue(period)),
+    ),
+  });
 
 /** Who first earned each achievement. */
 export const useFirsts = () => useQuery({ key: ["firsts"], query: (): Promise<Firsts> => logged("load the firsts", loadFirsts)() });

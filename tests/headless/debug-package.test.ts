@@ -16,7 +16,10 @@ test("a package holds what it takes to replay the game, bones included, with no 
   await g.send("s".repeat(8));
   const data = Uint8Array.from({ length: 70000 }, (_, i) => i & 255);
   const hash = "a".repeat(64);
-  const recording = `${[...g.persisted].filter(([k]) => k.startsWith("replay/")).map(([, v]) => new TextDecoder().decode(v)).join("")}`;
+  const recording = `${[...g.persisted]
+    .filter(([k]) => k.startsWith("replay/"))
+    .map(([, v]) => new TextDecoder().decode(v))
+    .join("")}`;
 
   const made = buildDebugPackage({ recording, files: { "0Tester.0": data }, bones: { [hash]: data }, shadow: { state: "following", turn: 3 } });
   const read = readDebugPackage(made);

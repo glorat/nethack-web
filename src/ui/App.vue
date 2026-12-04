@@ -98,7 +98,11 @@ const replay = shallowRef<{ text: string | null; loading?: boolean } | null>(
   props.handedOver !== undefined ? { text: props.handedOver } : PLACE.page !== "watch" ? null : PLACE.mode === "online" ? { text: null, loading: !!watched } : { text: lastGame() },
 );
 const chapters = shallowRef<Chapter[]>([]);
-if (watched) loadChapters(watched).then((c) => (chapters.value = c), (e) => console.warn("couldn't load the game's chapters", e));
+if (watched)
+  loadChapters(watched).then(
+    (c) => (chapters.value = c),
+    (e) => console.warn("couldn't load the game's chapters", e),
+  );
 if (watched && props.handedOver === undefined)
   finishedGameRecording(watched).then(
     (text) => (replay.value = { text }),
@@ -434,8 +438,7 @@ const client = new GameClient({
     if (message.type === "replay_state") {
       state.value = message.state;
       stopMotions();
-    }
-    else replayProgress.value = message.progress;
+    } else replayProgress.value = message.progress;
   },
 });
 onBeforeUnmount(() => {
@@ -715,7 +718,9 @@ const textDone = (next?: KeyLike) => {
 
 <template>
   <div v-if="state.error" class="fatal">{{ state.error }}</div>
-  <div v-else-if="watched && replay && !replay.loading && !replay.text" class="fatal">This game can't be watched. If it ended just now, try again in a few minutes. <a :href="LANDING_PATH">Back to the home page</a></div>
+  <div v-else-if="watched && replay && !replay.loading && !replay.text" class="fatal">
+    This game can't be watched. If it ended just now, try again in a few minutes. <a :href="LANDING_PATH">Back to the home page</a>
+  </div>
   <div v-else-if="gameLost" class="fatal">Sorry, this game can't be brought back. <a :href="mode?.newGameAddress()">Start a new game</a></div>
   <div v-else-if="!sheet" class="loading">Loading tiles…</div>
   <div v-else-if="!playing" class="loading">Loading…</div>
@@ -754,7 +759,12 @@ const textDone = (next?: KeyLike) => {
           ref="mapView"
         >
           <template #controls>
-            <button class="map-button" :aria-label="view.soundOn.value ? 'Turn Sound Off' : 'Turn Sound On'" :title="view.soundOn.value ? 'Turn Sound Off' : 'Turn Sound On'" @click="view.setSoundOn(!view.soundOn.value)">
+            <button
+              class="map-button"
+              :aria-label="view.soundOn.value ? 'Turn Sound Off' : 'Turn Sound On'"
+              :title="view.soundOn.value ? 'Turn Sound Off' : 'Turn Sound On'"
+              @click="view.setSoundOn(!view.soundOn.value)"
+            >
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
                 <path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor" />
                 <path v-if="view.soundOn.value" d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.5a6 6 0 0 1 0 9" stroke-linecap="round" />
@@ -763,7 +773,10 @@ const textDone = (next?: KeyLike) => {
             </button>
             <button class="map-button" aria-label="Settings" title="Settings" :disabled="!settingsAllowed" @click="settingsOpen = true">
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3">
-                <path d="M13.10 6.23 L15.03 6.46 L15.03 9.54 L13.10 9.77 L12.86 10.36 L14.06 11.88 L11.88 14.06 L10.36 12.86 L9.77 13.10 L9.54 15.03 L6.46 15.03 L6.23 13.10 L5.64 12.86 L4.12 14.06 L1.94 11.88 L3.14 10.36 L2.90 9.77 L0.97 9.54 L0.97 6.46 L2.90 6.23 L3.14 5.64 L1.94 4.12 L4.12 1.94 L5.64 3.14 L6.23 2.90 L6.46 0.97 L9.54 0.97 L9.77 2.90 L10.36 3.14 L11.88 1.94 L14.06 4.12 L12.86 5.64Z" stroke-linejoin="round" />
+                <path
+                  d="M13.10 6.23 L15.03 6.46 L15.03 9.54 L13.10 9.77 L12.86 10.36 L14.06 11.88 L11.88 14.06 L10.36 12.86 L9.77 13.10 L9.54 15.03 L6.46 15.03 L6.23 13.10 L5.64 12.86 L4.12 14.06 L1.94 11.88 L3.14 10.36 L2.90 9.77 L0.97 9.54 L0.97 6.46 L2.90 6.23 L3.14 5.64 L1.94 4.12 L4.12 1.94 L5.64 3.14 L6.23 2.90 L6.46 0.97 L9.54 0.97 L9.77 2.90 L10.36 3.14 L11.88 1.94 L14.06 4.12 L12.86 5.64Z"
+                  stroke-linejoin="round"
+                />
                 <circle cx="8" cy="8" r="2.2" />
               </svg>
             </button>
@@ -843,12 +856,36 @@ const textDone = (next?: KeyLike) => {
 
 <style scoped>
 /* the Settings panel's edges */
-.game { position: relative; }
-.main-area { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.game {
+  position: relative;
+}
+.main-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
 /* as the map's own zoom buttons */
-.map-button { width: 28px; padding: 2px 0; opacity: 0.8; display: inline-flex; align-items: center; justify-content: center; }
-.fatal { color: var(--danger); white-space: pre-wrap; font-family: var(--mono); padding: 24px; }
-.overlay-note { position: fixed; bottom: 12px; left: 12px; color: var(--muted); }
+.map-button {
+  width: 28px;
+  padding: 2px 0;
+  opacity: 0.8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.fatal {
+  color: var(--danger);
+  white-space: pre-wrap;
+  font-family: var(--mono);
+  padding: 24px;
+}
+.overlay-note {
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  color: var(--muted);
+}
 .server-waiting {
   position: fixed;
   top: 8px;

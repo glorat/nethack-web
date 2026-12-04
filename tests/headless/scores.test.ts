@@ -36,8 +36,7 @@ async function doppelgangers(saves?: Map<string, Uint8Array>) {
   }
   for (let i = 0; i < 40 && !g.ended; i++) {
     await g.send("s");
-    while (g.prompt && g.prompt.kind !== "poskey" && !g.ended)
-      await (g.prompt.kind === "text" ? g.dismiss() : g.prompt.kind === "menu" ? g.answer({ kind: "menu", selection: [] }) : g.yn("n"));
+    while (g.prompt && g.prompt.kind !== "poskey" && !g.ended) await (g.prompt.kind === "text" ? g.dismiss() : g.prompt.kind === "menu" ? g.answer({ kind: "menu", selection: [] }) : g.yn("n"));
   }
   return g;
 }

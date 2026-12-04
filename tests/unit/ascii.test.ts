@@ -23,12 +23,18 @@ function recorder() {
     fillRect: (...args: number[]) => calls.push(`fillRect:${args.join(",")}`),
     fillText: (text: string) => calls.push(`text:${text}`),
     set font(_v: string) {},
-    set fillStyle(v: string) { fillStyle = v; },
-    set strokeStyle(v: string) { fillStyle = v; },
+    set fillStyle(v: string) {
+      fillStyle = v;
+    },
+    set strokeStyle(v: string) {
+      fillStyle = v;
+    },
     set globalAlpha(_v: number) {},
     set textAlign(_v: CanvasTextAlign) {},
     set textBaseline(_v: CanvasTextBaseline) {},
-    set lineWidth(v: number) { lineWidth = v; },
+    set lineWidth(v: number) {
+      lineWidth = v;
+    },
   } as unknown as CanvasRenderingContext2D;
   return { ctx, calls, style: () => fillStyle };
 }
@@ -48,7 +54,12 @@ test("ANSI shades fill the cell without a glyph bitmap", () => {
 });
 
 test("one-eighth blocks are cell-snapped, not font glyphs", () => {
-  for (const [char, rect] of [["\u2581", "fillRect:0,28,14,4"], ["\u258f", "fillRect:0,0,2,32"], ["\u2594", "fillRect:0,0,14,4"], ["\u2595", "fillRect:12,0,2,32"]] as const) {
+  for (const [char, rect] of [
+    ["\u2581", "fillRect:0,28,14,4"],
+    ["\u258f", "fillRect:0,0,2,32"],
+    ["\u2594", "fillRect:0,0,14,4"],
+    ["\u2595", "fillRect:12,0,2,32"],
+  ] as const) {
     const { ctx, calls } = recorder();
     drawSymbol(ctx, cell, char, 7, 0, 0);
     expect(calls).toContain(rect);
@@ -77,10 +88,8 @@ test("ordinary characters still use the chosen text font", () => {
 // Every active Unicode symbol in Enhanced1/2 (dat/symbols). Plus every byte of the IBM/ASCII and DEC
 // mappings below, this covers every symbol a symset can put on the map.
 const UTF8_SYMBOLS = [
-  0x00a4, 0x00b7, 0x03a8, 0x03a9, 0x03be, 0x2020, 0x2248, 0x224b, 0x2261, 0x2264, 0x2265,
-  0x2299, 0x2320, 0x2500, 0x2502, 0x250c, 0x2510, 0x2514, 0x2518, 0x251c, 0x2524, 0x252c,
-  0x2534, 0x253c, 0x2550, 0x2551, 0x2554, 0x2557, 0x255a, 0x255d, 0x2560, 0x2563, 0x2566,
-  0x2569, 0x256c, 0x2581, 0x258f, 0x2591, 0x2592, 0x2594, 0x2595, 0x2601, 0x2660, 0x2980,
+  0x00a4, 0x00b7, 0x03a8, 0x03a9, 0x03be, 0x2020, 0x2248, 0x224b, 0x2261, 0x2264, 0x2265, 0x2299, 0x2320, 0x2500, 0x2502, 0x250c, 0x2510, 0x2514, 0x2518, 0x251c, 0x2524, 0x252c, 0x2534, 0x253c,
+  0x2550, 0x2551, 0x2554, 0x2557, 0x255a, 0x255d, 0x2560, 0x2563, 0x2566, 0x2569, 0x256c, 0x2581, 0x258f, 0x2591, 0x2592, 0x2594, 0x2595, 0x2601, 0x2660, 0x2980,
 ];
 
 test("every symbol of every 8-bit and UTF-8 symset has a renderer branch", () => {
@@ -92,12 +101,20 @@ test("every symbol of every 8-bit and UTF-8 symset has a renderer branch", () =>
     const { ctx, calls } = recorder();
     drawSymbol(ctx, cell, symbol, 7, 0, 0);
     if (ch >= 0x2500 && ch <= 0x257f) {
-      expect(calls.some((c) => c.startsWith("fillRect:") || c.startsWith("stroke:")), `box ${ch.toString(16)}`).toBe(true);
+      expect(
+        calls.some((c) => c.startsWith("fillRect:") || c.startsWith("stroke:")),
+        `box ${ch.toString(16)}`,
+      ).toBe(true);
     } else if (ch === 0x2591 || ch === 0x2592 || ch === 0x2593 || ch === 0x00b7 || [0x2581, 0x258f, 0x2594, 0x2595].includes(ch)) {
-      expect(calls.some((c) => c.startsWith("fillRect:")), `symbol ${ch.toString(16)}`).toBe(true);
+      expect(
+        calls.some((c) => c.startsWith("fillRect:")),
+        `symbol ${ch.toString(16)}`,
+      ).toBe(true);
     } else {
-      expect(calls.some((c) => c.startsWith("text:")), `text ${ch.toString(16)}`).toBe(true);
+      expect(
+        calls.some((c) => c.startsWith("text:")),
+        `text ${ch.toString(16)}`,
+      ).toBe(true);
     }
   }
 });
-

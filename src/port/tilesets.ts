@@ -67,7 +67,6 @@ export function tileSheetProblem(pixelWidth: number, pixelHeight: number, size: 
   if (pixelWidth <= 0 || pixelHeight <= 0) return "It isn't an image that can be read.";
   if (!size) return "The tile size couldn't be worked out. Put it at the end of the file name, e.g. tiles32.png or tiles10x20.png.";
   const tiles = Math.floor(pixelWidth / size.width) * Math.floor(pixelHeight / size.height);
-  if (tiles < TILES_NEEDED)
-    return `It has ${tiles} tiles of ${size.width}x${size.height} pixels, but this version of NetHack needs ${TILES_NEEDED}. It was probably made for an older version.`;
+  if (tiles < TILES_NEEDED) return `It has ${tiles} tiles of ${size.width}x${size.height} pixels, but this version of NetHack needs ${TILES_NEEDED}. It was probably made for an older version.`;
   return null;
 }

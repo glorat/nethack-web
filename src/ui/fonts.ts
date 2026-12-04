@@ -1,10 +1,25 @@
 // Monospaced fonts to offer for the ASCII map: the browser can't list the fonts installed, so these are
 // the common ones, kept to those this machine has, plus the bundled map font.
 const CANDIDATES = [
-  "Menlo", "Monaco", "SF Mono", "Courier New", "Courier", "Andale Mono",
-  "Consolas", "Cascadia Mono", "Lucida Console",
-  "DejaVu Sans Mono", "Liberation Mono", "Ubuntu Mono", "Noto Sans Mono",
-  "Fira Code", "Fira Mono", "JetBrains Mono", "Source Code Pro", "IBM Plex Mono", "Roboto Mono",
+  "Menlo",
+  "Monaco",
+  "SF Mono",
+  "Courier New",
+  "Courier",
+  "Andale Mono",
+  "Consolas",
+  "Cascadia Mono",
+  "Lucida Console",
+  "DejaVu Sans Mono",
+  "Liberation Mono",
+  "Ubuntu Mono",
+  "Noto Sans Mono",
+  "Fira Code",
+  "Fira Mono",
+  "JetBrains Mono",
+  "Source Code Pro",
+  "IBM Plex Mono",
+  "Roboto Mono",
   "JuliaMono",
 ];
 

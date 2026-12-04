@@ -38,115 +38,115 @@ interface Painter {
  * `d` double. This is a direct table of Ghostty's linesChar calls.
  */
 const LINES: Record<number, string> = {
-  0x2500: '.l.l',
-  0x2501: '.h.h',
-  0x2502: 'l.l.',
-  0x2503: 'h.h.',
-  0x250c: '.ll.',
-  0x250d: '.hl.',
-  0x250e: '.lh.',
-  0x250f: '.hh.',
-  0x2510: '..ll',
-  0x2511: '..lh',
-  0x2512: '..hl',
-  0x2513: '..hh',
-  0x2514: 'll..',
-  0x2515: 'lh..',
-  0x2516: 'hl..',
-  0x2517: 'hh..',
-  0x2518: 'l..l',
-  0x2519: 'l..h',
-  0x251a: 'h..l',
-  0x251b: 'h..h',
-  0x251c: 'lll.',
-  0x251d: 'lhl.',
-  0x251e: 'hll.',
-  0x251f: 'llh.',
-  0x2520: 'hlh.',
-  0x2521: 'hhl.',
-  0x2522: 'lhh.',
-  0x2523: 'hhh.',
-  0x2524: 'l.ll',
-  0x2525: 'l.lh',
-  0x2526: 'h.ll',
-  0x2527: 'l.hl',
-  0x2528: 'h.hl',
-  0x2529: 'h.lh',
-  0x252a: 'l.hh',
-  0x252b: 'h.hh',
-  0x252c: '.lll',
-  0x252d: '.llh',
-  0x252e: '.hll',
-  0x252f: '.hlh',
-  0x2530: '.lhl',
-  0x2531: '.lhh',
-  0x2532: '.hhl',
-  0x2533: '.hhh',
-  0x2534: 'll.l',
-  0x2535: 'll.h',
-  0x2536: 'lh.l',
-  0x2537: 'lh.h',
-  0x2538: 'hl.l',
-  0x2539: 'hl.h',
-  0x253a: 'hh.l',
-  0x253b: 'hh.h',
-  0x253c: 'llll',
-  0x253d: 'lllh',
-  0x253e: 'lhll',
-  0x253f: 'lhlh',
-  0x2540: 'hlll',
-  0x2541: 'llhl',
-  0x2542: 'hlhl',
-  0x2543: 'hllh',
-  0x2544: 'hhll',
-  0x2545: 'llhh',
-  0x2546: 'lhhl',
-  0x2547: 'hhlh',
-  0x2548: 'lhhh',
-  0x2549: 'hlhh',
-  0x254a: 'hhhl',
-  0x254b: 'hhhh',
-  0x2550: '.d.d',
-  0x2551: 'd.d.',
-  0x2552: '.dl.',
-  0x2553: '.ld.',
-  0x2554: '.dd.',
-  0x2555: '..ld',
-  0x2556: '..dl',
-  0x2557: '..dd',
-  0x2558: 'ld..',
-  0x2559: 'dl..',
-  0x255a: 'dd..',
-  0x255b: 'l..d',
-  0x255c: 'd..l',
-  0x255d: 'd..d',
-  0x255e: 'ldl.',
-  0x255f: 'dld.',
-  0x2560: 'ddd.',
-  0x2561: 'l.ld',
-  0x2562: 'd.dl',
-  0x2563: 'd.dd',
-  0x2564: '.dld',
-  0x2565: '.ldl',
-  0x2566: '.ddd',
-  0x2567: 'ld.d',
-  0x2568: 'dl.l',
-  0x2569: 'dd.d',
-  0x256a: 'ldld',
-  0x256b: 'dldl',
-  0x256c: 'dddd',
-  0x2574: '...l',
-  0x2575: 'l...',
-  0x2576: '.l..',
-  0x2577: '..l.',
-  0x2578: '...h',
-  0x2579: 'h...',
-  0x257a: '.h..',
-  0x257b: '..h.',
-  0x257c: '.h.l',
-  0x257d: 'l.h.',
-  0x257e: '.l.h',
-  0x257f: 'h.l.',
+  0x2500: ".l.l",
+  0x2501: ".h.h",
+  0x2502: "l.l.",
+  0x2503: "h.h.",
+  0x250c: ".ll.",
+  0x250d: ".hl.",
+  0x250e: ".lh.",
+  0x250f: ".hh.",
+  0x2510: "..ll",
+  0x2511: "..lh",
+  0x2512: "..hl",
+  0x2513: "..hh",
+  0x2514: "ll..",
+  0x2515: "lh..",
+  0x2516: "hl..",
+  0x2517: "hh..",
+  0x2518: "l..l",
+  0x2519: "l..h",
+  0x251a: "h..l",
+  0x251b: "h..h",
+  0x251c: "lll.",
+  0x251d: "lhl.",
+  0x251e: "hll.",
+  0x251f: "llh.",
+  0x2520: "hlh.",
+  0x2521: "hhl.",
+  0x2522: "lhh.",
+  0x2523: "hhh.",
+  0x2524: "l.ll",
+  0x2525: "l.lh",
+  0x2526: "h.ll",
+  0x2527: "l.hl",
+  0x2528: "h.hl",
+  0x2529: "h.lh",
+  0x252a: "l.hh",
+  0x252b: "h.hh",
+  0x252c: ".lll",
+  0x252d: ".llh",
+  0x252e: ".hll",
+  0x252f: ".hlh",
+  0x2530: ".lhl",
+  0x2531: ".lhh",
+  0x2532: ".hhl",
+  0x2533: ".hhh",
+  0x2534: "ll.l",
+  0x2535: "ll.h",
+  0x2536: "lh.l",
+  0x2537: "lh.h",
+  0x2538: "hl.l",
+  0x2539: "hl.h",
+  0x253a: "hh.l",
+  0x253b: "hh.h",
+  0x253c: "llll",
+  0x253d: "lllh",
+  0x253e: "lhll",
+  0x253f: "lhlh",
+  0x2540: "hlll",
+  0x2541: "llhl",
+  0x2542: "hlhl",
+  0x2543: "hllh",
+  0x2544: "hhll",
+  0x2545: "llhh",
+  0x2546: "lhhl",
+  0x2547: "hhlh",
+  0x2548: "lhhh",
+  0x2549: "hlhh",
+  0x254a: "hhhl",
+  0x254b: "hhhh",
+  0x2550: ".d.d",
+  0x2551: "d.d.",
+  0x2552: ".dl.",
+  0x2553: ".ld.",
+  0x2554: ".dd.",
+  0x2555: "..ld",
+  0x2556: "..dl",
+  0x2557: "..dd",
+  0x2558: "ld..",
+  0x2559: "dl..",
+  0x255a: "dd..",
+  0x255b: "l..d",
+  0x255c: "d..l",
+  0x255d: "d..d",
+  0x255e: "ldl.",
+  0x255f: "dld.",
+  0x2560: "ddd.",
+  0x2561: "l.ld",
+  0x2562: "d.dl",
+  0x2563: "d.dd",
+  0x2564: ".dld",
+  0x2565: ".ldl",
+  0x2566: ".ddd",
+  0x2567: "ld.d",
+  0x2568: "dl.l",
+  0x2569: "dd.d",
+  0x256a: "ldld",
+  0x256b: "dldl",
+  0x256c: "dddd",
+  0x2574: "...l",
+  0x2575: "l...",
+  0x2576: ".l..",
+  0x2577: "..l.",
+  0x2578: "...h",
+  0x2579: "h...",
+  0x257a: ".h..",
+  0x257b: "..h.",
+  0x257c: ".h.l",
+  0x257d: "l.h.",
+  0x257e: ".l.h",
+  0x257f: "h.l.",
 };
 
 function decodeLines(encoded: string): Lines {
@@ -376,17 +376,7 @@ function dashVertical(p: Painter, count: number, thickness: number): void {
   }
 }
 
-function strokeLine(
-  ctx: CanvasRenderingContext2D,
-  left: number,
-  top: number,
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  thickness: number,
-  color: string,
-): void {
+function strokeLine(ctx: CanvasRenderingContext2D, left: number, top: number, x0: number, y0: number, x1: number, y1: number, thickness: number, color: string): void {
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(left + x0, top + y0);
@@ -403,29 +393,9 @@ function diagonal(p: Painter, downRight: boolean): void {
   const slopeX = Math.min(1, width / height);
   const slopeY = Math.min(1, height / width);
   if (downRight) {
-    strokeLine(
-      p.ctx,
-      p.left,
-      p.top,
-      -0.5 * slopeX,
-      -0.5 * slopeY,
-      width + 0.5 * slopeX,
-      height + 0.5 * slopeY,
-      thickness,
-      p.color,
-    );
+    strokeLine(p.ctx, p.left, p.top, -0.5 * slopeX, -0.5 * slopeY, width + 0.5 * slopeX, height + 0.5 * slopeY, thickness, p.color);
   } else {
-    strokeLine(
-      p.ctx,
-      p.left,
-      p.top,
-      width + 0.5 * slopeX,
-      -0.5 * slopeY,
-      -0.5 * slopeX,
-      height + 0.5 * slopeY,
-      thickness,
-      p.color,
-    );
+    strokeLine(p.ctx, p.left, p.top, width + 0.5 * slopeX, -0.5 * slopeY, -0.5 * slopeX, height + 0.5 * slopeY, thickness, p.color);
   }
 }
 
@@ -441,50 +411,22 @@ function arc(p: Painter, corner: "tl" | "tr" | "bl" | "br"): void {
   if (corner === "tl") {
     p.ctx.moveTo(p.left + centerX, p.top);
     p.ctx.lineTo(p.left + centerX, p.top + centerY - r);
-    p.ctx.bezierCurveTo(
-      p.left + centerX,
-      p.top + centerY - s * r,
-      p.left + centerX - s * r,
-      p.top + centerY,
-      p.left + centerX - r,
-      p.top + centerY,
-    );
+    p.ctx.bezierCurveTo(p.left + centerX, p.top + centerY - s * r, p.left + centerX - s * r, p.top + centerY, p.left + centerX - r, p.top + centerY);
     p.ctx.lineTo(p.left, p.top + centerY);
   } else if (corner === "tr") {
     p.ctx.moveTo(p.left + centerX, p.top);
     p.ctx.lineTo(p.left + centerX, p.top + centerY - r);
-    p.ctx.bezierCurveTo(
-      p.left + centerX,
-      p.top + centerY - s * r,
-      p.left + centerX + s * r,
-      p.top + centerY,
-      p.left + centerX + r,
-      p.top + centerY,
-    );
+    p.ctx.bezierCurveTo(p.left + centerX, p.top + centerY - s * r, p.left + centerX + s * r, p.top + centerY, p.left + centerX + r, p.top + centerY);
     p.ctx.lineTo(p.left + width, p.top + centerY);
   } else if (corner === "bl") {
     p.ctx.moveTo(p.left + centerX, p.top + height);
     p.ctx.lineTo(p.left + centerX, p.top + centerY + r);
-    p.ctx.bezierCurveTo(
-      p.left + centerX,
-      p.top + centerY + s * r,
-      p.left + centerX - s * r,
-      p.top + centerY,
-      p.left + centerX - r,
-      p.top + centerY,
-    );
+    p.ctx.bezierCurveTo(p.left + centerX, p.top + centerY + s * r, p.left + centerX - s * r, p.top + centerY, p.left + centerX - r, p.top + centerY);
     p.ctx.lineTo(p.left, p.top + centerY);
   } else {
     p.ctx.moveTo(p.left + centerX, p.top + height);
     p.ctx.lineTo(p.left + centerX, p.top + centerY + r);
-    p.ctx.bezierCurveTo(
-      p.left + centerX,
-      p.top + centerY + s * r,
-      p.left + centerX + s * r,
-      p.top + centerY,
-      p.left + centerX + r,
-      p.top + centerY,
-    );
+    p.ctx.bezierCurveTo(p.left + centerX, p.top + centerY + s * r, p.left + centerX + s * r, p.top + centerY, p.left + centerX + r, p.top + centerY);
     p.ctx.lineTo(p.left + width, p.top + centerY);
   }
   p.ctx.strokeStyle = p.color;
@@ -498,16 +440,7 @@ function arc(p: Painter, corner: "tl" | "tr" | "bl" | "br"): void {
  * Draw a U+2500-U+257F box glyph. Returns false for a codepoint Ghostty does
  * not sprite-render.
  */
-export function drawBoxGlyph(
-  ctx: CanvasRenderingContext2D,
-  symbol: string,
-  left: number,
-  top: number,
-  width: number,
-  height: number,
-  color: string,
-  thickness = width / 8,
-): boolean {
+export function drawBoxGlyph(ctx: CanvasRenderingContext2D, symbol: string, left: number, top: number, width: number, height: number, color: string, thickness = width / 8): boolean {
   const ch = symbol.codePointAt(0) ?? 0;
   if (ch < 0x2500 || ch > 0x257f) return false;
 

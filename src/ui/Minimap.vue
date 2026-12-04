@@ -79,6 +79,10 @@ const up = () => (dragging = false);
 
 <style scoped>
 .minimap {
-  display: block; flex: none; margin: 8px auto; cursor: crosshair; touch-action: none;
+  display: block;
+  flex: none;
+  margin: 8px auto;
+  cursor: crosshair;
+  touch-action: none;
 }
 </style>

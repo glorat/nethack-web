@@ -28,5 +28,8 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
 </template>
 
 <style scoped>
-.settings-dialog { width: min(900px, 94vw); max-width: none; }
+.settings-dialog {
+  width: min(900px, 94vw);
+  max-width: none;
+}
 </style>

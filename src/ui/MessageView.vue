@@ -27,6 +27,8 @@ const clicked = (m: Message) => {
 
 <template>
   <div ref="list" class="messages">
-    <div v-for="m in messages" :key="m.id" :class="classOf(m)" :title="m.id === pinned ? 'Kept in view. Click to let it scroll away.' : undefined" @click="clicked(m)">{{ m.text }}<HintMarker v-if="!m.separator" :id="messageHint(m.text)" /></div>
+    <div v-for="m in messages" :key="m.id" :class="classOf(m)" :title="m.id === pinned ? 'Kept in view. Click to let it scroll away.' : undefined" @click="clicked(m)">
+      {{ m.text }}<HintMarker v-if="!m.separator" :id="messageHint(m.text)" />
+    </div>
   </div>
 </template>

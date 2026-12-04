@@ -30,7 +30,10 @@ test("a page starting inside a section clears the pinned heading", () => {
 });
 
 test("pages are not capped; all rows that fit stay on one page", () => {
-  const points = scrollPoints(Array.from({ length: 54 }, (_, i) => row(i * 24)), 2000);
+  const points = scrollPoints(
+    Array.from({ length: 54 }, (_, i) => row(i * 24)),
+    2000,
+  );
   expect(points).toEqual([{ row: 0, top: 0 }]);
 });
 

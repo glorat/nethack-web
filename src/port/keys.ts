@@ -126,10 +126,24 @@ export class ArrowChords {
 
 // indices into the core's direction keys: W NW N NE E SE S SW down up
 const DIRECTION_INDEX: Record<string, number> = {
-  ArrowLeft: 0, Home: 1, ArrowUp: 2, PageUp: 3, ArrowRight: 4, PageDown: 5, ArrowDown: 6, End: 7,
+  ArrowLeft: 0,
+  Home: 1,
+  ArrowUp: 2,
+  PageUp: 3,
+  ArrowRight: 4,
+  PageDown: 5,
+  ArrowDown: 6,
+  End: 7,
 };
 const KEYPAD_INDEX: Record<string, number> = {
-  Numpad4: 0, Numpad7: 1, Numpad8: 2, Numpad9: 3, Numpad6: 4, Numpad3: 5, Numpad2: 6, Numpad1: 7,
+  Numpad4: 0,
+  Numpad7: 1,
+  Numpad8: 2,
+  Numpad9: 3,
+  Numpad6: 4,
+  Numpad3: 5,
+  Numpad2: 6,
+  Numpad1: 7,
 };
 
 /**

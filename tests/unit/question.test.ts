@@ -3,7 +3,15 @@ import { isQuestion, splitFields } from "../../src/port/question";
 import type { MenuItem } from "../../src/protocol";
 
 const answer = (text: string, more: Partial<MenuItem> = {}): MenuItem => ({
-  identifier: 1, accelerator: "a", groupAccelerator: "", attr: 0, color: 8, text, tile: -1, preselected: false, ...more,
+  identifier: 1,
+  accelerator: "a",
+  groupAccelerator: "",
+  attr: 0,
+  color: 8,
+  text,
+  tile: -1,
+  preselected: false,
+  ...more,
 });
 const line = (text: string) => answer(text, { identifier: 0, accelerator: "" });
 
@@ -14,7 +22,12 @@ test("two to four short answers make a question", () => {
 
 test("one answer, five, a long one or columns don't", () => {
   expect(isQuestion("one", [answer("Yes")])).toBe(false);
-  expect(isQuestion("one", ["a", "b", "c", "d", "e"].map((t) => answer(t)))).toBe(false);
+  expect(
+    isQuestion(
+      "one",
+      ["a", "b", "c", "d", "e"].map((t) => answer(t)),
+    ),
+  ).toBe(false);
   expect(isQuestion("one", [answer("Yes"), answer("x".repeat(41))])).toBe(false);
   expect(isQuestion("one", [answer("Yes"), answer("No\tReally")])).toBe(false);
 });
@@ -22,7 +35,12 @@ test("one answer, five, a long one or columns don't", () => {
 test("an answer is measured without its padding, and spaced-out columns count as columns", () => {
   expect(isQuestion("one", [answer("Yes"), answer(`  ${"x".repeat(40)}  `)])).toBe(true);
   expect(isQuestion("one", [answer("Yes"), answer("No      (default)")])).toBe(false);
-  expect(isQuestion("one", ["a", "b", "c", "d"].map((t) => answer(t)))).toBe(true);
+  expect(
+    isQuestion(
+      "one",
+      ["a", "b", "c", "d"].map((t) => answer(t)),
+    ),
+  ).toBe(true);
 });
 
 test("columns are split at tabs and at runs of spaces that don't follow a sentence", () => {

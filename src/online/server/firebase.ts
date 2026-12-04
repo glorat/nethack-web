@@ -109,10 +109,7 @@ async function publicRequest<Output>(method: string, input: object): Promise<Out
  * What coming back from Google came to. An account that's already someone's is left alone: by its Google account,
  * held so signing in to it needs no second trip; by its address, which then signs in with a password.
  */
-export type SignInReturn =
-  | { kind: "none" | "signed in" }
-  | { kind: "taken"; byGoogle: boolean; email: string | null }
-  | { kind: "password account"; email: string | null };
+export type SignInReturn = { kind: "none" | "signed in" } | { kind: "taken"; byGoogle: boolean; email: string | null } | { kind: "password account"; email: string | null };
 
 let googleAccount: OAuthCredential | null = null;
 
@@ -270,8 +267,7 @@ export const achievements = () => userRequest<{ achievements: Achievement[] }>("
 /** Anyone may ask; the player gets their own game as soon as it ends, and others once it has been scored. */
 export const watchGame = (input: { game: string; sentAt: number }) => publicRequest<{ recording: string } | null>("watchGame", input);
 
-export const seed = (input: { game: string; turn: number; inject?: boolean; sentAt: number }) =>
-  userRequest<{ seed: number; now: number; validTurns: number; askAheadTurns: number }>("seed", input);
+export const seed = (input: { game: string; turn: number; inject?: boolean; sentAt: number }) => userRequest<{ seed: number; now: number; validTurns: number; askAheadTurns: number }>("seed", input);
 
 export async function writeBatch(game: string, id: string, lines: string, sentAt: number): Promise<WriteResult> {
   const uid = await signedIn();
