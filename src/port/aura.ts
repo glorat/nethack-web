@@ -1,19 +1,15 @@
 /** What shows over the hero's head while a status lasts: the worst of those that have one. */
 export type HeadAura = "asleep" | "stunned" | "confused";
-/** How the hero's own picture changes while a status lasts: the worse of the two. */
-export type PictureAura = "stoning" | "paralyzed";
+/** The colour the hero turns while a status lasts: the worst of those that have one. */
+export type Tint = "stoning" | "slimed" | "sick" | "paralyzed";
 
 export interface HeroAura {
   head: HeadAura | null;
-  picture: PictureAura | null;
+  tint: Tint | null;
   /** Hands glowing, ready to confuse the next monster hit. */
   glow: boolean;
-  /** Levitating or flying: air stirring under the feet. */
+  /** Levitating or flying: a shadow and a glow on the floor below. */
   air: boolean;
-  /** Turning into green slime: slime dripping off. */
-  slime: boolean;
-  /** Ill or food poisoned: bubbles rising. */
-  sick: boolean;
 }
 
 // worst first: helpless, then staggering, then muddled
@@ -23,8 +19,12 @@ const HEAD: [string, HeadAura][] = [
   ["STUN", "stunned"],
   ["CONF", "confused"],
 ];
-const PICTURE: [string, PictureAura][] = [
+// worst first: the deadly countdowns, quickest first, then helpless
+const TINT: [string, Tint][] = [
   ["STONE", "stoning"],
+  ["SLIME", "slimed"],
+  ["TERMILL", "sick"],
+  ["FOODPOIS", "sick"],
   ["PARLYZ", "paralyzed"],
 ];
 
@@ -33,11 +33,9 @@ export function heroAura(conditions: string[]): HeroAura | null {
   const has = (c: string) => conditions.includes(c);
   const aura: HeroAura = {
     head: HEAD.find(([c]) => has(c))?.[1] ?? null,
-    picture: PICTURE.find(([c]) => has(c))?.[1] ?? null,
+    tint: TINT.find(([c]) => has(c))?.[1] ?? null,
     glow: has("GLOWHANDS"),
     air: has("LEV") || has("FLY"),
-    slime: has("SLIME"),
-    sick: has("TERMILL") || has("FOODPOIS"),
   };
   return Object.values(aura).some(Boolean) ? aura : null;
 }
