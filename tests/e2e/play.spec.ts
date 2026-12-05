@@ -545,6 +545,25 @@ for (const [option, keys] of [
     expect(typed.slice(-2).join(" ")).toBe(keys);
   });
 
+for (const [option, codes] of [
+  ["!number_pad", "75 75"],
+  ["number_pad:1", "184 184"],
+] as const)
+  test(`with ${option} Shift with the arrows and the keypad runs`, async ({ page }) => {
+    await page.addInitScript((option) => localStorage.setItem("nethack.options", `OPTIONS=${option}\n`), option);
+    const name = `Run${Date.now() % 100000}`;
+    await startGame(page, name);
+    await page.keyboard.press("Shift+ArrowUp");
+    await untilCommand(page);
+    await page.evaluate(() => {
+      for (const type of ["keydown", "keyup"]) window.dispatchEvent(new KeyboardEvent(type, { key: "8", code: "Numpad8", shiftKey: true }));
+    });
+    await untilCommand(page);
+    const typed = (await recording(page, name)).match(/^\d+ k (\d+)$/gm)!.map((l) => l.split(" ")[2]);
+    expect(typed.slice(-2).join(" ")).toBe(codes);
+    await expect(page.locator(".messages")).not.toContainText(/unknown command/i);
+  });
+
 for (const [option, keys] of [
   ["!number_pad", ". k"],
   ["number_pad:1", "5 8"],
