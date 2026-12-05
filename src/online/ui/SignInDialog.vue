@@ -11,6 +11,10 @@ const props = defineProps<{
   /** The player's games here, which a new account keeps and signing in leaves behind. */
   games: number;
   start: SignInStart;
+  /** Over a game in progress: New Account only, as signing in would leave the game behind, and the game's keys kept from it. */
+  inGame?: boolean;
+  /** What has to happen before the page leaves for Google. */
+  beforeLeaving?: () => Promise<void>;
 }>();
 const emit = defineEmits<{ profile: [profile: Profile]; close: [] }>();
 
@@ -26,6 +30,8 @@ const dialog = ref<HTMLDivElement | null>(null);
 const verifying = computed(() => props.profile.email !== null && !props.profile.signedIn);
 
 const onKey = (e: KeyboardEvent) => {
+  // the game listens on window, and keys typed here aren't for it
+  if (props.inGame) e.stopPropagation();
   if (e.key !== "Escape") return;
   e.preventDefault();
   emit("close");
@@ -70,7 +76,7 @@ const google = () => {
   busy.value = true;
   note.value = "";
   // making an account leaves for Google; signing in to one Google has just found doesn't
-  (tab.value === "new" ? createAccountWithGoogle() : signInWithGoogle().then(() => location.reload())).catch((e) => fail(e, true));
+  (tab.value === "new" ? (props.beforeLeaving?.() ?? Promise.resolve()).then(createAccountWithGoogle) : signInWithGoogle().then(() => location.reload())).catch((e) => fail(e, true));
 };
 const sendReset = () => {
   note.value = "";
@@ -103,8 +109,8 @@ const gamesSwapped = (n: number) =>
 
 <template>
   <div class="dialog-backdrop sign-in-backdrop">
-    <div ref="dialog" class="frame sign-in-dialog" role="dialog" aria-modal="true" aria-labelledby="sign-in-title">
-      <h2 class="frame-label" id="sign-in-title">{{ verifying ? "Check your email" : "Account" }}</h2>
+    <div ref="dialog" :class="[inGame ? 'dialog' : 'frame', 'sign-in-dialog']" role="dialog" aria-modal="true" aria-labelledby="sign-in-title">
+      <h2 :class="inGame ? 'dialog-title' : 'frame-label'" id="sign-in-title">{{ verifying ? "Check your email" : inGame ? "New Account" : "Account" }}</h2>
       <button type="button" class="dialog-close" aria-label="Close" @click="emit('close')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <path d="M6 6l12 12M18 6L6 18" />
@@ -112,7 +118,7 @@ const gamesSwapped = (n: number) =>
       </button>
       <VerifyEmail v-if="verifying" :email="profile.email!" @profile="(p) => emit('profile', p)" />
       <template v-else>
-        <div class="sign-in-tabs" role="tablist" aria-label="Account">
+        <div v-if="!inGame" class="sign-in-tabs" role="tablist" aria-label="Account">
           <button
             v-for="t in TABS"
             :key="t"
@@ -127,10 +133,10 @@ const gamesSwapped = (n: number) =>
             @keydown="arrow($event, t)"
           >{{ t === "new" ? "New Account" : "Sign In" }}</button>
         </div>
-        <div id="sign-in-panel" role="tabpanel" :aria-labelledby="tabId(tab)">
+        <div id="sign-in-panel" :role="inGame ? undefined : 'tabpanel'" :aria-labelledby="inGame ? undefined : tabId(tab)">
           <form class="sign-in-panel" @submit.prevent="submit">
             <p v-if="games > 0">{{ tab === "new" ? gamesKept(games) : gamesSwapped(games) }}</p>
-            <button type="button" class="sign-in-google" :disabled="busy" @click="google">
+            <button type="button" class="sign-in-google" :data-first="inGame ? '' : undefined" :disabled="busy" @click="google">
               <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
                 <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z" />
                 <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
@@ -140,7 +146,7 @@ const gamesSwapped = (n: number) =>
             <div class="sign-in-or" aria-hidden="true"><span />or<span /></div>
             <p v-if="note" class="sign-in-note" role="alert">
               {{ note }}
-              <button v-if="taken" type="button" class="link-inline" @click="signInInstead">Sign In Instead</button>
+              <button v-if="taken && !inGame" type="button" class="link-inline" @click="signInInstead">Sign In Instead</button>
             </p>
             <label for="sign-in-email">Email</label>
             <input id="sign-in-email" v-model="email" type="email" required autocomplete="username" />
@@ -156,6 +162,7 @@ const gamesSwapped = (n: number) =>
             <p v-if="reset === 'sent'" role="status">If {{ email }} has an account, an email to set a new password is on its way.</p>
             <p v-if="reset === 'needs email'" role="alert">Enter your email, then choose Reset Password.</p>
             <p v-if="reset === 'failed'" role="alert">Couldn't send it. Check the email, and try again.</p>
+            <p v-if="inGame" class="sign-in-aside">Already have an account? Sign in to it after this game.</p>
           </form>
         </div>
       </template>
@@ -164,6 +171,8 @@ const gamesSwapped = (n: number) =>
 </template>
 
 <style scoped>
+.sign-in-dialog { position: relative; }
+.sign-in-dialog .dialog-title { margin: 0; font-size: 1em; }
 .sign-in-backdrop { align-items: flex-start; overflow-y: auto; padding: 12vh 16px 16px; user-select: auto; }
 .sign-in-dialog .dialog-close { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; padding: 0; background: none; border: none; color: var(--muted); }
 .sign-in-dialog .dialog-close:hover { color: var(--bright); }
@@ -172,6 +181,7 @@ const gamesSwapped = (n: number) =>
 .sign-in-or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12.5px; }
 .sign-in-or span { flex: 1; height: 1px; background: var(--rule); }
 .sign-in-note { color: var(--danger); }
+.sign-in-aside { color: var(--muted); font-size: 12.5px; }
 .sign-in-password { display: flex; gap: 8px; }
 .sign-in-password input { flex: 1; min-width: 0; }
 /* a finger's target, as for every other button on a touch screen */
