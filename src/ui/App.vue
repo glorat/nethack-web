@@ -7,16 +7,9 @@ import { playerName, savedName } from "../port/name";
 import { BASE_OPTIONS, configFile, keptOption, OPTIONS_KEY, savedOptions, savedOptionsFile, saveOptions as keepOptions } from "../port/options";
 import { DEFAULT_TILE_SET } from "../port/tilesets";
 import { applyEvents, initialState, nextBatch } from "../port/state";
-import { heroAura } from "../port/aura";
-import { FLOATER_MS, type Floater, floatersFor, StatusFloats, statusFloaters } from "../port/floaters";
-import { type Dying, DYING_MS, dyingFor } from "../port/dying";
-import { LUNGE_MS, type Motion, motionsFor, SHAKE_MS } from "../port/motion";
-import { type Walk, walksFor } from "../port/walk";
-import { useShown } from "./shown";
-import { levelGained } from "../port/status-header";
 import { SoundChooser, soundPack, type SoundPackId } from "../port/sound-packs";
 import { packFiles, playLoop, playSounds, preloadSounds, setVolumes, wakeSounds } from "./sounds";
-import type { Answer, GameEvent, GameRequest, ReplayProgress, ShadowStatus, StatusValue } from "../protocol";
+import type { Answer, GameRequest, ReplayProgress, ShadowStatus } from "../protocol";
 import { buildDebugPackage, debugPackageName, namedBones } from "../port/debug-package";
 import { isHighScoreList } from "../port/high-score-list";
 import { homeAddress, placeOf, playAddress } from "../port/modes";
@@ -65,6 +58,7 @@ import { useShortcuts } from "./game/shortcuts";
 import type { SettingsPage } from "./game/settings";
 import { useTileSets } from "./game/tile-sets";
 import { DEFAULT_CELL, saveAscii, savedAscii, useViewSettings } from "./game/view-settings";
+import { useMapEffects } from "./game/map-effects";
 
 const props = defineProps<{
   /** The recording of the game this page just played, to replay in place of what the address asks for. */
@@ -275,90 +269,21 @@ const sendKey = (k: KeyLike) => {
   if (code !== null) sendCode(code);
 };
 
-const floaters = useShown<Floater>();
-const showFloaters = (added: Floater[]) => floaters.show(added, FLOATER_MS);
-// where the hero stands: each step the core reports, a run's and travel's too, and the cursor whenever the game waits
-// for the player but not while a square is picked; null on arriving on a level until one of those says
-const heroAt = shallowRef<{ x: number; y: number } | null>(null);
-const aura = computed(() => {
-  // a replay asks the page nothing, so until the hero steps its cursor is all there is
-  const at = heroAt.value ?? (replay.value ? state.value.cursor : null);
-  if (!view.statusAuras.value || !at || state.value.gameOver !== null) return null;
-  const shown = heroAura((state.value.status.BL_CONDITION?.text ?? "").split(" ").filter(Boolean));
-  return shown && { ...shown, ...at };
+const effects = useMapEffects(state, view, () => !!replay.value, (level, at) => {
+  mapView.value?.showBanner("Level Up!", `Experience level ${level}`);
+  if (at) mapView.value?.showRing(at.x, at.y);
 });
-const statusFloats = new StatusFloats();
-const floatStatus = (status: Record<string, StatusValue>) => {
-  const from = statusFloats.float(status);
-  const at = state.value.cursor;
-  if (from && at) showFloaters(statusFloaters(from, status, at, { statuses: view.statusChanges.value, xp: view.xpGained.value }, floaters.shown.value, performance.now(), Math.random));
-  const level = from && levelGained(from, status);
-  if (level) {
-    mapView.value?.showBanner("Level Up!", `Experience level ${level}`);
-    if (at) mapView.value?.showRing(at.x, at.y);
-  }
-};
-
-const dying = useShown<Dying>();
-const showDying = (added: Dying[]) => {
-  if (view.animateDeaths.value) dying.show(added, DYING_MS);
-};
-
-const motions = useShown<Motion>();
-// when the lunges already started have all ended
-let lungesEnd = 0;
-const showMotions = (added: Motion[]) => {
-  if (!view.animateAttacks.value) return;
-  const now = performance.now();
-  for (const m of added) if (m.kind === "lunge") lungesEnd = Math.max(lungesEnd, now + m.delay + LUNGE_MS);
-  motions.show(added, (m) => (m.kind === "lunge" ? LUNGE_MS : SHAKE_MS), (m) => m.delay);
-};
-const walks = useShown<Walk>();
-// when the last walk began, to keep the next up with it
-let lastWalk = 0;
-const showWalks = (events: GameEvent[]) => {
-  if (!view.animateMovement.value) return;
-  const now = performance.now();
-  const added = walksFor(events, state.value.map, now - lastWalk);
-  if (!added.length) return;
-  lastWalk = now;
-  // a creature walks one way at a time
-  walks.drop((w) => added.some((a) => a.mon === w.mon));
-  walks.show(added, (w) => w.ms);
-};
-const stopMotions = () => {
-  motions.clear();
-  walks.clear();
-  lungesEnd = 0;
-};
 
 const client = new GameClient({
   events: (events) => {
-    const died = dyingFor(events, state.value.map);
-    const moved = motionsFor(events, state.value.map, lungesEnd - performance.now());
-    showWalks(events);
+    const map = state.value.map;
     state.value = applyEvents(state.value, events);
+    effects.events(events, map);
     mode?.events(events);
     for (const e of events) {
       if (e.type === "bell") beep();
-      if (e.type === "fx") {
-        for (const fx of e.events) if (fx.kind === "move" && fx.mon === 0) heroAt.value = { x: fx.x, y: fx.y };
-        if (view.combatNumbers.value) showFloaters(floatersFor(e.events, floaters.shown.value, performance.now(), Math.random));
-        if (hearEffects.value) for (const fx of e.events) void playSounds(sounds.event(view.soundPack.value, fx));
-      }
-      if (e.type === "status") {
-        if (e.past) statusFloats.seen(e.fields);
-        // a replay asks the page for no commands, so its changes float as they come
-        else if (replay.value) floatStatus(e.fields);
-      }
+      if (e.type === "fx" && hearEffects.value) for (const fx of e.events) void playSounds(sounds.event(view.soundPack.value, fx));
       if (e.type === "message" && !e.past && hearEffects.value) void playSounds(sounds.message(view.soundPack.value, e.text));
-      // on another level, or seen afresh, the squares they rose from are gone
-      if (e.type === "map_clear") {
-        heroAt.value = null;
-        floaters.clear();
-        dying.clear();
-        stopMotions();
-      }
       if (e.type === "game_lost") gameLost.value = true;
       if (e.type === "text_size") view.optionsTextSize(e.size, e.atStart);
       // a replayed game's options are its player's, not to be kept as this one's
@@ -391,20 +316,13 @@ const client = new GameClient({
         shadow.lines(e.lines, e.atPrompt);
       }
     }
-    // after any clear of the map above, which would take them with it
-    showDying(died);
-    showMotions(moved);
   },
   seedWanted: (id, turn) => {
     void mode?.seed(turn).then((answer) => answer && client.seedReply(id, answer));
   },
   request: (id, request) => {
-    // the changes since the game last waited for the player float up as it waits again, so a run, travel, rest or
-    // count shows where it ended up rather than each step; not while picking a square, when the cursor isn't the hero
-    if (request.kind !== "poskey" || request.commandKey) {
-      floatStatus(state.value.status);
-      heroAt.value = state.value.cursor;
-    }
+    // not while picking a square, when the cursor isn't the hero
+    if (request.kind !== "poskey" || request.commandKey) effects.waiting();
     if (unseen) {
       unseen = false;
       typeAhead = [];
@@ -456,9 +374,7 @@ const client = new GameClient({
   replay: (message) => {
     if (message.type === "replay_state") {
       state.value = message.state;
-      statusFloats.seen(message.state.status);
-      heroAt.value = null;
-      stopMotions();
+      effects.jumped();
     }
     else replayProgress.value = message.progress;
   },
@@ -766,11 +682,7 @@ const textDone = (next?: KeyLike) => {
         </header>
         <MapView
           :state="state"
-          :floaters="floaters.shown.value"
-          :aura="aura"
-          :dying="dying.shown.value"
-          :walks="walks.shown.value"
-          :motions="motions.shown.value"
+          :effects="effects.shown.value"
           :sheet="sheet"
           :cell="cell"
           :scale="cell / DEFAULT_CELL"

@@ -5,7 +5,8 @@ import { tooltipText, wikiTerm, wikiUrl } from "../port/describe";
 import { useTooltip } from "./tooltip";
 import { COLNO, ROWNO, type GameState } from "../port/state";
 import { FLOATER_MS, type Floater } from "../port/floaters";
-import { type Dying, DYING_MS } from "../port/dying";
+import type { MapEffects } from "./game/map-effects";
+import { DYING_MS } from "../port/dying";
 import { LUNGE_MS, type Motion, SHAKE_MS } from "../port/motion";
 import { drawTile, sheetForCell, type TileSheet } from "../tiles";
 import { asciiCell, type AsciiFont, MAP_BACKGROUND } from "./ascii";
@@ -16,7 +17,6 @@ import { centerOn, clipAround } from "./scroll";
 import petMarkUrl from "./petmark.png";
 import type { Viewport } from "../port/minimap";
 import { coast } from "../port/slide";
-import type { HeroAura } from "../port/aura";
 import type { Walk } from "../port/walk";
 import AuraView from "./AuraView.vue";
 import { MOTION_TINTS } from "./aura-tints";
@@ -24,16 +24,8 @@ import { type Shown, useShown } from "./shown";
 
 const props = defineProps<{
   state: GameState;
-  /** Hits, misses and the hero's damage rising from their squares. */
-  floaters: Shown<Floater>[];
-  /** What shows on the hero while a status lasts, and where the hero stands; drawn only with tiles. */
-  aura: (HeroAura & { x: number; y: number }) | null;
-  /** Monsters just killed, fading from their squares. */
-  dying: Shown<Dying>[];
-  /** Creatures walking from square to square, while they do. */
-  walks: Shown<Walk>[];
-  /** Creatures lunging at what they attack or shaking as they're hurt; drawn only with tiles, as NetHack Modern does. */
-  motions: Shown<Motion>[];
+  /** The aura, walks and motions are drawn only with tiles, as NetHack Modern does. */
+  effects: MapEffects;
   sheet: TileSheet;
   cell: number;
   /** How far the map is zoomed from its starting size. */
@@ -141,10 +133,13 @@ const sizeOf = (f: Floater) => (f.kind === "status" || f.kind === "ended" ? stat
 const tiles = computed(() => (text.value ? null : sheetForCell(props.sheet, width.value, height.value)));
 // by square, the one that moves there first, while the square still shows that creature; with tiles only, not on the
 // Rogue level's text
+// each list on its own, so a floater coming or going doesn't count as the motions or walks changing, which redraws the map
+const motions = computed(() => props.effects.motions);
+const walks = computed(() => props.effects.walks);
 const moving = computed(() => {
   const bySquare = new Map<number, Shown<Motion>>();
   if (!tiles.value || symbols.value) return bySquare;
-  for (const m of props.motions) {
+  for (const m of motions.value) {
     const at = m.y * COLNO + m.x;
     if (!bySquare.has(at) && props.state.map[at]?.glyph === m.cell.glyph) bySquare.set(at, m);
   }
@@ -157,7 +152,7 @@ const stillMap = () => !props.animateMovement || matchMedia("(prefers-reduced-mo
 const walking = computed(() => {
   const bySquare = new Map<number, Shown<Walk>>();
   if (!tiles.value || symbols.value || stillMap()) return bySquare;
-  for (const w of props.walks) {
+  for (const w of walks.value) {
     const end = w.path.at(-1)!;
     const at = end.y * COLNO + end.x;
     if (!moving.value.has(at) && props.state.map[at]?.glyph === w.cell.glyph) bySquare.set(at, w);
@@ -205,18 +200,19 @@ const showRing = (x: number, y: number) => rings.show([{ x, y }], RING_MS);
 const ms = (n: number) => `${n}ms`;
 const lengths = { floater: ms(FLOATER_MS), dying: ms(DYING_MS), lunge: ms(LUNGE_MS), shake: ms(SHAKE_MS), ring: ms(RING_MS), banner: ms(BANNER_MS) };
 // the hero's aura, drawn with tiles only, as the creatures' motions are
-const auraCell = computed(() => (props.aura ? (props.state.map[props.aura.y * COLNO + props.aura.x] ?? null) : null));
+const aura = computed(() => props.effects.aura);
+const auraCell = computed(() => (aura.value ? (props.state.map[aura.value.y * COLNO + aura.value.x] ?? null) : null));
 // hidden rather than taken away while the hero lunges or shakes off its square, so stone doesn't start again from the feet
-const auraAway = computed(() => !!props.aura && moving.value.has(props.aura.y * COLNO + props.aura.x));
+const auraAway = computed(() => !!aura.value && moving.value.has(aura.value.y * COLNO + aura.value.x));
 const auraCursor = computed(() => {
-  const { aura, state } = props;
-  return aura && state.cursor?.x === aura.x && state.cursor.y === aura.y ? cursorStroke.value : null;
+  const { cursor } = props.state;
+  return aura.value && cursor?.x === aura.value.x && cursor.y === aura.value.y ? cursorStroke.value : null;
 });
 const heroWalk = computed(() => [...walking.value.values()].find((w) => w.mon === 0) ?? null);
 // the hero lunging or shaking, coloured as its aura colours it
 const motionTint = (m: Motion) => {
-  const { aura } = props;
-  return aura?.tint && m.x === aura.x && m.y === aura.y ? MOTION_TINTS[aura.tint] : null;
+  const a = aura.value;
+  return a?.tint && m.x === a.x && m.y === a.y ? MOTION_TINTS[a.tint] : null;
 };
 
 // BL_HP is the polymorphed form's while polymorphed, as Cocoa's u.mh
@@ -587,7 +583,7 @@ const searchWiki = (term: string) => {
           @mousemove="move"
           @mouseleave="cancelTooltip"
         />
-        <CellSprite v-for="d in dying" :key="d.id" :cell="d.cell" :look="look" whole class="dying" :style="{ left: `${d.x * width}px`, top: `${d.y * height}px` }" />
+        <CellSprite v-for="d in effects.dying" :key="d.id" :cell="d.cell" :look="look" whole class="dying" :style="{ left: `${d.x * width}px`, top: `${d.y * height}px` }" />
         <CellSprite
           v-for="m in moving.values()"
           :key="m.id"
@@ -607,7 +603,7 @@ const searchWiki = (term: string) => {
         />
         <AuraView v-if="aura && tiles && !symbols" :aura="aura" :cell="auraCell" :look="look" :away="auraAway" :cursor="auraCursor" :walk="heroWalk" />
         <span
-          v-for="f in floaters"
+          v-for="f in effects.floaters"
           :key="f.id"
           class="floater"
           :class="[f.kind, f.severity]"
