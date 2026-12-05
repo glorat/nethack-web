@@ -106,7 +106,7 @@ export class ArrowChords {
     this.held = null;
     if (held) {
       const both = diagonal(held.key, k.key);
-      if (both && bareArrow(k)) return [{ ...k, key: both, code: undefined }];
+      if (both && bareArrow(k) && !!k.shiftKey === !!held.shiftKey) return [{ ...k, key: both, code: undefined }];
       return [held, k];
     }
     if (bareArrow(k)) {
@@ -132,13 +132,15 @@ const KEYPAD_INDEX: Record<string, number> = {
   Numpad4: 0, Numpad7: 1, Numpad8: 2, Numpad9: 3, Numpad6: 4, Numpad3: 5, Numpad2: 6, Numpad1: 7,
 };
 
+const pointed = (e: KeyLike): number | undefined => (e.code ? KEYPAD_INDEX[e.code] : undefined) ?? DIRECTION_INDEX[e.key];
+
 /**
  * A key where the core reads its direction keys, for a command or at a direction prompt: arrows and the keypad
  * go the way they point whatever number_pad says, keypad 5 is self or rest (but see commandInputKey) and keypad Enter is Return; others as keyCode.
  */
 export function directionKey(e: KeyLike, directions: string): number | null {
   if (e.metaKey) return null;
-  const at = (e.code ? KEYPAD_INDEX[e.code] : undefined) ?? DIRECTION_INDEX[e.key];
+  const at = pointed(e);
   if (at !== undefined && directions[at]) return directions.charCodeAt(at);
   if (e.code === "Numpad5") return ".".charCodeAt(0);
   if (e.code === "NumpadEnter") return 13;
@@ -147,9 +149,13 @@ export function directionKey(e: KeyLike, directions: string): number | null {
 
 /**
  * A key typed as a command: as directionKey, except that with number_pad on keypad 5 is the core's own 5, the
- * movement prefix the help describes.
+ * movement prefix the help describes, and Shift with an arrow or the keypad runs, as the core's Windows console
+ * does: the upper-case letter, or with number_pad on the meta digit.
  */
 export function commandInputKey(e: KeyLike, directions: string): number | null {
   if (e.code === "Numpad5" && !e.metaKey && /\d/.test(directions[0] ?? "")) return "5".charCodeAt(0);
-  return directionKey(e, directions);
+  const code = directionKey(e, directions);
+  if (code === null || !e.shiftKey || e.ctrlKey || e.altKey || pointed(e) === undefined) return code;
+  const key = String.fromCharCode(code);
+  return /\d/.test(key) ? code | 0x80 : key.toUpperCase().charCodeAt(0);
 }

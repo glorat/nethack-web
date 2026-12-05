@@ -111,6 +111,31 @@ test("as a command keypad 5 is the core's 5 with number_pad on, and rests with i
   expect(String.fromCharCode(commandInputKey(event("8", { code: "Numpad8" }), "47896321><")!)).toBe("8");
 });
 
+test("as a command Shift with an arrow or the keypad runs, in the core's run key for number_pad", () => {
+  const shift = { shiftKey: true };
+  const run = (e: KeyLike, directions: string) => commandInputKey(e, directions);
+  expect(run(event("ArrowLeft", shift), "hykulnjb><")).toBe("H".charCodeAt(0));
+  expect(run(event("4", { ...shift, code: "Numpad4" }), "hykulnjb><")).toBe("H".charCodeAt(0));
+  expect(run(event("Home", { ...shift, code: "Numpad7" }), "hzkulnjb><")).toBe("Z".charCodeAt(0));
+  expect(run(event("ArrowLeft", shift), "47896321><")).toBe(0x80 | "4".charCodeAt(0));
+  expect(run(event("9", { ...shift, code: "Numpad9" }), "41236987><")).toBe(0x80 | "3".charCodeAt(0));
+  // other modifiers and other keys are as before
+  expect(run(event("ArrowLeft", { ctrlKey: true, shiftKey: true }), "hykulnjb><")).toBe("h".charCodeAt(0));
+  expect(run(event("H", shift), "hykulnjb><")).toBe("H".charCodeAt(0));
+  expect(run(event("$", { ...shift, code: "Digit4" }), "47896321><")).toBe("$".charCodeAt(0));
+  // a direction prompt takes no run
+  expect(directionKey(event("ArrowLeft", shift), "hykulnjb><")).toBe("h".charCodeAt(0));
+});
+
+test("two shifted arrows run diagonally, and an arrow shifted alone stays apart", () => {
+  const chords = new ArrowChords();
+  chords.down(event("ArrowLeft", { shiftKey: true }));
+  const [both] = chords.down(event("ArrowUp", { shiftKey: true }));
+  expect(commandInputKey(both, "hykulnjb><")).toBe("Y".charCodeAt(0));
+  chords.down(event("ArrowLeft", { shiftKey: true }));
+  expect(chords.down(event("ArrowUp")).map((e) => e.key)).toEqual(["ArrowLeft", "ArrowUp"]);
+});
+
 test("macOS's Option keys give meta commands from the key pressed, not the character Option makes", () => {
   const option = (key: string, code: string, shiftKey = false) => keyCode({ key, code, shiftKey, ctrlKey: false, altKey: true, metaKey: false });
   expect(option("¬", "KeyL")).toBe(0x80 | "l".charCodeAt(0));
