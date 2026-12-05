@@ -18,6 +18,7 @@ import { offlineMode } from "../offline/ui/mode";
 import { downloadRecording, downloadText, lastTurnIn, replayable } from "../port/recording";
 import { shadowWanted } from "../port/shadow";
 import { onlineMode } from "../online/ui/mode";
+import SignInNote from "../online/ui/SignInNote.vue";
 import { watchedGame } from "../online/results";
 import { type Chapter, loadChapters, startingPoint } from "../online/story";
 import { finishedGameRecording } from "../online/server/api";
@@ -680,6 +681,7 @@ const textDone = (next?: KeyLike) => {
           <EquipmentView :equipment="state.equipment" :inventory="state.inventory" :sheet="sheet" @choose="chooseItem" />
           <MessageView :messages="state.messages" :batch="state.batch" :let-go="state.letGo" @let-go="letGo" />
         </header>
+        <SignInNote v-if="mode?.kind === 'online'" :status="state.status" :ready="commanding" :over="state.gameOver !== null" :before-leaving="() => mode!.leaving()" />
         <MapView
           :state="state"
           :effects="effects.shown.value"

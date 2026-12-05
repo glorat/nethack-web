@@ -12,6 +12,11 @@ const gameId = (page: Page) => page.evaluate(() => document.documentElement.data
 
 async function untilPlaying(page: Page, name: string, mode: "online" | "offline" = "online") {
   await page.goto(mode === "online" ? "/online/" : "/offline/");
+  const play = page.getByRole("button", { name: mode === "online" ? /^Play Online/ : /^Play Offline/ });
+  await play.waitFor();
+  // a name kept from before is shown in place of the field
+  const change = page.getByRole("button", { name: "Change Name" });
+  if (await change.isVisible()) await change.click();
   await page.getByLabel("Who are you?").fill(name);
   if (mode === "online") {
     await page.getByRole("button", { name: "Play Online" }).click();
@@ -1050,6 +1055,185 @@ test("a Google account that already has an account is left alone, then signed in
   expect(new URL(other.url()).port).toBe("5199");
   await expect(other.locator(".landing-bar .account")).toHaveText("Signed In", { timeout: 20_000 });
   await second.close();
+});
+
+/**
+ * This month's high scores as given to the game page, and the least score its note is due at: a fresh game's 0, unless
+ * a test asks for the real minimum.
+ */
+async function noteBoard(page: Page, points: number[], from: number | null = 0) {
+  await page.addInitScript((from) => (from === null ? localStorage.removeItem("nethack.signInNoteFrom") : localStorage.setItem("nethack.signInNoteFrom", String(from))), from);
+  await page.route("**/v1/leaderboard/month.json", (route) =>
+    route.fulfill({ json: { entries: points.map((p, i) => ({ player: `p${i}`, handle: null, result: { points: p, name: "x", death: "died", turns: 1 } })) } }),
+  );
+}
+
+const note = (page: Page) => page.getByRole("region", { name: "Your place on the high scores" });
+const turn = (page: Page) => page.locator(".stat").filter({ has: page.locator(".stat-label").getByText("T", { exact: true }) });
+
+test("a game that would make this month's high scores offers an anonymous player an account, and Not Now puts it away for that game", async ({ page }) => {
+  await online(page);
+  await noteBoard(page, [5000, 4000]);
+  await untilPlaying(page, `Nt${Date.now() % 100000}`);
+  await expect(note(page)).toContainText("This game would be 3rd on this month's high scores, as Anonymous. Make an account to put your handle on it.");
+  // it takes no keys: the game goes on beneath it
+  const before = await turn(page).innerText();
+  await pass(page, 2);
+  await expect(turn(page)).not.toHaveText(before);
+  await expect(note(page)).toBeVisible();
+
+  await note(page).getByRole("button", { name: "Not Now" }).click();
+  await expect(note(page)).toHaveCount(0);
+  const game = await gameId(page);
+  await expect.poll(async () => (await stored(page, game)).length, { timeout: 10_000 }).toBeGreaterThan(0);
+  await page.waitForTimeout(1200);
+  await page.reload();
+  await page.locator(".stats-title").waitFor({ timeout: 15_000 });
+  await afterPrompts(page);
+  await pass(page, 1);
+  await expect(note(page)).toHaveCount(0);
+});
+
+test("the note waits for a score in this month's top 10", async ({ page }) => {
+  await online(page);
+  // ten games ahead of it
+  await noteBoard(page, Array.from({ length: 10 }, () => 5000));
+  await untilPlaying(page, `Nf${Date.now() % 100000}`);
+  await pass(page, 2);
+  await expect(note(page)).toHaveCount(0);
+});
+
+test("the note waits for 1,000 points, however short this month's list", async ({ page }) => {
+  await online(page);
+  await noteBoard(page, [], null);
+  await untilPlaying(page, `Ng${Date.now() % 100000}`);
+  await pass(page, 2);
+  await expect(note(page)).toHaveCount(0);
+});
+
+test("an offline game never shows the note", async ({ page }) => {
+  await noteBoard(page, []);
+  await untilPlaying(page, `No${Date.now() % 100000}`, "offline");
+  await pass(page, 2);
+  await expect(note(page)).toHaveCount(0);
+});
+
+test("an account made from the note with a password keeps the game, which takes the handle once the email is verified", async ({ page }) => {
+  await online(page);
+  await noteBoard(page, []);
+  const name = `Ne${Date.now() % 100000}`;
+  await untilPlaying(page, name);
+  const game = await gameId(page);
+  await note(page).getByRole("button", { name: "Make an Account…" }).click();
+  const dialog = page.getByRole("dialog");
+  // signing in to another account would leave this game behind
+  await expect(dialog.getByRole("tab")).toHaveCount(0);
+  await expect(dialog).toContainText("Already have an account? Sign in to it after this game.");
+  // Escape and typing here are the dialog's, not the game's
+  const before = await turn(page).innerText();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await note(page).getByRole("button", { name: "Make an Account…" }).click();
+  const email = `${crypto.randomUUID()}@example.com`;
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill("correct horse");
+  await page.getByRole("button", { name: "Create Account", exact: true }).click();
+  await expect(dialog).toHaveCount(0, { timeout: 20_000 });
+  await expect(note(page)).toContainText(`This game would be 1st on this month's high scores, as Anonymous until you verify your email. Open the link sent to ${email}.`);
+  expect(await turn(page).innerText()).toBe(before);
+  await note(page).getByRole("button", { name: "Send Again" }).click();
+  await expect(note(page)).toContainText("Sent again.");
+
+  expect((await fetch(await verificationLink(email))).ok).toBe(true);
+  // coming back to the game, from the email
+  await page.evaluate(() => dispatchEvent(new Event("focus")));
+  await expect(note(page).getByLabel(/Choose a handle/)).toBeVisible({ timeout: 20_000 });
+  const handle = `Hn${crypto.randomUUID().slice(0, 8).replaceAll("-", "")}`;
+  await note(page).getByLabel(/Choose a handle/).fill(handle);
+  expect(await turn(page).innerText()).toBe(before);
+  await note(page).getByRole("button", { name: "Request Handle" }).click();
+  await expect(note(page)).toContainText(`This game is under your handle, ${handle}.`, { timeout: 20_000 });
+  await note(page).getByRole("button", { name: "OK" }).click();
+  await expect(note(page)).toHaveCount(0);
+  expect(await gameId(page)).toBe(game);
+
+  // signed in now, so the next game has no note
+  await page.goto("/online/");
+  await expect(page.locator(".landing-bar .account")).toHaveText(handle, { timeout: 20_000 });
+  await untilPlaying(page, `Nz${Date.now() % 100000}`);
+  await pass(page, 2);
+  await expect(note(page)).toHaveCount(0);
+});
+
+test("an account made from the note with Google comes back to the same game, to choose a handle", async ({ page }) => {
+  await online(page);
+  await noteBoard(page, []);
+  await untilPlaying(page, `Ng${Date.now() % 100000}`);
+  const game = await gameId(page);
+  await pass(page, 2);
+  await note(page).getByRole("button", { name: "Make an Account…" }).click();
+  await page.getByRole("button", { name: "Create Account with Google" }).click();
+  await googlePage(page, `${crypto.randomUUID()}@example.com`, false);
+  await afterPrompts(page);
+  expect(await gameId(page)).toBe(game);
+  await expect(note(page).getByLabel(/Choose a handle/)).toBeVisible({ timeout: 20_000 });
+  const handle = `Hg${crypto.randomUUID().slice(0, 8).replaceAll("-", "")}`;
+  await note(page).getByLabel(/Choose a handle/).fill(handle);
+  await note(page).getByRole("button", { name: "Request Handle" }).click();
+  await expect(note(page)).toContainText(`This game is under your handle, ${handle}.`, { timeout: 20_000 });
+});
+
+test("a Google account that already has an account leaves the note's player anonymous, to sign in after the game", async ({ browser }) => {
+  const email = `${crypto.randomUUID()}@example.com`;
+  const first = await browser.newContext();
+  const owner = await first.newPage();
+  await online(owner);
+  await owner.goto("/online/");
+  await signInWithGoogle(owner, email);
+  await expect(owner.locator(".landing-bar .account")).toHaveText("Signed In", { timeout: 20_000 });
+  await first.close();
+
+  const second = await browser.newContext();
+  const page = await second.newPage();
+  await online(page);
+  await noteBoard(page, []);
+  await untilPlaying(page, `Nt${Date.now() % 100000}`);
+  const game = await gameId(page);
+  await note(page).getByRole("button", { name: "Make an Account…" }).click();
+  await page.getByRole("button", { name: "Create Account with Google" }).click();
+  await googlePage(page, email, true);
+  await afterPrompts(page);
+  expect(await gameId(page)).toBe(game);
+  await expect(note(page)).toContainText("There's already an account for that Google account. Sign in to it after this game.", { timeout: 20_000 });
+  await expect(note(page)).toContainText("as Anonymous. Make an account to put your handle on it.");
+  await second.close();
+});
+
+test("a signed-in player without a handle is asked for one, to take this game off Anonymous", async ({ page }) => {
+  await online(page);
+  await noteBoard(page, [5000]);
+  await page.goto("/online/");
+  await signInWithGoogle(page, `${crypto.randomUUID()}@example.com`);
+  await expect(page.locator(".landing-bar .account")).toHaveText("Signed In", { timeout: 20_000 });
+  await untilPlaying(page, `Nh${Date.now() % 100000}`);
+  await expect(note(page).getByLabel("This game would be 2nd on this month's high scores, as Anonymous. Choose a handle to put on it, and on all your games.")).toBeVisible({ timeout: 20_000 });
+  await expect(note(page).getByRole("button", { name: "Make an Account…" })).toHaveCount(0);
+  const handle = `Hh${crypto.randomUUID().slice(0, 8).replaceAll("-", "")}`;
+  await note(page).getByLabel(/Choose a handle/).fill(handle);
+  await note(page).getByRole("button", { name: "Request Handle" }).click();
+  await expect(note(page)).toContainText(`This game is under your handle, ${handle}.`, { timeout: 20_000 });
+});
+
+test("a player whose email isn't verified yet is asked to verify it, not to make an account", async ({ page }) => {
+  await online(page);
+  await noteBoard(page, []);
+  await page.goto("/online/");
+  const email = `${crypto.randomUUID()}@example.com`;
+  await createPasswordAccount(page, email);
+  await page.keyboard.press("Escape");
+  await untilPlaying(page, `Nv${Date.now() % 100000}`);
+  await expect(note(page)).toContainText(`as Anonymous until you verify your email. Open the link sent to ${email}.`, { timeout: 20_000 });
+  await expect(note(page).getByRole("button", { name: "Make an Account…" })).toHaveCount(0);
 });
 
 test("an anonymous player's scored game offers to sign in, on its page and at home", async ({ page }) => {
