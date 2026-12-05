@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { expect, type Page, type Route, test } from "@playwright/test";
+import { expect, type Page, type Response, type Route, test } from "@playwright/test";
 import { rebuildRecording } from "../rebuild-recording";
 
 const FIRESTORE = "http://127.0.0.1:8299";
@@ -1069,6 +1069,14 @@ async function noteBoard(page: Page, points: number[], from: number | null = 0) 
 }
 
 const note = (page: Page) => page.getByRole("region", { name: "Your place on the high scores" });
+/** Settles once the game page has what its note goes by: the player's profile and this month's high scores. */
+const noteInputs = (page: Page) => {
+  const onGamePage = (r: Response) => new URL(r.frame().url()).pathname.startsWith("/online/play");
+  return Promise.all([
+    page.waitForResponse((r) => onGamePage(r) && r.url().includes("/v1/leaderboard/month.json")),
+    page.waitForResponse((r) => onGamePage(r) && /\/user$/.test(r.url()) && (r.request().postData() ?? "").includes('"profile"')),
+  ]);
+};
 const turn = (page: Page) => page.locator(".stat").filter({ has: page.locator(".stat-label").getByText("T", { exact: true }) });
 
 test("a game that would make this month's high scores offers an anonymous player an account, and Not Now puts it away for that game", async ({ page }) => {
@@ -1087,9 +1095,11 @@ test("a game that would make this month's high scores offers an anonymous player
   const game = await gameId(page);
   await expect.poll(async () => (await stored(page, game)).length, { timeout: 10_000 }).toBeGreaterThan(0);
   await page.waitForTimeout(1200);
+  const inputs = noteInputs(page);
   await page.reload();
   await page.locator(".stats-title").waitFor({ timeout: 15_000 });
   await afterPrompts(page);
+  await inputs;
   await pass(page, 1);
   await expect(note(page)).toHaveCount(0);
 });
@@ -1098,7 +1108,9 @@ test("the note waits for a score in this month's top 10", async ({ page }) => {
   await online(page);
   // ten games ahead of it
   await noteBoard(page, Array.from({ length: 10 }, () => 5000));
+  const inputs = noteInputs(page);
   await untilPlaying(page, `Nf${Date.now() % 100000}`);
+  await inputs;
   await pass(page, 2);
   await expect(note(page)).toHaveCount(0);
 });
@@ -1106,7 +1118,9 @@ test("the note waits for a score in this month's top 10", async ({ page }) => {
 test("the note waits for 1,000 points, however short this month's list", async ({ page }) => {
   await online(page);
   await noteBoard(page, [], null);
+  const inputs = noteInputs(page);
   await untilPlaying(page, `Ng${Date.now() % 100000}`);
+  await inputs;
   await pass(page, 2);
   await expect(note(page)).toHaveCount(0);
 });
@@ -1134,9 +1148,11 @@ test("an account made from the note with a password keeps the game, which takes 
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await note(page).getByRole("button", { name: "Make an Account…" }).click();
-  const email = `${crypto.randomUUID()}@example.com`;
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill("correct horse");
+  // typed key by key, starting with keys that would spend a turn if they reached the game
+  const email = `ss${crypto.randomUUID()}@example.com`;
+  await page.getByLabel("Email").pressSequentially(email);
+  await page.getByLabel("Password", { exact: true }).pressSequentially("ssss horse");
+  await expect(page.getByLabel("Email")).toHaveValue(email);
   await page.getByRole("button", { name: "Create Account", exact: true }).click();
   await expect(dialog).toHaveCount(0, { timeout: 20_000 });
   await expect(note(page)).toContainText(`This game would be 1st on this month's high scores, as Anonymous until you verify your email. Open the link sent to ${email}.`);
@@ -1148,8 +1164,10 @@ test("an account made from the note with a password keeps the game, which takes 
   // coming back to the game, from the email
   await page.evaluate(() => dispatchEvent(new Event("focus")));
   await expect(note(page).getByLabel(/Choose a handle/)).toBeVisible({ timeout: 20_000 });
-  const handle = `Hn${crypto.randomUUID().slice(0, 8).replaceAll("-", "")}`;
-  await note(page).getByLabel(/Choose a handle/).fill(handle);
+  const handle = `Ss${crypto.randomUUID().slice(0, 8).replaceAll("-", "")}`;
+  await note(page).getByLabel(/Choose a handle/).click();
+  await page.keyboard.type(handle);
+  await expect(note(page).getByLabel(/Choose a handle/)).toHaveValue(handle);
   expect(await turn(page).innerText()).toBe(before);
   await note(page).getByRole("button", { name: "Request Handle" }).click();
   await expect(note(page)).toContainText(`This game is under your handle, ${handle}.`, { timeout: 20_000 });

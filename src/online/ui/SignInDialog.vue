@@ -28,13 +28,16 @@ const taken = ref(props.start.taken ?? false);
 const reset = ref<"" | "sent" | "needs email" | "failed">("");
 const dialog = ref<HTMLDivElement | null>(null);
 const verifying = computed(() => props.profile.email !== null && !props.profile.signedIn);
+// on the way to Google, which can't be called back, once the game's moves have been sent
+const leaving = ref(false);
+const close = () => leaving.value || emit("close");
 
 const onKey = (e: KeyboardEvent) => {
   // the game listens on window, and keys typed here aren't for it
   if (props.inGame) e.stopPropagation();
   if (e.key !== "Escape") return;
   e.preventDefault();
-  emit("close");
+  close();
 };
 onMounted(() => window.addEventListener("keydown", onKey, true));
 onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
@@ -44,6 +47,7 @@ watch(verifying, focusFirst, { flush: "post" });
 
 const fail = (e: unknown, withGoogle = false) => {
   console.warn("couldn't sign in", e);
+  leaving.value = false;
   const code = (e as { code?: string }).code;
   taken.value = code === "taken";
   note.value = withGoogle ? "Couldn't sign in with Google. Try again." : signInFailure(code);
@@ -75,6 +79,7 @@ const submit = async () => {
 const google = () => {
   busy.value = true;
   note.value = "";
+  leaving.value = tab.value === "new";
   // making an account leaves for Google; signing in to one Google has just found doesn't
   (tab.value === "new" ? (props.beforeLeaving?.() ?? Promise.resolve()).then(createAccountWithGoogle) : signInWithGoogle().then(() => location.reload())).catch((e) => fail(e, true));
 };
@@ -111,7 +116,7 @@ const gamesSwapped = (n: number) =>
   <div class="dialog-backdrop sign-in-backdrop">
     <div ref="dialog" :class="[inGame ? 'dialog' : 'frame', 'sign-in-dialog']" role="dialog" aria-modal="true" aria-labelledby="sign-in-title">
       <h2 :class="inGame ? 'dialog-title' : 'frame-label'" id="sign-in-title">{{ verifying ? "Check your email" : inGame ? "New Account" : "Account" }}</h2>
-      <button type="button" class="dialog-close" aria-label="Close" @click="emit('close')">
+      <button type="button" class="dialog-close" aria-label="Close" :disabled="leaving" @click="close">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
@@ -143,6 +148,7 @@ const gamesSwapped = (n: number) =>
                 <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
                 <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z" />
               </svg>{{ tab === "new" ? "Create Account with Google" : "Sign In with Google" }}</button>
+            <p v-if="leaving && inGame" role="status">Saving this game, then on to Google…</p>
             <div class="sign-in-or" aria-hidden="true"><span />or<span /></div>
             <p v-if="note" class="sign-in-note" role="alert">
               {{ note }}
