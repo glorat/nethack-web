@@ -164,7 +164,7 @@ const requestHandle = async () => {
   <div v-if="step" class="sign-in-note-bar" role="region" aria-label="Your place on the high scores" aria-live="polite">
     <template v-if="step === 'new'">
       <p>
-        <span v-if="trouble" class="trouble">{{ trouble }} </span>This game would be {{ where }}, as Anonymous. Make an account to put your handle on it.
+        <span v-if="trouble" class="trouble" role="alert">{{ `${trouble} ` }}</span>This game would be {{ where }}, as Anonymous. Make an account to put your handle on it.
       </p>
       <div class="actions">
         <button type="button" @mousedown.prevent class="primary" @click="dialog = true">Make an Account…</button>

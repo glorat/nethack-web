@@ -1222,8 +1222,10 @@ test("a Google account that already has an account leaves the note's player anon
   await googlePage(page, email, true);
   await afterPrompts(page);
   expect(await gameId(page)).toBe(game);
-  await expect(note(page)).toContainText("There's already an account for that Google account. Sign in to it after this game.", { timeout: 20_000 });
-  await expect(note(page)).toContainText("as Anonymous. Make an account to put your handle on it.");
+  await expect(note(page)).toContainText(
+    "There's already an account for that Google account. Sign in to it after this game. This game would be 1st on this month's high scores, as Anonymous. Make an account to put your handle on it.",
+    { timeout: 20_000 },
+  );
   await second.close();
 });
 
