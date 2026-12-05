@@ -5,6 +5,7 @@ import { MAP_BACKGROUND } from "./ascii";
 import { type CellLook, drawCell } from "./cell";
 import { WALK_EASING, walkFrames, type Walk } from "../port/walk";
 import type { Shown } from "./shown";
+import type { SpriteTint } from "./aura-tints";
 
 /** One square's picture drawn over the map, as a creature dies, lunges, shakes or walks. */
 const props = defineProps<{
@@ -12,6 +13,8 @@ const props = defineProps<{
   look: CellLook;
   /** With its floor, on the map's background, rather than the creature alone. */
   whole?: boolean;
+  /** A colour blended into the creature; ignored with `whole`, as the floor would be cut away. */
+  tint?: SpriteTint | null;
   /** The cursor's colour, to draw it round the square. */
   cursor?: string | null;
   /** Slides along the walk's path, from the square at the map's top left. */
@@ -32,6 +35,19 @@ const draw = () => {
     ctx.clearRect(0, 0, w, h);
   }
   drawCell(ctx, props.look, props.cell, 0, 0, props.whole);
+  if (props.tint && !props.whole) {
+    const { color, blend, alpha } = props.tint;
+    ctx.save();
+    ctx.globalCompositeOperation = blend;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, w, h);
+    // the fill also covered the transparent pixels round the creature: cut it back to the creature's outline
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.globalAlpha = 1;
+    drawCell(ctx, props.look, props.cell, 0, 0, false);
+    ctx.restore();
+  }
   if (props.cursor) {
     ctx.strokeStyle = props.cursor;
     ctx.lineWidth = 1;
@@ -48,7 +64,7 @@ onMounted(() => {
   const slide = canvas.value!.animate(walkFrames(walk.path), { duration: walk.ms, easing: WALK_EASING, fill: "both" });
   slide.startTime = walk.at;
 });
-watch([() => props.cell, () => props.look, () => props.whole, () => props.cursor], draw, { flush: "post" });
+watch([() => props.cell, () => props.look, () => props.whole, () => props.tint, () => props.cursor], draw, { flush: "post" });
 </script>
 
 <template>
