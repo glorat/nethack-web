@@ -208,21 +208,34 @@ const auraStyle = computed(() => {
   if (!aura || !tiles.value || symbols.value) return null;
   return { transform: `translate(${aura.x * width.value}px, ${aura.y * height.value}px)`, width: `${width.value}px`, height: `${height.value}px`, "--h": `${height.value}px` };
 });
-// the hero's own picture, to draw changed over it; not while it lunges or shakes, when it isn't on its square
+// the hero's own picture, for the colour to blend with, as the aura's moving with the hero keeps it from the map below
 const auraPicture = computed(() => {
   const aura = props.aura;
-  if (!aura?.picture) return null;
-  const at = aura.y * COLNO + aura.x;
-  const cell = props.state.map[at];
-  return cell?.creature && !moving.value.has(at) ? cell : null;
+  if (!aura?.tint && !aura?.air) return null;
+  const cell = props.state.map[aura.y * COLNO + aura.x];
+  return cell?.creature ? cell : null;
 });
+// the picture's outline, so the colour falls on the hero and not the floor around it
+const auraMask = computed(() => {
+  const cell = auraPicture.value;
+  const canvas = document.createElement("canvas");
+  const ctx = cell && canvas.getContext("2d");
+  if (!ctx) return null;
+  canvas.width = look.value.width;
+  canvas.height = look.value.height;
+  ctx.imageSmoothingEnabled = look.value.smooth;
+  drawCell(ctx, look.value, cell, 0, 0, false);
+  return { maskImage: `url(${canvas.toDataURL()})` };
+});
+// hidden rather than taken away while the hero lunges or shakes off its square, so stone doesn't start again from the feet
+const auraAway = computed(() => !!props.aura && moving.value.has(props.aura.y * COLNO + props.aura.x));
 // the map's cursor, drawn again over the picture that covers it
 const auraCursor = computed(() => {
   const { aura, state } = props;
   return auraPicture.value && aura && state.cursor?.x === aura.x && state.cursor.y === aura.y ? cursorStroke.value : null;
 });
-// the hero lunging or shaking, changed as its picture is
-const motionAura = (m: Motion) => (props.aura?.picture && m.x === props.aura.x && m.y === props.aura.y ? props.aura.picture : null);
+// the hero lunging or shaking, coloured as its picture is
+const motionTint = (m: Motion) => (props.aura?.tint && m.x === props.aura.x && m.y === props.aura.y ? props.aura.tint : null);
 const auraEl = ref<HTMLElement | null>(null);
 const heroWalk = computed(() => [...walking.value.values()].find((w) => w.mon === 0) ?? null);
 watch([heroWalk, auraEl], ([walk, el]) => {
@@ -614,7 +627,7 @@ const searchWiki = (term: string) => {
           :cell="m.cell"
           :look="look"
           class="motion"
-          :class="[m.kind, motionAura(m)]"
+          :class="[m.kind, motionTint(m)]"
           :style="{ left: `${m.x * width}px`, top: `${m.y * height}px`, '--dx': m.dx, '--dy': m.dy, '--reach': m.hit ? 0.28 : 0.2 }"
         />
         <CellSprite v-for="w in walking.values()" :key="`walk${w.id}`" :cell="w.cell" :look="look" :cursor="walkCursor(w)" :walk="w" class="walk" />
@@ -625,18 +638,23 @@ const searchWiki = (term: string) => {
           :style="{ left: `${(r.x + 0.5) * width}px`, top: `${(r.y + 0.5) * height}px`, width: `${width}px`, height: `${width}px` }"
         />
         <div v-if="aura && auraStyle" ref="auraEl" class="aura" :style="auraStyle" aria-hidden="true">
-          <div v-if="aura.glow" class="aura-glow" />
-          <CellSprite v-if="auraPicture" :cell="auraPicture" :look="look" class="aura-picture" :class="aura.picture" />
+          <div v-if="auraPicture" class="aura-hero" :class="{ away: auraAway }">
+            <div v-if="aura.tint === 'stoning'" class="aura-stone">
+              <CellSprite :cell="auraPicture" :look="look" />
+              <div class="aura-sheen" :style="auraMask" />
+            </div>
+            <template v-else>
+              <CellSprite :cell="auraPicture" :look="look" />
+              <div class="aura-tint" :class="aura.tint ?? 'air'" :style="auraMask" />
+            </template>
+          </div>
+          <div v-if="aura.tint && aura.tint !== 'stoning'" class="aura-halo" :class="aura.tint" />
+          <template v-if="aura.air">
+            <div class="aura-shadow" />
+            <div class="aura-underglow" />
+          </template>
           <div v-if="auraCursor" class="aura-cursor" :style="{ '--cursor': auraCursor }" />
-          <div v-if="aura.air" class="aura-air">
-            <span v-for="i in 3" :key="i" class="aura-wisp" :style="{ '--i': i - 1 }" />
-          </div>
-          <div v-if="aura.slime" class="aura-slime">
-            <span v-for="i in 3" :key="i" class="aura-drip" :style="{ '--i': i - 1 }" />
-          </div>
-          <div v-if="aura.sick" class="aura-sick">
-            <span v-for="i in 4" :key="i" class="aura-bubble" :style="{ '--i': i - 1 }" />
-          </div>
+          <div v-if="aura.glow" class="aura-glow" />
           <div v-if="aura.head === 'stunned'" class="aura-stars">
             <span v-for="i in 3" :key="i" class="aura-star" :style="{ '--i': i - 1 }">✦</span>
           </div>
@@ -805,49 +823,52 @@ const searchWiki = (term: string) => {
   from { opacity: 0.45; }
   to { opacity: 1; }
 }
-/* the hero turning to stone from the feet up, or faintly greyed while it can't move */
-.aura-picture { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.aura-picture.stoning { filter: grayscale(1) contrast(0.85) brightness(1.05); animation: aura-stoning 3s ease-in-out both; }
+/* the hero's colour while a status lasts: a soft patch on the figure, as the tiles carry their floor, and a halo */
+.aura-hero, .aura-hero canvas, .aura-tint, .aura-sheen { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.aura-hero.away { visibility: hidden; }
+.aura-tint, .aura-sheen { mask-size: 100% 100%; }
+.aura-halo { position: absolute; inset: -18%; border-radius: 50%; mix-blend-mode: screen; animation: aura-breathe 1.6s ease-in-out infinite alternate; }
+.aura-tint.slimed { background: #5fe03a; mix-blend-mode: color; animation: aura-tint 1.6s ease-in-out infinite alternate; }
+.aura-halo.slimed { background: radial-gradient(closest-side, rgba(90, 220, 50, 0) 55%, rgba(90, 220, 50, 0.55) 75%, rgba(90, 220, 50, 0)); }
+.aura-tint.sick { background: #c9cf3a; mix-blend-mode: color; animation: aura-tint 2.4s ease-in-out infinite alternate; }
+.aura-halo.sick { background: radial-gradient(closest-side, rgba(170, 180, 40, 0) 50%, rgba(170, 180, 40, 0.45) 75%, rgba(170, 180, 40, 0)); animation-duration: 2.4s; }
+.aura-tint.paralyzed { background: #8cc8ff; mix-blend-mode: color; opacity: 0.75; }
+.aura-halo.paralyzed { background: radial-gradient(closest-side, rgba(180, 225, 255, 0) 55%, rgba(200, 235, 255, 0.6) 72%, rgba(180, 225, 255, 0)); animation: aura-tint 2s ease-in-out infinite alternate; }
+.aura-tint.air { background: #bfe4ff; mix-blend-mode: soft-light; opacity: 0.7; }
+@keyframes aura-tint {
+  from { opacity: 0.45; }
+  to { opacity: 0.8; }
+}
+@keyframes aura-breathe {
+  from { opacity: 0.45; transform: scaleX(0.85); }
+  to { opacity: 1; transform: scaleX(1.05); }
+}
+/* levitating or flying: a shadow on the floor below the feet, and a pale glow */
+.aura-shadow { position: absolute; left: 22%; bottom: -6%; width: 56%; height: 14%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0)); }
+.aura-underglow {
+  position: absolute; left: 0; bottom: -14%; width: 100%; height: 34%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(170, 220, 255, 0.75), rgba(170, 220, 255, 0)); mix-blend-mode: screen; animation: aura-breathe 1.8s ease-in-out infinite alternate;
+}
+/* turning to stone from the feet up, with a sheen across the stone */
+.aura-stone { position: absolute; left: 0; top: 0; width: 100%; height: 100%; filter: grayscale(1) contrast(0.9) brightness(1.15); animation: aura-stoning 3s ease-in-out both; }
 @keyframes aura-stoning {
   from { clip-path: inset(85% 0 0 0); }
   to { clip-path: inset(10% 0 0 0); }
 }
-.aura-picture.paralyzed, .motion.paralyzed { filter: grayscale(0.65) brightness(0.9); }
+.aura-sheen {
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%) no-repeat; background-size: 250% 100%;
+  mix-blend-mode: overlay; animation: aura-sheen 2.6s ease-in-out infinite;
+}
+@keyframes aura-sheen {
+  from { background-position: 120% 0; }
+  to { background-position: -20% 0; }
+}
 .motion.stoning { filter: grayscale(0.6); }
+.motion.slimed { filter: sepia(1) saturate(3) hue-rotate(55deg); }
+.motion.sick { filter: sepia(1) saturate(2.5) hue-rotate(15deg); }
+.motion.paralyzed { filter: grayscale(0.4) sepia(1) saturate(2) hue-rotate(170deg); }
 /* as the map draws it: one pixel inside the square's edge */
 .aura-cursor { position: absolute; left: 0; top: 0; width: 100%; height: 100%; box-shadow: inset 0 0 0 1px var(--cursor); }
-.aura-air { position: absolute; left: 0; bottom: -12%; width: 100%; height: 28%; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.7)); }
-.aura-wisp {
-  position: absolute; left: calc(5% + var(--i) * 15%); top: calc(var(--i) * 18%); width: 60%; height: 50%; border-bottom: max(1px, calc(var(--h) * 0.07)) solid rgba(230, 244, 255, 0.95);
-  border-radius: 50%; opacity: 0; animation: aura-wisp 1.2s ease-in-out infinite; animation-delay: calc(var(--i) * -0.4s);
-}
-@keyframes aura-wisp {
-  from { transform: translateX(-20%) scaleX(0.5); opacity: 0; }
-  40% { opacity: 1; }
-  to { transform: translateX(20%) scaleX(1); opacity: 0; }
-}
-.aura-slime { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.aura-drip {
-  position: absolute; left: calc(22% + var(--i) * 24%); top: 40%; width: calc(var(--h) * 0.11); height: calc(var(--h) * 0.15); background: #6fdc3c;
-  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; box-shadow: 0 0 1px #000; opacity: 0; animation: aura-drip 1.5s ease-in infinite;
-  animation-delay: calc(var(--i) * -0.5s);
-}
-@keyframes aura-drip {
-  from { transform: translateY(0) scaleY(0.6); opacity: 0; }
-  20% { opacity: 1; }
-  to { transform: translateY(300%) scaleY(1.1); opacity: 0; }
-}
-.aura-sick { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.aura-bubble {
-  position: absolute; left: calc(10% + var(--i) * 22%); bottom: 20%; width: calc(var(--h) * 0.16); aspect-ratio: 1; border: max(1px, calc(var(--h) * 0.045)) solid #eef58a;
-  border-radius: 50%; background: rgba(190, 220, 70, 0.6); box-shadow: 0 0 2px #000; opacity: 0; animation: aura-bubble 2s ease-out infinite;
-  animation-delay: calc(var(--i) * -0.5s);
-}
-@keyframes aura-bubble {
-  from { transform: translateY(0) scale(0.5); opacity: 0; }
-  20% { opacity: 1; }
-  to { transform: translateY(-450%) scale(1.1); opacity: 0; }
-}
 /* the meters' warning amber, as the hero's HP drops */
 .floater.taken { color: #d29922; }
 .floater.miss { color: var(--muted); font-weight: 400; }
@@ -878,13 +899,10 @@ const searchWiki = (term: string) => {
   .aura-swirl, .aura-glow { animation: none; }
   .aura-z { animation: none; }
   .aura-z:first-child { opacity: 1; }
-  /* still: the stone halfway up, the air, a drip and a bubble each held part way */
-  .aura-picture.stoning { animation: none; clip-path: inset(40% 0 0 0); }
-  .aura-wisp { animation: none; opacity: 0.8; }
-  .aura-drip, .aura-bubble { animation: none; }
-  .aura-drip:first-child, .aura-bubble:first-child { opacity: 1; }
-  .aura-drip:first-child { transform: translateY(100%); }
-  .aura-bubble:first-child { transform: translateY(-150%); }
+  /* still: the stone most of the way up, steady colours */
+  .aura-stone { animation: none; clip-path: inset(25% 0 0 0); }
+  .aura-sheen, .aura-tint, .aura-halo, .aura-underglow { animation: none; }
+  .aura-tint.slimed, .aura-tint.sick { opacity: 0.65; }
   .dying { animation-name: dying-fade; }
   @keyframes dying-fade {
     from { opacity: 1; }
