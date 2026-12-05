@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Profile } from "../../src/online/account";
-import { estimateScore, NOTE_FROM, notePlace, ordinal, parseNoteState, placeOn, scoreSigns } from "../../src/online/sign-in-note";
+import { estimateScore, NOTE_FROM, NOTED_KEPT, notePlace, ordinal, parseNoted, placeOn, scoreSigns, withNoted } from "../../src/online/sign-in-note";
 
 const anonymous: Profile = { signedIn: false, handle: null, email: null, request: null };
 const unverified: Profile = { ...anonymous, email: "a@example.com" };
@@ -33,11 +33,22 @@ test("places read as ordinals", () => {
   expect([1, 2, 3, 4, 10, 11, 12, 13, 21, 22, 23].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "10th", "11th", "12th", "13th", "21st", "22nd", "23rd"]);
 });
 
-test("the note's state for a game is read back, and anything else is none", () => {
-  expect(parseNoteState(JSON.stringify({ game: "g1", state: "dismissed" }))).toEqual({ game: "g1", state: "dismissed" });
-  expect(parseNoteState(null)).toBeNull();
-  expect(parseNoteState("{")).toBeNull();
-  expect(parseNoteState(JSON.stringify({ game: "g1", state: "gone" }))).toBeNull();
+test("each game's note is remembered apart, the latest kept", () => {
+  let noted = withNoted([], "a", "dismissed");
+  noted = withNoted(noted, "b", "shown");
+  expect(parseNoted(JSON.stringify(noted))).toEqual([["a", "dismissed"], ["b", "shown"]]);
+  // a game noted again moves to the end
+  expect(withNoted(noted, "a", "shown")).toEqual([["b", "shown"], ["a", "shown"]]);
+  for (let i = 0; i < NOTED_KEPT; i++) noted = withNoted(noted, `g${i}`, "shown");
+  expect(noted).toHaveLength(NOTED_KEPT);
+  expect(noted.some(([g]) => g === "a")).toBe(false);
+});
+
+test("anything else read back is no notes", () => {
+  expect(parseNoted(null)).toEqual([]);
+  expect(parseNoted("{")).toEqual([]);
+  expect(parseNoted(JSON.stringify({ game: "g1", state: "dismissed" }))).toEqual([]);
+  expect(parseNoted(JSON.stringify([["g1", "gone"], ["g2", "shown"]]))).toEqual([["g2", "shown"]]);
 });
 
 test("the status line's experience points and depth read as numbers, and nothing else does", () => {

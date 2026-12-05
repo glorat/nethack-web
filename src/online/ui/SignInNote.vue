@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { HANDLE_FORMAT, HANDLE_HINT, type Profile, requestNote } from "../account";
 import { askForHandle, finishSignIn, loadProfile, resendVerification } from "../server/api";
 import { loadBoard } from "../server/public-data";
-import { estimateScore, NOTE_FROM, type NoteState, notePlace, ordinal, parseNoteState, placeOn, scoreSigns } from "../sign-in-note";
+import { estimateScore, NOTE_FROM, type NoteState, notePlace, ordinal, parseNoted, placeOn, scoreSigns, withNoted } from "../sign-in-note";
 import SignInDialog from "./SignInDialog.vue";
 
 const props = defineProps<{
@@ -40,19 +40,22 @@ const gameNow = () => new URLSearchParams(location.search).get("game");
 
 const profile = ref<Profile | null>(null);
 const board = ref<number[] | null>(null);
-const noted = ref<NoteState | null>(parseNoteState(read(() => localStorage, KEY)));
+const noted = ref(parseNoted(read(() => localStorage, KEY)));
+const notedHere = computed((): NoteState | null => noted.value.find(([g]) => g === gameNow())?.[1] ?? null);
 const dialog = ref(false);
 const trouble = ref("");
 const handle = ref("");
 const sending = ref<"" | "sending" | "failed">("");
 const resent = ref<"" | "sent" | "failed">("");
 
-const setNoted = (state: NoteState["state"]) => {
+const setNoted = (state: NoteState) => {
   const game = gameNow();
   if (!game) return;
-  noted.value = { game, state };
+  // read again, as another tab may have noted its own game since
+  noted.value = withNoted(parseNoted(read(() => localStorage, KEY)), game, state);
   write(() => localStorage, KEY, JSON.stringify(noted.value));
 };
+const otherTab = (e: StorageEvent) => e.key === KEY && (noted.value = parseNoted(e.newValue));
 
 onMounted(async () => {
   loadBoard("month").then(
@@ -92,14 +95,14 @@ watch(
   () => [props.ready, score.value, profile.value, board.value] as const,
   ([ready, score, p, b]) => {
     const game = gameNow();
-    if (!ready || props.over || !game || !p || !b || noted.value?.game === game) return;
+    if (!ready || props.over || !game || !p || !b || notedHere.value) return;
     if (notePlace(score, b, p, from) !== null) setNoted("shown");
   },
 );
 
 const step = computed((): "new" | "verify" | "handle" | "done" | null => {
   const p = profile.value;
-  if (props.over || !p || noted.value?.state !== "shown" || noted.value.game !== gameNow()) return null;
+  if (props.over || !p || notedHere.value !== "shown") return null;
   if (!p.signedIn) return p.email ? "verify" : "new";
   return p.handle ? "done" : "handle";
 });
@@ -114,10 +117,12 @@ const recheck = () => {
   );
 };
 onMounted(() => {
+  addEventListener("storage", otherTab);
   addEventListener("focus", recheck);
   document.addEventListener("visibilitychange", recheck);
 });
 onBeforeUnmount(() => {
+  removeEventListener("storage", otherTab);
   removeEventListener("focus", recheck);
   document.removeEventListener("visibilitychange", recheck);
 });
@@ -156,7 +161,7 @@ const requestHandle = async () => {
 </script>
 
 <template>
-  <div v-if="step" class="sign-in-note-bar" role="region" aria-label="Your place on the high scores">
+  <div v-if="step" class="sign-in-note-bar" role="region" aria-label="Your place on the high scores" aria-live="polite">
     <template v-if="step === 'new'">
       <p>
         <span v-if="trouble" class="trouble">{{ trouble }} </span>This game would be {{ where }}, as Anonymous. Make an account to put your handle on it.

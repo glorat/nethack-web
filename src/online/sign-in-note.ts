@@ -45,13 +45,20 @@ const SUFFIX: Record<string, string> = { one: "st", two: "nd", few: "rd", other:
 /** "1st", "2nd", "3rd", "4th", "11th"… */
 export const ordinal = (n: number): string => `${n}${SUFFIX[ORDINALS.select(n)] ?? "th"}`;
 
-/** What became of the note in one game: shown until answered, or put away with Not Now. */
-export type NoteState = { game: string; state: "shown" | "dismissed" };
+export type NoteState = "shown" | "dismissed";
+/** What became of the note in each recent game, latest last: shown until answered, or put away with Not Now. */
+export type Noted = [game: string, state: NoteState][];
+/** How many games' notes are remembered. */
+export const NOTED_KEPT = 20;
 
-export function parseNoteState(text: string | null): NoteState | null {
+export function parseNoted(text: string | null): Noted {
   try {
-    const found = JSON.parse(text ?? "null") as Partial<NoteState> | null;
-    if (found && typeof found.game === "string" && (found.state === "shown" || found.state === "dismissed")) return { game: found.game, state: found.state };
-  } catch {}
-  return null;
+    const found = JSON.parse(text ?? "[]") as unknown;
+    if (!Array.isArray(found)) return [];
+    return found.filter((e): e is [string, NoteState] => Array.isArray(e) && typeof e[0] === "string" && (e[1] === "shown" || e[1] === "dismissed"));
+  } catch {
+    return [];
+  }
 }
+
+export const withNoted = (noted: Noted, game: string, state: NoteState): Noted => [...noted.filter(([g]) => g !== game), [game, state] as [string, NoteState]].slice(-NOTED_KEPT);
