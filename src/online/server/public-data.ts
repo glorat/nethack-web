@@ -58,3 +58,45 @@ export async function loadPlayer(handle: string): Promise<PlayerRecord | null> {
     throw new Error(`${handle}'s record answered without one`);
   return record as PlayerRecord;
 }
+
+export type LiveState = "playing" | "idle" | "away";
+export const LIVE_STATES: readonly LiveState[] = ["playing", "idle", "away"];
+
+/** A game in progress, as `/v1/live.json` gives it. */
+export interface LiveGame {
+  /** Null for a player without a handle. */
+  handle: string | null;
+  state: LiveState;
+  startedAt: number;
+  /** When the server last saw a move of it, up to `resolutionMs` late. */
+  lastSeenAt: number;
+}
+
+/** The online games in progress. Fields the server adds later are left as they come. */
+export interface Live {
+  /** When the server worked this out, by its clock. */
+  at: number;
+  resolutionMs: number;
+  /** Every game in progress, the listed ones and the rest. */
+  counts: Record<LiveState, number>;
+  players: number;
+  /** The most recently seen first. */
+  games: LiveGame[];
+}
+
+export async function loadLive(): Promise<Live> {
+  const response = await fetch(`${import.meta.env.BASE_URL}v1/live.json`);
+  if (!response.ok) throw new Error(`the games in progress answered ${response.status}`);
+  const found = (await response.json()) as Partial<Live>;
+  const fits = (g: LiveGame) => (g?.handle === null || typeof g?.handle === "string") && LIVE_STATES.includes(g.state) && typeof g.startedAt === "number" && typeof g.lastSeenAt === "number";
+  if (
+    typeof found.at !== "number" ||
+    typeof found.resolutionMs !== "number" ||
+    typeof found.players !== "number" ||
+    !LIVE_STATES.every((s) => typeof found.counts?.[s] === "number") ||
+    !Array.isArray(found.games) ||
+    !found.games.every(fits)
+  )
+    throw new Error("the games in progress answered without a list");
+  return found as Live;
+}

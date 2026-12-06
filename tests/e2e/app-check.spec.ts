@@ -1,46 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
-
-const PROD = "http://127.0.0.1:5198/";
-const RECAPTCHA = "https://www.google.com/recaptcha/enterprise.js*";
-const FAKE_RECAPTCHA = `window.grecaptcha = { enterprise: {
-  ready: (f) => f(),
-  render: (_, options) => { window.solved = options.callback; return 1; },
-  execute: async () => { window.solved(); return "recaptcha-token"; },
-} };`;
+import { cors, FAKE_RECAPTCHA, fakeServer, PROD, RECAPTCHA } from "./fake-server";
 
 test.use({ serviceWorkers: "block" });
-
-const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
-
-/** Answers for the real project, so that a production build can play. Returns the App Check header each service got. */
-async function fakeServer(page: Page): Promise<Map<string, string | undefined>> {
-  const seen = new Map<string, string | undefined>();
-  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
-  const answer = (pattern: string, service: string, body: (call: { method?: string; input?: { options?: string; config?: string } }) => object) =>
-    page.route(pattern, (route) => {
-      const request = route.request();
-      if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
-      seen.set(service, request.headers()["x-firebase-appcheck"]);
-      return route.fulfill({ json: body(request.postDataJSON().data ?? {}), headers: cors });
-    });
-  const jwtPart = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
-  const idToken = `${jwtPart({ alg: "none" })}.${jwtPart({ sub: "player", exp: 4102444800 })}.x`;
-  await answer("https://identitytoolkit.googleapis.com/**", "auth", () => ({ idToken, refreshToken: "r", expiresIn: "3600", localId: "player", users: [{ localId: "player" }] }));
-  await answer("https://firestore.googleapis.com/**", "firestore", () => ({ writeResults: [{}], commitTime: new Date().toISOString() }));
-  await answer("https://europe-west1-nethack-web-server.cloudfunctions.net/{user,publicApi}", "functions", ({ method, input }) => {
-    const now = Math.floor(Date.now() / 1000);
-    const answers: Record<string, object> = {
-      listGames: { games: [] },
-      profile: { signedIn: false, handle: null, request: null },
-      leaderboard: { entries: [] },
-      startGame: { game: "game", utcOffset: 0, options: input?.options, config: input?.config, now },
-      seed: { seed: 1, now, validTurns: 1000, askAheadTurns: 5 },
-    };
-    return { result: answers[method!] };
-  });
-  return seen;
-}
 
 async function startOnlineGame(page: Page) {
   await page.goto(`${PROD}online/`);
@@ -105,7 +67,7 @@ test("before an online game starts, the player is told finished games are public
   await expect(page).toHaveTitle("Terms of Use · nethack.app");
 });
 
-test("a finished online game can be deleted from the home, after saying what that means, and is told when it can't be yet", async ({ page }) => {
+test("a finished online game can be deleted from Your Games, after saying what that means, and is told when it can't be yet", async ({ page }) => {
   await fakeServer(page);
   await page.route(RECAPTCHA, (route) => route.fulfill({ contentType: "text/javascript", body: FAKE_RECAPTCHA }));
   await page.route("https://content-firebaseappcheck.googleapis.com/**", (route) =>
@@ -127,12 +89,12 @@ test("a finished online game can be deleted from the home, after saying what tha
     if (deletes.length === 1) return route.fulfill({ status: 400, json: { error: { status: "FAILED_PRECONDITION", message: "not saved" } }, headers: cors });
     return route.fulfill({ json: { result: { status: "deleted" } }, headers: cors });
   });
+  // from the home, so the high scores it was on are already showing
   await page.goto(`${PROD}online/`);
-  const panel = page.locator("section", { has: page.getByRole("heading", { name: "Your finished games" }) });
+  await expect.poll(() => boards).toBeGreaterThan(0);
+  await page.getByRole("link", { name: "All Your Games" }).click();
+  const panel = page.locator("section", { has: page.getByRole("heading", { name: "Finished games" }) });
   await expect(panel.getByRole("listitem")).toHaveCount(2);
-  // across both columns, as a row needs the width for its death and its actions
-  const [list, play] = [await panel.boundingBox(), await page.locator(".start-frame").boundingBox()];
-  expect(list!.width).toBeGreaterThan(play!.width * 2);
   const remove = panel.getByRole("button", { name: /^Delete Agnes's game/ });
   await remove.click();
   const asking = panel.getByRole("group", { name: /^Delete Agnes's game/ });
@@ -157,10 +119,84 @@ test("a finished online game can be deleted from the home, after saying what tha
   await expect(panel.getByRole("listitem")).toHaveCount(1);
   await expect(panel.getByRole("listitem")).toContainText("Bert");
   expect(deletes).toEqual([games[0]!.game, games[0]!.game]);
+  // back on the home without a new page, the high scores it was on are asked again
+  await page.getByRole("link", { name: "Play", exact: true }).click();
+  await expect(page.locator(".start-frame")).toBeVisible();
   await expect.poll(() => boards).toBeGreaterThan(before);
 });
 
-test("a scored online game's link can be copied from the home, and one without a score has none", async ({ page }) => {
+test("the home shows the latest few finished games beside Play, each opening its game, the last as a tombstone to watch, and the way to all of them", async ({ page }) => {
+  await fakeServer(page);
+  await page.route(RECAPTCHA, (route) => route.fulfill({ contentType: "text/javascript", body: FAKE_RECAPTCHA }));
+  await page.route("https://content-firebaseappcheck.googleapis.com/**", (route) =>
+    route.request().method() === "OPTIONS" ? route.fulfill({ status: 204, headers: cors }) : route.fulfill({ json: { token: "app-check-token", ttl: "3600s" }, headers: cors }),
+  );
+  const id = (n: number) => `0000000${n}-0000-4000-8000-00000000000${n}`;
+  const games = [1, 2, 3, 4, 5, 6, 7].map((n) => {
+    const at = Date.parse(`2026-11-0${n}T12:00:00Z`);
+    return { game: id(n), name: `Hero${n}`, startedAt: at, endedAt: at, checked: true, result: { points: n * 100, death: "killed by a newt", turns: n } };
+  });
+  await page.route("https://europe-west1-nethack-web-server.cloudfunctions.net/{user,publicApi}", (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fallback();
+    if (request.postDataJSON().data.method === "finishedGames") return route.fulfill({ json: { result: { games } }, headers: cors });
+    return route.fallback();
+  });
+  await page.goto(`${PROD}online/`);
+  const yours = page.locator("section", { has: page.getByRole("heading", { name: "Your games", exact: true }) });
+  const rows = yours.getByRole("listitem");
+  await expect(rows).toHaveCount(5);
+  await expect(rows.nth(0)).toContainText("Hero7");
+  await expect(rows.nth(4)).toContainText("Hero3");
+  await expect(rows.nth(0).getByRole("link")).toHaveAttribute("href", new RegExp(`watch/\\?game=${id(7)}$`));
+  await expect(yours.getByRole("button")).toHaveCount(0);
+  // the player's own, in Play's column
+  const [list, play] = [await yours.boundingBox(), await page.locator(".start-frame").boundingBox()];
+  expect(list!.x).toBe(play!.x);
+  await expect(page.getByRole("link", { name: /^Watch Hero7's game of .*: 700 points, killed by a newt$/ })).toHaveAttribute("href", new RegExp(`watch/\\?game=${id(7)}$`));
+
+  await yours.getByRole("link", { name: "All Your Games" }).click();
+  await expect(page).toHaveURL(/\/online\/games\/$/);
+  await expect(page).toHaveTitle("Your Games · nethack.app · Online");
+  await expect(page.locator("section", { has: page.getByRole("heading", { name: "Finished games" }) }).getByRole("listitem")).toHaveCount(7);
+});
+
+test("Your Games says so when the player hasn't finished an online game, and the home shows none of them", async ({ page }) => {
+  await fakeServer(page);
+  await page.route(RECAPTCHA, (route) => route.fulfill({ contentType: "text/javascript", body: FAKE_RECAPTCHA }));
+  await page.route("https://content-firebaseappcheck.googleapis.com/**", (route) =>
+    route.request().method() === "OPTIONS" ? route.fulfill({ status: 204, headers: cors }) : route.fulfill({ json: { token: "app-check-token", ttl: "3600s" }, headers: cors }),
+  );
+  await page.route("https://europe-west1-nethack-web-server.cloudfunctions.net/{user,publicApi}", (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fallback();
+    if (request.postDataJSON().data.method === "finishedGames") return route.fulfill({ json: { result: { games: [] } }, headers: cors });
+    return route.fallback();
+  });
+  await page.goto(`${PROD}online/games/`);
+  await expect(page.locator("main")).toContainText("You haven't finished an online game yet.");
+  await page.locator("main").getByRole("link", { name: "Play" }).click();
+  await expect(page.locator(".start-frame")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your games", exact: true })).toHaveCount(0);
+});
+
+test("Your Games says when the server can't list the player's games", async ({ page }) => {
+  await fakeServer(page);
+  await page.route(RECAPTCHA, (route) => route.fulfill({ contentType: "text/javascript", body: FAKE_RECAPTCHA }));
+  await page.route("https://content-firebaseappcheck.googleapis.com/**", (route) =>
+    route.request().method() === "OPTIONS" ? route.fulfill({ status: 204, headers: cors }) : route.fulfill({ json: { token: "app-check-token", ttl: "3600s" }, headers: cors }),
+  );
+  await page.route("https://europe-west1-nethack-web-server.cloudfunctions.net/{user,publicApi}", (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fallback();
+    if (request.postDataJSON().data.method === "finishedGames") return route.fulfill({ status: 500, json: { error: { status: "INTERNAL", message: "failed" } }, headers: cors });
+    return route.fallback();
+  });
+  await page.goto(`${PROD}online/games/`);
+  await expect(page.locator("main").getByRole("alert")).toHaveText("Can't reach the server right now. Try again in a moment.");
+});
+
+test("a scored online game's link can be copied from Your Games, and one without a score has none", async ({ page }) => {
   await fakeServer(page);
   await page.route(RECAPTCHA, (route) => route.fulfill({ contentType: "text/javascript", body: FAKE_RECAPTCHA }));
   await page.route("https://content-firebaseappcheck.googleapis.com/**", (route) =>
@@ -181,8 +217,8 @@ test("a scored online game's link can be copied from the home, and one without a
     if (request.postDataJSON().data.method === "finishedGames") return route.fulfill({ json: { result: { games } }, headers: cors });
     return route.fallback();
   });
-  await page.goto(`${PROD}online/`);
-  const panel = page.locator("section", { has: page.getByRole("heading", { name: "Your finished games" }) });
+  await page.goto(`${PROD}online/games/`);
+  const panel = page.locator("section", { has: page.getByRole("heading", { name: "Finished games" }) });
   await expect(panel.getByRole("listitem")).toHaveCount(2);
   await expect(panel.getByRole("button", { name: /^Share Bert's game/ })).toHaveCount(0);
   await panel.getByRole("button", { name: /^Share Agnes's game/ }).click();

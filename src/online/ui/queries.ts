@@ -4,7 +4,7 @@ import type { Period } from "../../port/high-scores";
 import { keepCopy, lastCopy } from "../last-copy";
 import type { FinishedGame } from "../results";
 import { deleteFinishedGame, listFinishedGames, loadAchievements, loadLeaderboard } from "../server/api";
-import { type Firsts, loadBoard, loadFirsts, loadPlayer } from "../server/public-data";
+import { type Firsts, type Live, loadBoard, loadFirsts, loadLive, loadPlayer } from "../server/public-data";
 
 /** A server read that says in the console when it fails; what to show then is the page's. */
 const logged =
@@ -49,6 +49,9 @@ export const useBoard = (period: MaybeRefOrGetter<Period>) =>
 
 /** Who first earned each achievement. */
 export const useFirsts = () => useQuery({ key: ["firsts"], query: (): Promise<Firsts> => logged("load the firsts", loadFirsts)() });
+
+/** The online games in progress. */
+export const useLive = () => useQuery({ key: ["live"], query: (): Promise<Live> => logged("load the games in progress", loadLive)() });
 
 /** A player's public record, by their handle in any case; null if there's no such player. */
 export const usePlayer = (handle: MaybeRefOrGetter<string>) =>

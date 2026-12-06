@@ -103,6 +103,7 @@ const settingsDone = (text: string | null) => {
         <!-- one is already the Continue button -->
         <GamesInProgress v-if="account.inProgress.length > 1" :games="account.inProgress" />
         <LastOnlineGame :games="account.finished" :can-sign-in="!!account.profile && !account.profile.signedIn" @sign-in="account.signIn" />
+        <OnlineGames :games="account.finished" />
         <Achievements />
       </template>
       <DeviceGames v-if="!online" />
@@ -117,8 +118,6 @@ const settingsDone = (text: string | null) => {
       <SceneFrame :hero="ready && remembered && !changing ? remembered : null" :notes="!returning" />
       <Leaderboard v-if="accountPanels" />
     </div>
-    <!-- across both columns, as a row needs the width for its death and its actions -->
-    <OnlineGames v-if="accountPanels" :games="account.finished" />
   </main>
   <GameSettingsDialog v-if="editingOptions" :text="savedOptions()" :on-done="settingsDone" />
 </template>

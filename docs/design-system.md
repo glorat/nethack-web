@@ -67,7 +67,9 @@ The game uses the system font, as Cocoa does, and keeps its own monospace for ke
 
 ## Layout
 
-- Two columns: Play and the player's own frames on the left, and the room with its messages and status lines on the right. Online, the high scores go under the room, and your finished games go across both columns below them, as a row needs the width for its death and its actions.
+- Two columns: Play and the player's own frames on the left, and the room with its messages and status lines on the right. Online, the high scores go under the room; the home shows a few of each list, and its page holds the rest.
+- Online, the bar links to the high scores, the games in progress and the firsts on every page.
+- What says how active the site is shows only when there's something to show: "4 playing now", never "no one's playing". A page the player opened to see a list says plainly when it's empty.
 - An iPad in landscape keeps both columns.
 - Below 900px the columns stack in this order: Play, the room, then the rest.
 - On a touch screen 900px wide or less, the Play frame asks for a bigger screen in place of Play: a tablet to be turned sideways, a phone to be swapped for a computer or tablet, with Send Me the Link. Play Anyway lets the player past, and is remembered (`src/port/screen-fit.ts`).
@@ -112,6 +114,8 @@ This covers all text we write, on the landing pages and in the game's interface.
 | name | Your character's name | |
 | high scores | The public list of online games | leaderboard |
 | firsts | The public list of who first earned each achievement online | first board, records |
+| games in progress | Online games not yet over: playing, idle or away. "N playing now" on the high scores | live games |
+| your games | The player's own finished online games | finished games |
 | games on this device | Offline games | local games |
 | sign in | The verb. "Sign In" on buttons | log in |
 | game | One run, from start to death or ascension | session, run |

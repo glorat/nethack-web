@@ -14,6 +14,8 @@ export const playAddress = (mode: GameMode) => `${BASE}${pageDirectory(mode, "pl
 export const watchAddress = (mode: GameMode) => `${BASE}${pageDirectory(mode, "watch")}`;
 export const scoresAddress = () => `${BASE}${pageDirectory("online", "scores")}`;
 export const firstsAddress = () => `${BASE}${pageDirectory("online", "firsts")}`;
+export const playingAddress = () => `${BASE}${pageDirectory("online", "playing")}`;
+export const gamesAddress = () => `${BASE}${pageDirectory("online", "games")}`;
 export const playerAddress = (handle: string) => `${BASE}${pageDirectory("online", "players")}${handle}/`;
 
 /** A handle as the server grants them (`HANDLE_FORMAT`), so an address can't hold anything else. */

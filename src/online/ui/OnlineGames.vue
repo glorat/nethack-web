@@ -1,37 +1,34 @@
-<!-- The player's finished online games, with each one's result once the server has replayed it, and a way to delete each. -->
+<!-- The player's latest finished online games, each opening its game, and the way to all of them. -->
 <script setup lang="ts">
-import { ref } from "vue";
-import type { FinishedGame } from "../results";
-import { described } from "./finished-games";
-import OnlineGameRow from "./OnlineGameRow.vue";
+import { computed } from "vue";
+import { gamesAddress } from "../../port/modes";
+import { ascended, type FinishedGame, gameWatchAddress, outcome } from "../results";
+import { endedOn } from "./finished-games";
 
-const SHOWN = 10;
+const SHOWN = 5;
 
-defineProps<{ games: FinishedGame[] | null }>();
+const props = defineProps<{ games: FinishedGame[] | null }>();
 
-const note = ref("");
-const heading = ref<HTMLHeadingElement | null>(null);
-const gone = (deleted: FinishedGame) => {
-  note.value = `Deleted ${described(deleted)}. You have a sad feeling for a moment, then it passes.`;
-  // the row that held focus has gone
-  heading.value?.focus();
-};
+const latest = computed(() => (props.games ? [...props.games].sort((a, b) => b.endedAt - a.endedAt).slice(0, SHOWN) : []));
 </script>
 
 <template>
-  <section v-if="games?.length || note" class="frame landing-device finished-games" aria-labelledby="finished-games">
-    <h2 ref="heading" class="frame-label" id="finished-games" tabindex="-1">Your finished games</h2>
-    <!-- there from the start, so screen readers announce what it comes to say -->
-    <p role="status" :class="note ? undefined : 'visually-hidden'">{{ note }}</p>
-    <ol v-if="games?.length" class="device-scores online-scores">
-      <OnlineGameRow v-for="g in games.slice(0, SHOWN)" :key="g.game" :game="g" @deleted="gone(g)" @shared="(n) => (note = n)" />
+  <section v-if="latest.length" class="frame landing-device" aria-labelledby="your-games">
+    <h2 class="frame-label" id="your-games">Your games</h2>
+    <ol class="device-scores your-games">
+      <li v-for="g in latest" :key="g.game" :class="ascended(g.result) ? 'ascended' : undefined">
+        <strong>{{ g.result?.points !== undefined ? g.result.points.toLocaleString() : "–" }}</strong>
+        <span><a :href="gameWatchAddress(g.game)">{{ outcome(g) }}</a></span>
+        <small>{{ endedOn(g.endedAt) }}</small>
+      </li>
     </ol>
+    <p class="more-links"><a :href="gamesAddress()">All Your Games</a></p>
   </section>
 </template>
 
 <style scoped>
-.online-scores li { grid-template-columns: 6em 1fr auto auto; }
-@media (max-width: 900px) {
-  .online-scores li { grid-template-columns: 6.5em 1fr; }
-}
+/* the column is narrow, so the date goes under the game */
+.your-games li { grid-template-columns: 6em 1fr; }
+.your-games small { grid-column: 2; }
+.more-links { margin: 10px 0 0; }
 </style>

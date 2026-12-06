@@ -28,7 +28,7 @@ test("the firsts page lists who first earned each achievement, what's unclaimed,
   await expect(page.getByText("And 20 hidden ones, named once someone earns it.")).toBeVisible();
   // and the way to it from the high scores
   await page.getByRole("link", { name: "All High Scores" }).click();
-  await page.getByRole("link", { name: "Firsts" }).click();
+  await page.locator("main").getByRole("link", { name: "Firsts" }).click();
   await expect(page.getByRole("heading", { name: "Firsts", level: 1 })).toBeVisible();
 });
 

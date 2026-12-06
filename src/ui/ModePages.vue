@@ -10,7 +10,10 @@ import { headOf } from "../port/site-pages";
 import AccountBar from "../online/ui/AccountBar.vue";
 import AccountNotes from "../online/ui/AccountNotes.vue";
 import Firsts from "../online/ui/Firsts.vue";
+import Games from "../online/ui/Games.vue";
 import HighScores from "../online/ui/HighScores.vue";
+import OnlineLinks from "../online/ui/OnlineLinks.vue";
+import Playing from "../online/ui/Playing.vue";
 import Profile from "../online/ui/Profile.vue";
 import SignInDialog from "../online/ui/SignInDialog.vue";
 import { useAccount } from "../online/ui/account";
@@ -48,7 +51,7 @@ watch(view, () => scroller.value?.scrollTo(0, 0), { flush: "post" });
 
 const yourHandle = computed(() => account.shown?.handle ?? null);
 watchEffect(() => {
-  if (props.page === "scores" || props.page === "firsts") document.title = headOf("online", props.page).title;
+  if (props.page === "scores" || props.page === "firsts" || props.page === "playing" || props.page === "games") document.title = headOf("online", props.page).title;
 });
 </script>
 
@@ -61,6 +64,7 @@ watchEffect(() => {
         <a v-else class="home-link" :href="homeAddress(mode)">nethack.app</a>
         <span :class="`mode-badge ${mode}`">{{ online ? "Online" : "Offline" }}</span>
       </span>
+      <OnlineLinks v-if="online" :page="page" />
       <span class="landing-bar-end">
         <AccountBar v-if="online && !account.refused" :profile="account.shown" :signing-in="account.finishing" @sign-in="account.signIn" @sign-out="account.signOut" />
         <a v-if="page !== 'home'" class="bar-link" :href="homeAddress(mode)">Play</a>
@@ -73,6 +77,8 @@ watchEffect(() => {
     </AccountNotes>
     <HighScores v-if="page === 'scores'" :period="periodOf(when)" :your-handle="yourHandle" />
     <Firsts v-else-if="page === 'firsts'" />
+    <Playing v-else-if="page === 'playing'" />
+    <Games v-else-if="page === 'games'" />
     <!-- a profile of its own for each player, so nothing of the last one shows under the next one's address -->
     <Profile v-else-if="page === 'players' && handle" :key="handle.toLowerCase()" :handle="handle" :your-handle="yourHandle" />
     <Home v-else :returning="returning" />
