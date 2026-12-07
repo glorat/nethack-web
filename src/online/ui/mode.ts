@@ -80,9 +80,13 @@ export function onlineMode(notice: (text: ServerNotice) => void): PageMode {
       document.documentElement.dataset.serverGame = opened.game;
       // what a game coming back loaded, for its replay
       const bones = await session.bonesFor(opened.recording).catch((e) => {
-        console.warn("couldn't fetch the game's bones", e);
-        return {};
+        console.warn("the server refused the game's bones", e);
+        return null;
       });
+      if (!bones) {
+        refuse();
+        return null;
+      }
       gameId = opened.game;
       uploader = createUploader(opened.game, { generation: opened.generation, sent: linesIn(opened.recording) }, (n) => {
         unsent = n;
