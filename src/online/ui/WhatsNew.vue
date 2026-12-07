@@ -5,6 +5,7 @@ import { newsAddress } from "../../port/modes";
 import { keepSeenNews, NEWS, seenNews, unseenNews } from "../whats-new";
 
 const props = defineProps<{ returning: boolean }>();
+const emit = defineEmits<{ closed: [] }>();
 
 const seen = seenNews();
 if (seen === null && !props.returning && NEWS[0]) keepSeenNews(NEWS[0].date);
@@ -13,6 +14,7 @@ const group = ref(unseenNews(NEWS, seen, props.returning));
 function close() {
   if (group.value) keepSeenNews(group.value.date);
   group.value = null;
+  emit("closed");
 }
 </script>
 
@@ -33,4 +35,7 @@ function close() {
 .whats-new a { color: var(--link); }
 .whats-new-close { position: absolute; top: 6px; right: 6px; padding: 2px 6px; border: 0; background: none; color: var(--muted); font-size: 14px; cursor: pointer; }
 .whats-new-close:hover { color: var(--bright); }
+@media (pointer: coarse) {
+  .whats-new-close { top: 0; right: 0; min-width: 44px; }
+}
 </style>

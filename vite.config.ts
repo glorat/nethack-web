@@ -146,7 +146,6 @@ function preloadFonts(): Plugin {
   };
 }
 
-/** "5.0.0", from the core's patchlevel.h. */
 /** Reads a YAML file in as its data, so no YAML parser ships to players. */
 function yamlData(): Plugin {
   return {
@@ -158,6 +157,7 @@ function yamlData(): Plugin {
   };
 }
 
+/** "5.0.0", from the core's patchlevel.h. */
 function nethackVersion(): string {
   const header = readFileSync(new URL("./nethack/include/patchlevel.h", import.meta.url), "utf8");
   const level = (name: string) => header.match(new RegExp(`#define ${name} (\\d+)`))?.[1] ?? "0";
