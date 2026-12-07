@@ -39,3 +39,11 @@ export async function fakeServer(page: Page): Promise<Map<string, string | undef
   });
   return seen;
 }
+
+/** A reCAPTCHA that passes, and the App Check token it earns. */
+export async function fakeAppCheck(page: Page): Promise<void> {
+  await page.route(RECAPTCHA, (route) => route.fulfill({ contentType: "text/javascript", body: FAKE_RECAPTCHA }));
+  await page.route("https://content-firebaseappcheck.googleapis.com/**", (route) =>
+    route.request().method() === "OPTIONS" ? route.fulfill({ status: 204, headers: cors }) : route.fulfill({ json: { token: "app-check-token", ttl: "3600s" }, headers: cors }),
+  );
+}

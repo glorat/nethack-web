@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { cors, FAKE_RECAPTCHA, fakeServer, PROD, RECAPTCHA } from "./fake-server";
+import { cors, fakeAppCheck, fakeServer, PROD } from "./fake-server";
 
 // the high scores on the home come from the server, so these run on the production build with its answers faked
 test.use({ serviceWorkers: "block" });
@@ -26,10 +26,7 @@ const ENTRIES = [{ game: "00000000-0000-4000-8000-000000000001", handle: "Thrud"
 
 async function answers(page: Page, live: object) {
   await fakeServer(page);
-  await page.route(RECAPTCHA, (route) => route.fulfill({ contentType: "text/javascript", body: FAKE_RECAPTCHA }));
-  await page.route("https://content-firebaseappcheck.googleapis.com/**", (route) =>
-    route.request().method() === "OPTIONS" ? route.fulfill({ status: 204, headers: cors }) : route.fulfill({ json: { token: "app-check-token", ttl: "3600s" }, headers: cors }),
-  );
+  await fakeAppCheck(page);
   await page.route("https://europe-west1-nethack-web-server.cloudfunctions.net/{user,publicApi}", (route) => {
     const request = route.request();
     if (request.method() === "OPTIONS" || request.postDataJSON().data.method !== "leaderboard") return route.fallback();

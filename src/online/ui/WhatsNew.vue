@@ -1,29 +1,36 @@
-<!-- The newest changes, until the player closes them; back only once something newer comes. -->
+<!-- The newest changes, until the player closes them; back only once something newer comes. A first visit has nothing new. -->
 <script setup lang="ts">
 import { ref } from "vue";
 import { newsAddress } from "../../port/modes";
-import { keepSeenNews, NEWS, seenNews, unseenNews } from "../whats-new";
+import news from "../whats-new.yaml";
 
 const props = defineProps<{ returning: boolean }>();
 const emit = defineEmits<{ closed: [] }>();
 
-const seen = seenNews();
-if (seen === null && !props.returning && NEWS[0]) keepSeenNews(NEWS[0].date);
-const group = ref(unseenNews(NEWS, seen, props.returning));
+const KEY = "nethack.whatsNewSeen";
+const newest = news[0];
+let seen: string | null = null;
+try {
+  seen = localStorage.getItem(KEY) ?? (props.returning ? "" : newest.date);
+  localStorage.setItem(KEY, seen);
+} catch {}
+const shown = ref(seen !== null && newest.date > seen);
 
 function close() {
-  if (group.value) keepSeenNews(group.value.date);
-  group.value = null;
+  try {
+    localStorage.setItem(KEY, newest.date);
+  } catch {}
+  shown.value = false;
   emit("closed");
 }
 </script>
 
 <template>
-  <section v-if="group" class="frame landing-panel whats-new" aria-labelledby="whats-new">
+  <section v-if="shown" class="frame landing-panel whats-new" aria-labelledby="whats-new">
     <h2 class="frame-label" id="whats-new">What's new</h2>
     <button type="button" class="whats-new-close" aria-label="Close What's new" @click="close">✕</button>
     <ul>
-      <li v-for="(change, i) in group.changes" :key="i">{{ change }}</li>
+      <li v-for="(change, i) in newest.changes" :key="i">{{ change }}</li>
     </ul>
     <a :href="newsAddress()">See all</a>
   </section>
