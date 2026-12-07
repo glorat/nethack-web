@@ -71,6 +71,8 @@ Bones belong to the host. When the core looks for bones for a level it asks the 
 
 A recording holds only the hash, so a replay needs a database with those bones, and stops at that line otherwise. A replay reads bones and leaves them in place. Taking bones and recording it reach IndexedDB in the same sync, at the next command.
 
+An online game's bones are the server's, and never this browser's. The core's look for bones goes to the page as a `bones_request`, which asks the server's `bones` and waits as long as it takes, as a seed does. The bones a game leaves at its death stay unused here, as the server keeps them from its own replay. A game coming back, or one watched, first fetches each set of bones its recording names from the server's `bonesFile`, and its replay reads those. The server's README says how it keeps them.
+
 ## Coming back after the page closed
 
 A game left unfinished comes back by replay. When the core finds the game's lock and asks about the old game, `src/worker/resume.ts` plays the recording on new cores out of sight, the last session on a core reading the real `/save`. When the lines run out, the recorder takes over on that same core, and the page goes straight to where the last session had got to: the map, status and latest messages, leaving out any bell along the way. IndexedDB is written from then on. A replay long enough to notice shows how far it has come, in turns, and for a game left by closing the page, that Save & Quit brings it back sooner.
