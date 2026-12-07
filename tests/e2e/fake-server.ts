@@ -33,6 +33,7 @@ export async function fakeServer(page: Page): Promise<Map<string, string | undef
       leaderboard: { entries: [] },
       startGame: { game: "game", utcOffset: 0, options: input?.options, config: input?.config, now },
       seed: { seed: 1, now, validTurns: 1000, askAheadTurns: 5 },
+      bones: { bones: null },
     };
     return { result: answers[method!] };
   });
