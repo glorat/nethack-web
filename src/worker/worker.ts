@@ -349,7 +349,7 @@ function replayBoot(createModule: CreateModule, assetBase: string, current: () =
   };
 }
 
-async function startReplay(assetBase: string, text: string, turnsPerSecond: number, given: Record<string, Uint8Array> = {}): Promise<void> {
+async function startReplay(assetBase: string, text: string, turnsPerSecond: number, given?: Record<string, Uint8Array>): Promise<void> {
   const createModule = await loadCore(assetBase);
   // only for reading the bones this browser keeps; it never runs
   module = await createModule({
@@ -370,7 +370,8 @@ async function startReplay(assetBase: string, text: string, turnsPerSecond: numb
     (current) => replayBoot(createModule, assetBase, current),
     { events: (events) => send({ type: "events", events }), replay: (message) => send(message) },
     turnsPerSecond,
-    (hash) => given[hash] ?? db.get(hash),
+    // an online game's are the server's, never this browser's
+    (hash) => (given ? given[hash] : db.get(hash)),
   );
   runner.start();
   for (const control of early.splice(0)) runner.control(control);
