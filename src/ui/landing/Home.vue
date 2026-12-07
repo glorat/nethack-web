@@ -67,6 +67,12 @@ const backFromOnline = () => {
   choosingOnline.value = false;
   setTimeout(() => refs.playButton.value?.focus());
 };
+/** Where focus goes once What's new closes: the way into a game, or the name it needs first. */
+const focusStart = () => {
+  const button = refs.continueButton.value ?? refs.playButton.value;
+  if (button && !button.disabled) button.focus();
+  else refs.form.value?.querySelector("input")?.focus();
+};
 const continuing = computed(() => {
   const latest = account.latestOnline;
   // online, the game is the account's, whatever name is being typed
@@ -100,7 +106,7 @@ const settingsDone = (text: string | null) => {
       >
         <template #choice><OnlineChoice :name="playerName(name.name.value)" @back="backFromOnline" @sign-in="account.signIn" /></template>
       </StartFrame>
-      <WhatsNew v-if="online && !choosingOnline" :returning="returning" />
+      <WhatsNew v-if="online && !choosingOnline" :returning="returning" @closed="focusStart" />
       <template v-if="accountPanels">
         <!-- one is already the Continue button -->
         <GamesInProgress v-if="account.inProgress.length > 1" :games="account.inProgress" />

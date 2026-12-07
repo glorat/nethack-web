@@ -38,12 +38,13 @@ test("a returning player sees the newest changes until they close them, and agai
 
   await notice(page).getByRole("button", { name: "Close What's new" }).click();
   await expect(notice(page)).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Who are you?" })).toBeFocused();
   expect(await seen(page)).toBe(NEWS[0].date);
   await page.reload();
   await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
   await expect(notice(page)).toHaveCount(0);
 
-  await page.evaluate((date) => localStorage.setItem("nethack.whatsNewSeen", date), NEWS[1].date);
+  await page.evaluate(() => localStorage.setItem("nethack.whatsNewSeen", "2000-01-01"));
   await page.reload();
   await expect(notice(page).getByRole("listitem")).toHaveText(NEWS[0].changes);
 });
