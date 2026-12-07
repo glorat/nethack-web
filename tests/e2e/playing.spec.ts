@@ -10,7 +10,6 @@ const game = (handle: string | null, seenAgo: number, startedAgo: number) => ({ 
 const LIVE = {
   at,
   resolutionMs: 6 * MIN,
-  players: 6,
   games: [
     game("Rorschach", 2 * MIN, 80 * MIN),
     game(null, 8 * MIN, 25 * MIN),
@@ -21,7 +20,7 @@ const LIVE = {
     { ...game(null, 4 * 60 * MIN, 30 * 60 * MIN), turn: 4210 },
   ],
 };
-const QUIET = { ...LIVE, players: 3, games: LIVE.games.slice(3) };
+const QUIET = { ...LIVE, games: LIVE.games.slice(3) };
 const RESULT = { role: "Val", race: "Hum", gender: "Fem", align: "Neu", deathlev: 9, maxlvl: 12, turns: 4120, death: "killed by a soldier ant" };
 const ENTRIES = [{ game: "00000000-0000-4000-8000-000000000001", handle: "Thrud", endedAt: Date.UTC(2026, 10, 27), result: { ...RESULT, points: 28145 } }];
 
@@ -54,7 +53,7 @@ test("while someone's playing, the high scores say how many, and lead to the gam
   await expect(page).toHaveTitle("Games in Progress · nethack.app · Online");
   await expect(bar(page).getByRole("link", { name: "Playing" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "Games in Progress", level: 1 })).toBeVisible();
-  await expect(page.getByText("2 playing · 2 idle · 2 away · 6 players")).toBeVisible();
+  await expect(page.getByText("2 playing · 2 idle · 2 away")).toBeVisible();
   const group = (name: string) => page.locator("section").filter({ has: page.getByRole("heading", { name, level: 2 }) }).locator("li");
   await expect(group("Playing")).toHaveCount(2);
   await expect(group("Idle")).toHaveCount(2);
@@ -79,7 +78,7 @@ test("with no one playing, the home says nothing of it, and only the page that w
 
   await playing.click();
   await expect(page).toHaveURL(/\/online\/playing\/$/);
-  await expect(page.getByText("No one's playing right now · 1 idle · 2 away · 3 players")).toBeVisible();
+  await expect(page.getByText("No one's playing right now · 1 idle · 2 away")).toBeVisible();
 });
 
 test("every online page links to the high scores, the games in progress and the firsts, and offline pages don't", async ({ page }) => {

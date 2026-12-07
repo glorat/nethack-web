@@ -73,8 +73,6 @@ export interface Live {
   /** When the server worked this out, by its clock. */
   at: number;
   resolutionMs: number;
-  /** Distinct players among every game in progress, the listed ones and the rest. */
-  players: number;
   /** The most recently seen first. */
   games: LiveGame[];
 }
@@ -87,7 +85,6 @@ export async function loadLive(): Promise<Live> {
   if (
     typeof found.at !== "number" ||
     typeof found.resolutionMs !== "number" ||
-    typeof found.players !== "number" ||
     !Array.isArray(found.games) ||
     !found.games.every(fits)
   )

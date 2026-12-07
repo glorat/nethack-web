@@ -29,7 +29,7 @@ const groups = computed(() => (found.value && found.value !== "failed" ? LIVE_ST
     <template v-if="found !== undefined">
       <p v-if="found === 'failed'" class="empty" role="alert">Can't reach the server right now. Try again in a moment.</p>
       <template v-else>
-        <p class="live-counts">{{ `${countsLine(found)}${found.players ? ` · ${found.players.toLocaleString()} ${found.players === 1 ? "player" : "players"}` : ""}` }}</p>
+        <p class="live-counts">{{ countsLine(found) }}</p>
         <section v-for="g in groups" :key="g.state" class="frame" :aria-labelledby="`live-${g.state}`">
           <h2 class="frame-label" :id="`live-${g.state}`">{{ g.label }}</h2>
           <p class="live-note">{{ g.note }}</p>
