@@ -2,8 +2,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { playerAddress, scoresAddress } from "../../port/modes";
-import { countsLine, lastSeen, started } from "../live";
-import { type Live, LIVE_STATES, type LiveState } from "../server/public-data";
+import { countsLine, lastSeen, LIVE_STATES, type LiveState, started, stateOf } from "../live";
+import type { Live } from "../server/public-data";
 import { useLive } from "./queries";
 import { useSlow } from "./slow";
 
@@ -16,8 +16,7 @@ const GROUPS: Record<LiveState, { label: string; note: string }> = {
 const { data, error, isLoading } = useLive();
 const found = computed((): Live | "failed" | undefined => data.value ?? (error.value ? "failed" : undefined));
 const slow = useSlow(() => found.value === undefined && isLoading.value);
-const groups = computed(() => (found.value && found.value !== "failed" ? LIVE_STATES.map((s) => ({ state: s, ...GROUPS[s], games: (found.value as Live).games.filter((g) => g.state === s) })).filter((g) => g.games.length) : []));
-const unlisted = computed(() => (found.value && found.value !== "failed" ? found.value.counts.playing + found.value.counts.idle + found.value.counts.away - found.value.games.length : 0));
+const groups = computed(() => (found.value && found.value !== "failed" ? LIVE_STATES.map((s) => ({ state: s, ...GROUPS[s], games: (found.value as Live).games.filter((g) => stateOf(g, found.value as Live) === s) })).filter((g) => g.games.length) : []));
 </script>
 
 <template>
@@ -43,7 +42,6 @@ const unlisted = computed(() => (found.value && found.value !== "failed" ? found
             </li>
           </ol>
         </section>
-        <p v-if="unlisted > 0" class="live-note">{{ `And ${unlisted.toLocaleString()} more, played longer ago.` }}</p>
       </template>
     </template>
     <p v-else-if="slow" class="empty" role="status">Loading…</p>

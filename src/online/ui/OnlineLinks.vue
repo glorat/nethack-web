@@ -2,12 +2,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { firstsAddress, type Page, playingAddress, scoresAddress } from "../../port/modes";
+import { countsOf } from "../live";
 import { useLive } from "./queries";
 
 const props = defineProps<{ page: Page }>();
 
 const { data: live } = useLive();
-const someonePlaying = computed(() => (live.value?.counts.playing ?? 0) > 0);
+const someonePlaying = computed(() => (live.value ? countsOf(live.value).playing : 0) > 0);
 const links = computed(() => [
   { page: "scores", label: "High Scores", href: scoresAddress() },
   { page: "playing", label: "Playing", href: playingAddress() },

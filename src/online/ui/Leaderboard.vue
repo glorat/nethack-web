@@ -1,6 +1,7 @@
 <!-- Everyone's best online games, as the server's replay scored them: the top few, and the way to the rest. -->
 <script setup lang="ts">
 import { computed } from "vue";
+import { countsOf } from "../live";
 import { afterPlayer, ascended, type LeaderboardEntry } from "../results";
 import { useLeaderboard, useLive } from "./queries";
 import { useSlow } from "./slow";
@@ -16,7 +17,7 @@ const { data: live } = useLive();
 const entries = computed(() => data.value ?? null);
 const slow = useSlow(() => !entries.value && isLoading.value);
 // only ever good news: with no one playing, or no answer, it says nothing
-const playing = computed(() => live.value?.counts.playing ?? 0);
+const playing = computed(() => (live.value ? countsOf(live.value).playing : 0));
 const classOf = (entry: LeaderboardEntry) => [ascended(entry.result) && "ascended", entry.yours && "yours"].filter(Boolean).join(" ") || undefined;
 </script>
 
