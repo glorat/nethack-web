@@ -21,6 +21,7 @@ export interface ClientHandlers {
   request(id: number, request: GameRequest): void;
   replay?(message: ReplayMessage): void;
   seedWanted?(id: number, turn?: number): void;
+  bonesWanted?(id: number, level: string): void;
 }
 
 /** Main-thread handle on the game worker. */
@@ -43,6 +44,7 @@ export class GameClient {
         this.debugFiles.get(msg.id)?.({ files: msg.files, bones: msg.bones });
         this.debugFiles.delete(msg.id);
       } else if (msg.type === "seed_request") handlers.seedWanted?.(msg.id, msg.turn);
+      else if (msg.type === "bones_request") handlers.bonesWanted?.(msg.id, msg.level);
       // a terrain answer is for a bot driving the page, which listens for it itself
       else if (msg.type !== "shadow_status" && msg.type !== "terrain") handlers.replay?.(msg);
     };
@@ -58,8 +60,8 @@ export class GameClient {
   }
 
   /** Plays a recorded game instead of a new one. */
-  replay(assetBase: string, text: string, turnsPerSecond: number): void {
-    this.send({ type: "replay", assetBase, text, turnsPerSecond });
+  replay(assetBase: string, text: string, turnsPerSecond: number, bones?: Record<string, Uint8Array>): void {
+    this.send({ type: "replay", assetBase, text, turnsPerSecond, ...(bones ? { bones } : {}) });
   }
 
   replayControl(control: ReplayControl): void {
@@ -85,6 +87,10 @@ export class GameClient {
 
   seedReply(id: number, reply: SeedReply): void {
     this.send({ type: "seed_reply", id, ...reply });
+  }
+
+  bonesReply(id: number, bones: Uint8Array | null): void {
+    this.send({ type: "bones_reply", id, bones });
   }
 
   /** What farlook would say about a map square; null outside play. */

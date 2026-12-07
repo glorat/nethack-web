@@ -273,6 +273,12 @@ export const watchGame = (input: { game: string; sentAt: number }) => publicRequ
 export const seed = (input: { game: string; turn: number; inject?: boolean; sentAt: number }) =>
   userRequest<{ seed: number; now: number; validTurns: number; askAheadTurns: number }>("seed", input);
 
+/** Takes the bones waiting for a level the game is making, base64, or null for none. */
+export const bones = (input: { game: string; level: string; sentAt: number }) => userRequest<{ bones: string | null }>("bones", input);
+
+/** Stored bones by their hash, base64, for anyone; null if there are none. */
+export const bonesFile = (input: { hash: string; sentAt: number }) => publicRequest<{ bones: string } | null>("bonesFile", input);
+
 export async function writeBatch(game: string, id: string, lines: string, sentAt: number): Promise<WriteResult> {
   const uid = await signedIn();
   try {

@@ -19,7 +19,7 @@ function toBase64(data: Uint8Array): string {
   return btoa(text);
 }
 
-const fromBase64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+export const fromBase64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
 const encoded = (files: Record<string, Uint8Array>) =>
   Object.fromEntries(Object.entries(files).map(([name, data]) => [name, toBase64(data)]));

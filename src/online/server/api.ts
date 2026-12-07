@@ -1,3 +1,4 @@
+import { fromBase64, namedBones } from "../../port/debug-package";
 import { LogUploader, type LogPosition, type UploadDeps, type WriteResult } from "../upload";
 import type { Profile } from "../account";
 import type { Achievement } from "../achievements";
@@ -42,6 +43,8 @@ export function createOnlineSession(waiting: OnlineDeps["waiting"]): OnlineSessi
     startGame: async (input) => (await server()).startGame(input),
     resumeGame: async (input) => (await server()).resumeGame(input),
     seed: async (input) => (await server()).seed(input),
+    bones: async (input) => (await server()).bones(input),
+    bonesFile: async (input) => (await server()).bonesFile(input),
   });
 }
 
@@ -71,6 +74,15 @@ export const loadLeaderboard = async (): Promise<LeaderboardEntry[]> => (await (
 
 /** The server's achievements, with when the player earned each. */
 export const loadAchievements = async (): Promise<Achievement[]> => (await (await server()).achievements()).achievements;
+
+/** The bones a recording loaded, by hash, as far as the server has them, for watching it. */
+export async function bonesForReplay(recording: string): Promise<Record<string, Uint8Array>> {
+  const hashes = namedBones(recording);
+  if (!hashes.length) return {};
+  const firebase = await server();
+  const found = await Promise.all(hashes.map(async (hash) => [hash, await firebase.bonesFile({ hash, sentAt: Date.now() })] as const));
+  return Object.fromEntries(found.flatMap(([hash, file]) => (file ? [[hash, fromBase64(file.bones)]] : [])));
+}
 
 /** A finished game's recording, or null if the server won't give one yet. */
 export const finishedGameRecording = async (game: string): Promise<string | null> =>

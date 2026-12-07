@@ -5,9 +5,11 @@ import type { NetHackModule } from "./memory";
 
 /** Asks for the core's next seed, or with `turn`, for one to inject at that turn. */
 export type AskSeed = (turn?: number) => Promise<SeedReply>;
+/** Asks for the bones for a level, by its file name, or null for none. */
+export type AskBones = (level: string) => Promise<Uint8Array | null>;
 
 export interface WorkerMode {
-  authority(files: Files, askSeed: AskSeed): Promise<Authority>;
+  authority(files: Files, askSeed: AskSeed, askBones: AskBones): Promise<Authority>;
   /**
    * The browser keeps the game: /save lasts in IndexedDB, a game left there unfinished comes back by replay,
    * and one that can't be replayed is the player's to decide about.

@@ -132,6 +132,8 @@ interface Logged {
   askAheadTurns?: number;
   utcOffset?: number;
   recordingSha256?: string;
+  level?: string;
+  hash?: string;
 }
 
 /** A game's request log, oldest first, read as the server would. */
@@ -157,6 +159,8 @@ async function requests(page: Page, game: string): Promise<Logged[]> {
         askAheadTurns: number(output.mapValue?.fields.askAheadTurns),
         utcOffset: number(input.mapValue?.fields.utcOffset),
         recordingSha256: output.mapValue?.fields.recordingSha256?.stringValue,
+        level: input.mapValue?.fields.level?.stringValue,
+        hash: output.mapValue?.fields.hash?.stringValue,
       };
     });
 }
@@ -559,6 +563,72 @@ test("seeds are injected from the server on the timetable the recording holds, a
   }
   const { validation } = sweepAndRead(game);
   expect(validation).toMatchObject({ replayed: true, matches: ALL_MATCH });
+});
+
+const STORAGE = "http://127.0.0.1:9399";
+const BONES_SLOT = (level: string) => `${FIRESTORE}/v1/projects/demo-nethack/databases/(default)/documents/bonesPools/nethack-5.0.0/levels/${level}`;
+
+test("a game that finds bones waiting takes them from the server, comes back and is watched with them, and validates", async ({ page }) => {
+  test.setTimeout(300_000);
+  // a dead hero's bones for level 1, from a debug-mode game on this core, put where the server keeps them
+  const { level, hash, bones } = JSON.parse(readFileSync("tests/e2e/bones.json", "utf8")) as { level: string; hash: string; bones: string };
+  const owner = { Authorization: "Bearer owner" };
+  const put = await page.request.post(`${STORAGE}/upload/storage/v1/b/demo-nethack.appspot.com/o?uploadType=media&name=${encodeURIComponent(`bones/${hash}`)}`, {
+    headers: { ...owner, "Content-Type": "application/octet-stream" },
+    data: Buffer.from(bones, "base64"),
+  });
+  expect(put.ok()).toBe(true);
+  const fill = () => page.request.patch(BONES_SLOT(level), { headers: owner, data: { fields: { hash: { stringValue: hash } } } });
+  expect((await fill()).ok()).toBe(true);
+  const fetched: string[] = [];
+  page.on("request", (r) => {
+    if (/\/publicApi$/.test(r.url()) && r.method() === "POST") {
+      const { method, input } = (r.postDataJSON() as { data: { method: string; input: { hash?: string } } }).data;
+      if (method === "bonesFile") fetched.push(input.hash!);
+    }
+  });
+
+  // the core looks for bones on a new level one time in three, so new games until one does
+  await online(page);
+  let game = "";
+  let name = "";
+  for (let tries = 0; tries < 15 && !game; tries++) {
+    name = `Bo${Date.now() % 100000}`;
+    await untilPlaying(page, name);
+    const id = await gameId(page);
+    const asked = (await requests(page, id)).filter((r) => r.method === "bones");
+    if (asked.length) {
+      expect(asked).toMatchObject([{ level, hash }]);
+      game = id;
+    }
+  }
+  expect(game).not.toBe("");
+  // taken: the next game to reach level 1 finds none
+  expect((await page.request.get(BONES_SLOT(level), { headers: owner })).status()).toBe(404);
+  await expect.poll(async () => (await stored(page, game)).map((b) => b.lines).join("\n"), { timeout: 10_000 }).toMatch(new RegExp(`^\\d+ bones ${level} ${hash}$`, "m"));
+
+  // back by replay, which needs the bones from the server, as this browser never kept them
+  await pass(page, 2);
+  await page.waitForTimeout(1200);
+  await page.reload();
+  await page.locator(".stats-title").waitFor({ timeout: 15_000 });
+  await afterPrompts(page);
+  expect(fetched).toEqual([hash]);
+  await pass(page, 2);
+  // the game's own replay, at its end
+  const text = await quit(page);
+  expect(fetched).toEqual([hash, hash]);
+  await expectUploaded(page, game, text);
+  const { validation } = sweepAndRead(game);
+  expect(validation).toMatchObject({ replayed: true, matches: ALL_MATCH });
+
+  // and watched from the landing page
+  await page.goto("/online/");
+  const row = page.locator(".your-games li", { hasText: name });
+  await row.getByRole("link").click();
+  await expect(page.getByText(/Turn [1-9]\d* of \d+/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("This replay is no longer available.")).toHaveCount(0);
+  expect(fetched).toEqual([hash, hash, hash]);
 });
 
 test("a game just ended shows its own score at once, then opens its page once the server has scored it", async ({ page }) => {

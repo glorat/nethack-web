@@ -25,6 +25,8 @@ export interface PageMode {
   replayAddress(): string;
   /** A seed for the core, or with `turn` one to inject, or null if there won't be one, which the mode has shown. */
   seed(turn?: number): Promise<SeedReply | null>;
+  /** The bones for a level the core is making, by its file name, or none; null if there won't be an answer, which the mode has shown. */
+  bones?(level: string): Promise<{ bones: Uint8Array | null } | null>;
   /** Whatever has to happen before Save & Quit leaves the page. */
   leaving(): Promise<void>;
   /** The page is going, with no time to wait for anything. */

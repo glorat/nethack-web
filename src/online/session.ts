@@ -1,6 +1,7 @@
 // An online game, from the page's side: the server holds it, and answers for what the core can't decide.
 // Offline games never come here. Asking waits as long as it takes, and never makes up an answer.
 
+import { fromBase64, namedBones } from "../port/debug-package";
 import { homeAddress, playAddress } from "../port/modes";
 import { lastTurnIn } from "../port/recording";
 import type { SeedReply } from "../protocol";
@@ -47,6 +48,8 @@ export interface OnlineDeps {
   /** The game named, or the player's latest unfinished one under this name; null if there isn't one. */
   resumeGame(input: { game?: string; name: string; build: Build; sentAt: number }): Promise<OnlineGame | null>;
   seed(input: { game: string; turn: number; inject?: boolean; sentAt: number }): Promise<{ seed: number; now: number; validTurns: number; askAheadTurns: number }>;
+  bones(input: { game: string; level: string; sentAt: number }): Promise<{ bones: string | null }>;
+  bonesFile(input: { hash: string; sentAt: number }): Promise<{ bones: string } | null>;
   now(): number;
   /** Whether play is held up waiting for the server. */
   waiting(on: boolean): void;
@@ -82,6 +85,21 @@ export class OnlineSession {
     }
     const { seed, now, validTurns, askAheadTurns } = this.base;
     return { seed: (seed + this.base.used++) >>> 0, now, validTurns, askAheadTurns };
+  }
+
+  /** The bones waiting for a level the core is making, by its file name, or null for none. */
+  async bones(level: string): Promise<Uint8Array | null> {
+    const { game } = this;
+    const { bones } = await this.untilAnswered(() => this.deps.bones({ game, level, sentAt: this.deps.now() }));
+    return bones === null ? null : fromBase64(bones);
+  }
+
+  /** The bones a recording loaded, by hash, for replaying it; any the server doesn't have are left out. */
+  async bonesFor(recording: string): Promise<Record<string, Uint8Array>> {
+    const found = await Promise.all(
+      namedBones(recording).map(async (hash) => [hash, await this.untilAnswered(() => this.deps.bonesFile({ hash, sentAt: this.deps.now() }))] as const),
+    );
+    return Object.fromEntries(found.flatMap(([hash, file]) => (file ? [[hash, fromBase64(file.bones)]] : [])));
   }
 
   /** More of the recording, or all of it when it was cut back, which says what turn it is. */

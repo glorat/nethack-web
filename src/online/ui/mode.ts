@@ -78,6 +78,11 @@ export function onlineMode(notice: (text: ServerNotice) => void): PageMode {
       params.delete("new");
       history.replaceState(history.state, "", `${location.pathname}?${params}`);
       document.documentElement.dataset.serverGame = opened.game;
+      // what a game coming back loaded, for its replay
+      const bones = await session.bonesFor(opened.recording).catch((e) => {
+        console.warn("couldn't fetch the game's bones", e);
+        return {};
+      });
       gameId = opened.game;
       uploader = createUploader(opened.game, { generation: opened.generation, sent: linesIn(opened.recording) }, (n) => {
         unsent = n;
@@ -88,7 +93,7 @@ export function onlineMode(notice: (text: ServerNotice) => void): PageMode {
         options: opened.options,
         config: opened.config,
         shadowed: game.shadowed,
-        authority: { kind: "online", game: opened.game, utcOffset: opened.utcOffset, recording: opened.recording, now: opened.now },
+        authority: { kind: "online", game: opened.game, utcOffset: opened.utcOffset, recording: opened.recording, now: opened.now, bones },
       };
     },
     events(events) {
@@ -163,6 +168,17 @@ export function onlineMode(notice: (text: ServerNotice) => void): PageMode {
         refuse();
         return null;
       });
+    },
+    async bones(level) {
+      if (!session) return null;
+      return session.bones(level).then(
+        (bones) => ({ bones }),
+        (e) => {
+          console.warn("the server refused bones", e);
+          refuse();
+          return null;
+        },
+      );
     },
     async leaving() {
       // the server holds the only copy, so the save has to get there

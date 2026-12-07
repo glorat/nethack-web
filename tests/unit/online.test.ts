@@ -12,6 +12,10 @@ let asks: { game: string; turn: number; inject?: boolean; sentAt: number }[];
 let down: number;
 let refuse: string | null;
 let waits: boolean[];
+let bonesAsks: { game: string; level: string }[];
+let waitingBones: Record<string, string>;
+let fileAsks: string[];
+let storedBones: Record<string, string>;
 
 function fail() {
   if (refuse) throw Object.assign(new Error("refused"), { code: refuse });
@@ -37,6 +41,18 @@ const deps = (): OnlineDeps => ({
     asks.push(input);
     return { seed: input.turn * 1000, now: 5000 + asks.length, validTurns: 100, askAheadTurns: 5 };
   },
+  async bones({ game, level }) {
+    fail();
+    bonesAsks.push({ game, level });
+    const bones = waitingBones[level] ?? null;
+    delete waitingBones[level];
+    return { bones };
+  },
+  async bonesFile({ hash }) {
+    fail();
+    fileAsks.push(hash);
+    return hash in storedBones ? { bones: storedBones[hash]! } : null;
+  },
 });
 
 const opened = async (want = {}) => {
@@ -55,6 +71,10 @@ beforeEach(() => {
   down = 0;
   refuse = null;
   waits = [];
+  bonesAsks = [];
+  waitingBones = {};
+  fileAsks = [];
+  storedBones = {};
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -194,4 +214,35 @@ test.each([
   ["functions/unauthenticated", 403, false],
 ])("App Check's %s with status %s counts as refused: %s", (code, httpStatus, refused) => {
   expect(appCheckRefused({ code, customData: { httpStatus } })).toBe(refused);
+});
+
+test("bones for a level are asked for by the game and the level's name, and come as bytes, or as none", async () => {
+  const session = await opened();
+  waitingBones["bonD0.4"] = btoa("\x00\x01\xff");
+  expect(await session.bones("bonD0.4")).toEqual(Uint8Array.from([0, 1, 255]));
+  expect(await session.bones("bonD0.4")).toBeNull();
+  expect(bonesAsks).toEqual([
+    { game: "game-1", level: "bonD0.4" },
+    { game: "game-1", level: "bonD0.4" },
+  ]);
+});
+
+test("asking for bones waits for the server like a seed, however long, and says so", async () => {
+  const session = await opened();
+  waitingBones["bonD0.4"] = btoa("b");
+  down = 2;
+  const asked = session.bones("bonD0.4");
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(await asked).toEqual(Uint8Array.from([98]));
+  expect(waits).toEqual([true, false]);
+});
+
+test("a game coming back fetches each set of bones its recording loaded once, leaving out any the server hasn't got", async () => {
+  const [a, b, c] = ["a", "b", "c"].map((x) => x.repeat(64));
+  storedBones = { [a!]: btoa("A"), [b!]: btoa("B") };
+  const session = await opened();
+  const recording = `1 bones bonD0.1 ${a}\n2 bones bonD0.2 -\n3 bones bonD0.3 ${b}\n4 bones bonD0.5 ${c}\n5 bones bonD0.6 ${a}\n`;
+  expect(await session.bonesFor(recording)).toEqual({ [a!]: Uint8Array.from([65]), [b!]: Uint8Array.from([66]) });
+  expect(fileAsks).toEqual([a, b, c]);
+  expect(await session.bonesFor("1 T 1 abcd\n")).toEqual({});
 });

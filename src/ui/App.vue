@@ -21,7 +21,7 @@ import { onlineMode } from "../online/ui/mode";
 import SignInNote from "../online/ui/SignInNote.vue";
 import { watchedGame } from "../online/results";
 import { type Chapter, loadChapters, startingPoint } from "../online/story";
-import { finishedGameRecording } from "../online/server/api";
+import { bonesForReplay, finishedGameRecording } from "../online/server/api";
 import { beep, setBeepOn, wakeBeep } from "./beep";
 import type { AsciiFont } from "./ascii";
 import AboutDialog from "./dialogs/AboutDialog.vue";
@@ -321,6 +321,9 @@ const client = new GameClient({
   seedWanted: (id, turn) => {
     void mode?.seed(turn).then((answer) => answer && client.seedReply(id, answer));
   },
+  bonesWanted: (id, level) => {
+    void mode?.bones?.(level).then((answer) => answer && client.bonesReply(id, answer.bones));
+  },
   request: (id, request) => {
     // not while picking a square, when the cursor isn't the hero
     if (request.kind !== "poskey" || request.commandKey) effects.waiting();
@@ -495,10 +498,21 @@ watch(
         if (!watched) location.replace(LANDING_PATH);
       } else if (loaded && !playing.value) {
         playing.value = true;
-        client.replay(new URL(import.meta.env.BASE_URL, location.href).href, r.text, replaySpeed.value);
-        // a link to a moment in the game
-        const at = watched ? startingPoint(location.search) : null;
-        if (at) client.replayControl({ action: "seek", ...at });
+        const text = r.text;
+        // an online game's bones are the server's
+        const bones =
+          PLACE.mode === "online"
+            ? bonesForReplay(text).catch((e: unknown) => {
+                console.warn("couldn't fetch the game's bones", e);
+                return {};
+              })
+            : Promise.resolve(undefined);
+        void bones.then((given) => {
+          client.replay(new URL(import.meta.env.BASE_URL, location.href).href, text, replaySpeed.value, given);
+          // a link to a moment in the game
+          const at = watched ? startingPoint(location.search) : null;
+          if (at) client.replayControl({ action: "seek", ...at });
+        });
       }
       return;
     }

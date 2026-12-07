@@ -190,6 +190,8 @@ export type WorkerMessage =
   | { type: "shadow_status"; status: ShadowStatus }
   /** The core wants a seed for an online game, or with `turn`, one to inject; answered with a "seed_reply" of the same id. */
   | { type: "seed_request"; id: number; turn?: number }
+  /** The core looks for bones for a level of an online game, by its file name; answered with a "bones_reply" of the same id. */
+  | { type: "bones_request"; id: number; level: string }
   | ReplayMessage;
 
 /** How a second core following the game by its recording is getting on. */
@@ -247,8 +249,8 @@ export type AuthorityChoice =
   | { kind: "browser" }
   | { kind: "fixed"; inputs: FixedInputs }
   /** The server answers: the page asks it for each seed, and the time comes with the seed. */
-  /** `recording` is the game so far, from the server, for a game that's coming back. */
-  | { kind: "online"; game: string; utcOffset: number; recording: string; now: number };
+  /** `recording` is the game so far, from the server, for a game that's coming back, and `bones` those it loaded, by hash. */
+  | { kind: "online"; game: string; utcOffset: number; recording: string; now: number; bones?: Record<string, Uint8Array> };
 
 export interface StartOptions {
   /** Base URL that nethack.js and nethack.wasm are served from. */
@@ -264,8 +266,8 @@ export interface StartOptions {
 
 export type UiMessage =
   | { type: "start"; start: StartOptions }
-  /** Plays a recording instead of a game. */
-  | { type: "replay"; assetBase: string; text: string; turnsPerSecond: number }
+  /** Plays a recording instead of a game, with the bones it loaded from elsewhere than this browser, by hash. */
+  | { type: "replay"; assetBase: string; text: string; turnsPerSecond: number; bones?: Record<string, Uint8Array> }
   | { type: "replay_control"; control: ReplayControl }
   /** Becomes a shadow: follows a game by the recording lines it's sent. */
   | { type: "shadow"; assetBase: string }
@@ -278,6 +280,7 @@ export type UiMessage =
   | { type: "ascii_map"; on: boolean }
   | { type: "answer"; id: number; answer: Answer }
   | ({ type: "seed_reply"; id: number } & SeedReply)
+  | { type: "bones_reply"; id: number; bones: Uint8Array | null }
   /** Farlook's text for a map square; answered with a "description" message of the same id. */
   | { type: "describe"; id: number; x: number; y: number }
   /** #terrain's known map, for a bot driving the page; answered with a "terrain" message of the same id. */
