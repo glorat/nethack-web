@@ -15,6 +15,7 @@ export const watchAddress = (mode: GameMode) => `${BASE}${pageDirectory(mode, "w
 export const scoresAddress = () => `${BASE}${pageDirectory("online", "scores")}`;
 export const firstsAddress = () => `${BASE}${pageDirectory("online", "firsts")}`;
 export const playingAddress = () => `${BASE}${pageDirectory("online", "playing")}`;
+export const newsAddress = () => `${BASE}${pageDirectory("online", "news")}`;
 export const gamesAddress = () => `${BASE}${pageDirectory("online", "games")}`;
 export const playerAddress = (handle: string) => `${BASE}${pageDirectory("online", "players")}${handle}/`;
 

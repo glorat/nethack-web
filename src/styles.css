@@ -437,7 +437,7 @@
   @media (max-width: 900px) {
     .landing-main > .landing-col > * { order: 2; }
     .landing-main .handle-prompt { order: 0; }
-    .landing-main .start-frame { order: 0; }
+    .landing-main .start-frame, .landing-main .whats-new { order: 0; }
     .landing-main .scene-frame { order: 1; }
     .device-scores li { grid-template-columns: 6.5em 1fr; }
     .device-scores small { grid-column: 2; }

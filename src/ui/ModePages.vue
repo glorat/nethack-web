@@ -12,6 +12,7 @@ import AccountNotes from "../online/ui/AccountNotes.vue";
 import Firsts from "../online/ui/Firsts.vue";
 import Games from "../online/ui/Games.vue";
 import HighScores from "../online/ui/HighScores.vue";
+import News from "../online/ui/News.vue";
 import OnlineLinks from "../online/ui/OnlineLinks.vue";
 import Playing from "../online/ui/Playing.vue";
 import Profile from "../online/ui/Profile.vue";
@@ -51,7 +52,7 @@ watch(view, () => scroller.value?.scrollTo(0, 0), { flush: "post" });
 
 const yourHandle = computed(() => account.shown?.handle ?? null);
 watchEffect(() => {
-  if (props.page === "scores" || props.page === "firsts" || props.page === "playing" || props.page === "games") document.title = headOf("online", props.page).title;
+  if (props.page === "scores" || props.page === "firsts" || props.page === "playing" || props.page === "games" || props.page === "news") document.title = headOf("online", props.page).title;
 });
 </script>
 
@@ -79,10 +80,11 @@ watchEffect(() => {
     <Firsts v-else-if="page === 'firsts'" />
     <Playing v-else-if="page === 'playing'" />
     <Games v-else-if="page === 'games'" />
+    <News v-else-if="page === 'news'" />
     <!-- a profile of its own for each player, so nothing of the last one shows under the next one's address -->
     <Profile v-else-if="page === 'players' && handle" :key="handle.toLowerCase()" :handle="handle" :your-handle="yourHandle" />
     <Home v-else :returning="returning" />
-    <Footer />
+    <Footer :online="online" />
     <AboutDialog v-if="about" @close="about = false" />
     <SignInDialog
       v-if="account.signingIn"

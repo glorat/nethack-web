@@ -1,0 +1,29 @@
+# What's new for players of online games, newest first. CONTRIBUTING.md says what goes here.
+
+- date: "2026-12-07"
+  changes:
+    - Online games have bones. You might meet another player's ghost, and they might meet yours.
+    - You can see who's playing right now on the home page.
+
+- date: "2026-12-05"
+  changes:
+    - Hold Shift with an arrow or keypad key to run.
+    - With tiles, you can see on your hero when you're slimed, sick, turning to stone, paralysed or levitating.
+    - If you're playing as Anonymous and heading for this month's top 10, you'll be offered an account to keep the score.
+
+- date: "2026-12-04"
+  changes:
+    - The game has sound. Choose NetHack Modern's sounds, NetHack's own, or none in Settings.
+    - Settings opens beside the map, so you can change things without leaving your game.
+    - Your hero and monsters walk between squares, step by step through a run or travel. You can turn this off in Settings.
+    - You'll see a banner when you level up, and each new dungeon level's name as you arrive.
+    - Words like Hungry, Burdened and +20 XP float up from your hero as they happen. You can switch them off in Settings.
+    - With tiles, you can see on your hero when you're stunned, confused, asleep or have glowing hands.
+
+- date: "2026-12-03"
+  changes:
+    - A minimap appears when the level is bigger than the screen. Click or drag it to scroll.
+    - Zoom to Fit shows the whole level at once.
+    - You can install the site as an app, if your browser supports it.
+    - Replays no longer cover the map with the player's menus.
+    - The damage you take floats up from your hero. Monsters you hurt show "hit", and misses show where they happen.
