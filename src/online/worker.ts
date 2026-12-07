@@ -7,12 +7,12 @@ import { browserSaves, keepSave, keptSave } from "./kept-save";
 
 export function onlineWorker(choice: Extract<AuthorityChoice, { kind: "online" }>): WorkerMode {
   return {
-    authority: (_files, askSeed) => onlineAuthority(choice.game, choice.utcOffset, choice.now, choice.recording, askSeed),
+    authority: (_files, askSeed, askBones) => onlineAuthority(choice.game, choice.utcOffset, choice.now, choice.recording, askSeed, askBones),
     keptHere: false,
     recording: choice.recording,
     wantsRecordingSoFar: true,
-    // until the server has its own, so none cross over from offline games
-    bones: () => () => undefined,
+    // the server's, which the page fetched for the recording so far; never this browser's, which offline games left
+    bones: () => (hash) => choice.bones?.[hash],
     place: (m, _name, files) => writeSaveFiles(m, files),
     keepSave: (text, files) => keepSave(browserSaves, choice.game, __CORE_COMMIT__, text, files),
     keptSave: (text) => keptSave(browserSaves, choice.game, __CORE_COMMIT__, text),

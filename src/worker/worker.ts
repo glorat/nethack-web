@@ -24,6 +24,7 @@ const inputs: Input[] = [];
 let inputWaiter: ((input: Input) => void) | null = null;
 const answerWaiters = new Map<number, (answer: Answer | null) => void>();
 const seedWaiters = new Map<number, (reply: SeedReply) => void>();
+const bonesWaiters = new Map<number, (bones: Uint8Array | null) => void>();
 let nextRequestId = 1;
 let module: NetHackModule | null = null;
 let game: Game | null = null;
@@ -116,12 +117,18 @@ function askSeed(turn?: number): Promise<SeedReply> {
   return new Promise((resolve) => seedWaiters.set(id, resolve));
 }
 
+function askBones(level: string): Promise<Uint8Array | null> {
+  const id = nextRequestId++;
+  send({ type: "bones_request", id, level });
+  return new Promise((resolve) => bonesWaiters.set(id, resolve));
+}
+
 async function start({ assetBase, options, config, shadowed, authority }: StartOptions): Promise<void> {
   const createModule = await loadCore(assetBase);
   const mode = workerMode(authority);
 
   const host = {
-    ...(await mode.authority(() => module!.FS, askSeed)),
+    ...(await mode.authority(() => module!.FS, askSeed, askBones)),
     post(events: GameEvent[]) {
       send({ type: "events", events });
     },
@@ -249,7 +256,7 @@ async function start({ assetBase, options, config, shadowed, authority }: StartO
         post: () => {},
         pace: paceTurns(progress.turn),
         delay: () => Promise.resolve(),
-        bones: () => undefined,
+        bones: mode.bones(() => module!.FS),
       });
     } finally {
       progress.done();
@@ -342,7 +349,7 @@ function replayBoot(createModule: CreateModule, assetBase: string, current: () =
   };
 }
 
-async function startReplay(assetBase: string, text: string, turnsPerSecond: number): Promise<void> {
+async function startReplay(assetBase: string, text: string, turnsPerSecond: number, given: Record<string, Uint8Array> = {}): Promise<void> {
   const createModule = await loadCore(assetBase);
   // only for reading the bones this browser keeps; it never runs
   module = await createModule({
@@ -363,7 +370,7 @@ async function startReplay(assetBase: string, text: string, turnsPerSecond: numb
     (current) => replayBoot(createModule, assetBase, current),
     { events: (events) => send({ type: "events", events }), replay: (message) => send(message) },
     turnsPerSecond,
-    (hash) => db.get(hash),
+    (hash) => given[hash] ?? db.get(hash),
   );
   runner.start();
   for (const control of early.splice(0)) runner.control(control);
@@ -409,7 +416,7 @@ self.onmessage = (ev: MessageEvent<UiMessage>) => {
       );
       break;
     case "replay":
-      startReplay(msg.assetBase, msg.text, msg.turnsPerSecond).catch((e) =>
+      startReplay(msg.assetBase, msg.text, msg.turnsPerSecond, msg.bones).catch((e) =>
         send({ type: "events", events: [{ type: "error", text: String(e?.stack ?? e) }] }),
       );
       break;
@@ -458,6 +465,12 @@ self.onmessage = (ev: MessageEvent<UiMessage>) => {
       const resolve = seedWaiters.get(msg.id);
       seedWaiters.delete(msg.id);
       resolve?.(msg);
+      break;
+    }
+    case "bones_reply": {
+      const resolve = bonesWaiters.get(msg.id);
+      bonesWaiters.delete(msg.id);
+      resolve?.(msg.bones);
       break;
     }
     case "answer": {

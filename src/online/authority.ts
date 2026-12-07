@@ -1,19 +1,19 @@
 import { lastInjectionIn } from "../port/recording";
 import type { SeedReply } from "../protocol";
 import { type Authority, type Injection, soleTab } from "../worker/authority";
-import type { AskSeed } from "../worker/mode";
+import type { AskBones, AskSeed } from "../worker/mode";
 
 /** The turn the first injected seed goes in at; each one's reply says where the next goes. */
 export const FIRST_INJECTION = 1;
 
-/** Everything comes from the server. Bones stay out until the server has its own, so none cross over from offline games. */
-export async function onlineAuthority(game: string, utcOffset: number, firstNow: number, recording: string, askSeed: AskSeed): Promise<Authority> {
+/** Everything comes from the server, bones too, so none cross over from offline games; it keeps those a game leaves from its own replay. */
+export async function onlineAuthority(game: string, utcOffset: number, firstNow: number, recording: string, askSeed: AskSeed, askBones: AskBones): Promise<Authority> {
   return {
     alone: await soleTab("nethack-online-game"),
     utcOffset: () => utcOffset,
     ...serverSeeds(firstNow, recording, askSeed),
     uuid: () => game,
-    bonesWanted: async () => null,
+    bonesWanted: askBones,
     bonesLeft() {},
   };
 }
