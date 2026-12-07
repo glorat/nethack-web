@@ -5,10 +5,10 @@ import { PITCH } from "./pitch";
 
 export type GameMode = "online" | "offline";
 export const MODES: readonly GameMode[] = ["online", "offline"];
-export const PAGES = ["home", "play", "watch", "scores", "firsts", "playing", "games", "players"] as const;
+export const PAGES = ["home", "play", "watch", "scores", "firsts", "playing", "games", "players", "news"] as const;
 export type Page = (typeof PAGES)[number];
 
-/** The pages each mode has: the high scores, the firsts, the games in progress, the player's own games and players' profiles are online's alone. */
+/** The pages each mode has: the high scores, the firsts, the games in progress, the player's own games, players' profiles and what's new are online's alone. */
 const MODE_PAGES: Record<GameMode, readonly Page[]> = { online: PAGES, offline: ["home", "play", "watch"] };
 export const hasPage = (mode: GameMode, page: Page): boolean => MODE_PAGES[mode].includes(page);
 /** The game and watching one, which each hold the core for as long as they're open. */
@@ -29,7 +29,7 @@ const ABOUT: Record<GameMode, string> = {
 
 export function headOf(mode: GameMode, page: Page): Head {
   const site = `nethack.app · ${mode === "online" ? "Online" : "Offline"}`;
-  const titles: Record<Page, string> = { home: site, play: site, watch: `Watching · ${site}`, scores: `High Scores · ${site}`, firsts: `Firsts · ${site}`, playing: `Games in Progress · ${site}`, games: `Your Games · ${site}`, players: site };
+  const titles: Record<Page, string> = { home: site, play: site, watch: `Watching · ${site}`, scores: `High Scores · ${site}`, firsts: `Firsts · ${site}`, playing: `Games in Progress · ${site}`, games: `Your Games · ${site}`, players: site, news: `What's New · ${site}` };
   return { title: titles[page], description: `${PITCH} ${ABOUT[mode]}` };
 }
 

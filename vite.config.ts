@@ -5,6 +5,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "n
 import { join, relative, resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import vue from "@vitejs/plugin-vue";
+import { parse as parseYaml } from "yaml";
 import { type Head, pageHeads } from "./src/port/site-pages";
 import { DEFAULT_TILE_SET, TILE_SETS } from "./src/port/tilesets";
 import { type BundledPackage, thirdPartyNotices, unshippable } from "./scripts/third-party-notices";
@@ -146,6 +147,17 @@ function preloadFonts(): Plugin {
 }
 
 /** "5.0.0", from the core's patchlevel.h. */
+/** Reads a YAML file in as its data, so no YAML parser ships to players. */
+function yamlData(): Plugin {
+  return {
+    name: "nethack-yaml",
+    transform(text, id) {
+      if (!id.endsWith(".yaml")) return null;
+      return { code: `export default ${JSON.stringify(parseYaml(text))};`, map: null };
+    },
+  };
+}
+
 function nethackVersion(): string {
   const header = readFileSync(new URL("./nethack/include/patchlevel.h", import.meta.url), "utf8");
   const level = (name: string) => header.match(new RegExp(`#define ${name} (\\d+)`))?.[1] ?? "0";
@@ -211,7 +223,7 @@ export default defineConfig({
     __CORE_COMMIT__: JSON.stringify(coreCommit()),
     __GUIDEBOOK_CHARACTERS__: JSON.stringify(guidebookCharacters()),
   },
-  plugins: [vue(), shareFonts(), preloadFonts(), thirdPartyLicenses(), serviceWorker(), appCopies()],
+  plugins: [vue(), yamlData(), shareFonts(), preloadFonts(), thirdPartyLicenses(), serviceWorker(), appCopies()],
   worker: { format: "es" },
   // in production the site's Pages Functions put the server's public data here; in development, the emulator's
   server: { proxy: { "/v1/": { target: "http://127.0.0.1:5299", rewrite: (path) => `/demo-nethack/europe-west1/publicData${path}` } } },

@@ -13,6 +13,10 @@ The same convention applies here and in the `nethack` submodule.
 
 In the `nethack` fork, keep each commit small and self-contained, so it could be offered upstream on its own.
 
+## What's new
+
+A change that players of online games would notice gets a line in `src/online/whats-new.yaml`, in the same pull request, under that day's date. Write it the way you'd tell another player about it, following the Voice section of `docs/design-system.md`. Leave out fixes no one noticed, and anything only developers see.
+
 ## Licences
 
 Both repositories are under the NetHack General Public License, which requires the following.

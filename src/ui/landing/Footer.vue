@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { newsAddress } from "../../port/modes";
+
+defineProps<{ online: boolean }>();
 const version = __NETHACK_VERSION__;
 const base = import.meta.env.BASE_URL;
 </script>
@@ -15,7 +18,7 @@ const base = import.meta.env.BASE_URL;
       <a :href="`${base}license.txt`" target="_blank" rel="noopener">NetHack General Public License</a>, and
       <a :href="`${base}third-party-licenses.txt`" target="_blank" rel="noopener">other open source software</a>.
     </p>
-    <p><a :href="`${base}terms/`">Terms of Use</a> · <a :href="`${base}privacy/`">Privacy Policy</a></p>
+    <p><template v-if="online"><a :href="newsAddress()">What's New</a> · </template><a :href="`${base}terms/`">Terms of Use</a> · <a :href="`${base}privacy/`">Privacy Policy</a></p>
   </footer>
 </template>
 

@@ -12,6 +12,7 @@ import LastOnlineGame from "../../online/ui/LastOnlineGame.vue";
 import Leaderboard from "../../online/ui/Leaderboard.vue";
 import OnlineChoice from "../../online/ui/OnlineChoice.vue";
 import OnlineGames from "../../online/ui/OnlineGames.vue";
+import WhatsNew from "../../online/ui/WhatsNew.vue";
 import { useAccount } from "../../online/ui/account";
 import { useSlow } from "../../online/ui/slow";
 import { onlineAddress } from "../../online/session";
@@ -99,6 +100,7 @@ const settingsDone = (text: string | null) => {
       >
         <template #choice><OnlineChoice :name="playerName(name.name.value)" @back="backFromOnline" @sign-in="account.signIn" /></template>
       </StartFrame>
+      <WhatsNew v-if="online && !choosingOnline" :returning="returning" />
       <template v-if="accountPanels">
         <!-- one is already the Continue button -->
         <GamesInProgress v-if="account.inProgress.length > 1" :games="account.inProgress" />
