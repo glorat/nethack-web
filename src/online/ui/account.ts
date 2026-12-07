@@ -140,6 +140,8 @@ export const useAccount = defineStore("account", () => {
     inProgress,
     latestOnline: computed(() => inProgress.value.reduce<GameSummary | null>((a, g) => (a && a.lastPlayedAt >= g.lastPlayedAt ? a : g), null)),
     finished,
+    /** The server couldn't say, and there's no last copy to show instead. */
+    finishedFailed: computed(() => finishedGames.error.value !== null && finished.value === null),
     gamesHere,
     /** The sign-in being made, for a player not signed in yet. */
     signingIn: computed(() => (signInStart.value !== null && profile.value !== null && !profile.value.signedIn ? { profile: profile.value, start: signInStart.value } : null)),

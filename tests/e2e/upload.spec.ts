@@ -791,10 +791,10 @@ test("a finished online game is listed on the landing page, scored as it ended, 
   await expect.poll(async () => (await stored(page, game)).map((b) => b.lines).join("\n"), { timeout: 10_000 }).toMatch(/\d+ end over/);
 
   await page.goto("/online/");
-  const row = page.locator(".online-scores li", { hasText: name });
+  const row = page.locator(".your-games li", { hasText: name });
   await expect(row).toContainText(/\(Val-\w+\): quit, turn \d+/, { timeout: 20_000 });
 
-  await row.getByRole("link", { name: "Watch" }).click();
+  await row.getByRole("link").click();
   await expect(page.getByText(/Turn \d+ of \d+/)).toBeVisible({ timeout: 20_000 });
   await expect(page.locator(".stats-title")).toContainText(name);
 });
@@ -1374,13 +1374,13 @@ test("signing in to an account that's already someone's shows that account's fin
   await quit(page);
   await expect.poll(async () => (await stored(page, game)).map((b) => b.lines).join("\n"), { timeout: 10_000 }).toMatch(/\d+ end over/);
   await page.goto("/online/");
-  const theirs = page.locator(".online-scores li", { hasText: name });
+  const theirs = page.locator(".your-games li", { hasText: name });
   await expect(theirs).toBeVisible({ timeout: 20_000 });
 
   // not even for a moment, as this browser's last copy of its games
   await page.addInitScript((name) => {
     new MutationObserver(() => {
-      if ([...document.querySelectorAll(".online-scores li")].some((li) => li.textContent?.includes(name))) sessionStorage.setItem("sawTheirs", "1");
+      if ([...document.querySelectorAll(".your-games li")].some((li) => li.textContent?.includes(name))) sessionStorage.setItem("sawTheirs", "1");
     }).observe(document, { subtree: true, childList: true });
   }, name);
   await signInWithGoogle(page, email, true);

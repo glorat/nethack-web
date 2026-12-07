@@ -39,6 +39,18 @@ test("online has a firsts page, and offline has none", () => {
   expect(routedLinks("/online/scores/").test("/online/firsts/")).toBe(true);
 });
 
+test("online has a page of the games in progress, and offline has none", () => {
+  expect(placeOf("/online/playing/")).toEqual({ mode: "online", page: "playing" });
+  expect(placeOf("/offline/playing/")).toBeNull();
+  expect(routedLinks("/online/").test("/online/playing/")).toBe(true);
+});
+
+test("online has a page of the player's own games, and offline has none", () => {
+  expect(placeOf("/online/games/")).toEqual({ mode: "online", page: "games" });
+  expect(placeOf("/offline/games/")).toBeNull();
+  expect(routedLinks("/online/").test("/online/games/")).toBe(true);
+});
+
 test("online has a high scores page, and offline has none", () => {
   expect(placeOf("/online/scores/")).toEqual({ mode: "online", page: "scores" });
   expect(placeOf("/online/scores")).toEqual({ mode: "online", page: "scores" });
