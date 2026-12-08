@@ -3242,6 +3242,18 @@ test("a finished game can be replayed from its end screen or its address, reload
   const pause = bar.getByRole("button", { name: "Pause" });
   expect((await pause.boundingBox())!.width).toBe(width);
   await pause.click();
+  await bar.getByLabel("Turn", { exact: true }).fill("4");
+  // the keys do the same, with focus anywhere but the slider and speed menu
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await expect(bar).toContainText("Turn 4 of");
+  await page.keyboard.press("ArrowLeft");
+  await expect(bar).toContainText("Turn 3 of");
+  await page.keyboard.press("ArrowRight");
+  await expect(bar).toContainText("Turn 4 of");
+  await page.keyboard.press(" ");
+  await expect(bar.getByRole("button", { name: "Pause" })).toBeVisible();
+  await page.keyboard.press(" ");
+  await expect(bar.getByRole("button", { name: /^Play/ })).toBeVisible();
 
   await bar.getByRole("button", { name: "Exit Replay" }).click();
   await expect(page).not.toHaveURL(/replay/);

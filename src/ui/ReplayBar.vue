@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onBeforeUnmount, onMounted } from "vue";
 import type { ReplayControl, ReplayProgress } from "../protocol";
 import { REPLAY_SPEEDS, type ReplayChapter } from "./replay-bar";
 
@@ -25,6 +25,31 @@ const current = computed(() => {
 });
 const playLabel = computed(() => (props.progress.playing ? "Pause" : props.progress.ended ? "Play Again" : "Play"));
 const playLabels = computed(() => (playLabel.value === "Play Again" ? ["Play Again"] : ["Play", "Pause"]));
+const stepBack = () => props.control({ action: "back" });
+const stepOn = () => props.control({ action: "step" });
+const playOrPause = () => props.control({ action: props.progress.playing ? "pause" : "play" });
+const canStepBack = computed(() => !props.progress.seeking && props.progress.turn > 1);
+const canStepOn = computed(() => !props.progress.seeking && !props.progress.ended);
+
+/** A key for the replay, unless what has focus uses it: the slider and speed menu their arrows, a button its Space. */
+const replayKey = (e: KeyboardEvent): (() => void) | null => {
+  if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return null;
+  const target = e.target as HTMLElement | null;
+  if (target?.closest("input, select, textarea, [contenteditable], [role='dialog'], [role='menu']")) return null;
+  if (e.key === "ArrowLeft") return canStepBack.value ? stepBack : () => {};
+  if (e.key === "ArrowRight") return canStepOn.value ? stepOn : () => {};
+  if (e.key === " " && !e.repeat && !target?.closest("button") && !props.progress.seeking) return playOrPause;
+  return null;
+};
+const onKey = (e: KeyboardEvent) => {
+  const act = replayKey(e);
+  if (!act) return;
+  e.preventDefault();
+  act();
+};
+onMounted(() => window.addEventListener("keydown", onKey));
+onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
+
 const go = (chapter: ReplayChapter) => {
   props.control({ action: "seek", line: chapter.line });
   emit("chapter", chapter);
@@ -33,14 +58,14 @@ const go = (chapter: ReplayChapter) => {
 
 <template>
   <div class="replay-bar" role="toolbar" aria-label="Replay">
-    <button class="replay-step" aria-label="Step back a turn" title="Step back a turn" :disabled="progress.seeking || progress.turn <= 1" @click="control({ action: 'back' })">
+    <button class="replay-step" aria-label="Step back a turn" title="Step back a turn (←)" aria-keyshortcuts="ArrowLeft" :disabled="!canStepBack" @click="stepBack">
       <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5" /></svg>
     </button>
-    <button class="replay-play" :disabled="progress.seeking" @click="control({ action: progress.playing ? 'pause' : 'play' })">
+    <button class="replay-play" :title="`${playLabel} (Space)`" aria-keyshortcuts="Space" :disabled="progress.seeking" @click="playOrPause">
       <!-- Play and Pause share a width; Play Again, at the recording's end, takes its own -->
       <span v-for="l in playLabels" :key="l" :class="{ unshown: l !== playLabel }">{{ l }}</span>
     </button>
-    <button class="replay-step" aria-label="Step a turn" title="Step a turn" :disabled="progress.seeking || !!progress.ended" @click="control({ action: 'step' })">
+    <button class="replay-step" aria-label="Step a turn" title="Step a turn (→)" aria-keyshortcuts="ArrowRight" :disabled="!canStepOn" @click="stepOn">
       <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5" /></svg>
     </button>
     <select aria-label="Speed" :value="String(turnsPerSecond)" @change="control({ action: 'speed', turnsPerSecond: Number(($event.target as HTMLSelectElement).value) })">
