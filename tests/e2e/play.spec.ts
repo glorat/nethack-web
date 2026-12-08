@@ -1274,6 +1274,25 @@ test("ASCII mode draws the map as text and is kept across a reload", async ({ pa
   await expect(canvas).toHaveAttribute("width", String(tiled));
 });
 
+test("the map's @ button switches ASCII mode on and off in one click, lit while on", async ({ page }) => {
+  await startGame(page, `AtButton${Date.now() % 100000}`);
+  const canvas = page.locator(".map canvas");
+  const tiled = await canvas.getAttribute("width");
+  const button = page.locator(".map-zoom").getByRole("button", { name: "Use ASCII Mode" });
+  await expect(button).toHaveText("@");
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => Number(await canvas.getAttribute("width"))).toBeLessThan(Number(tiled));
+  await expectAscii(page, true);
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  await expect(canvas).toHaveAttribute("width", tiled!);
+  // the View menu's switch lights it too
+  await switchAscii(page);
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+});
+
 test("ASCII mode keeps the cursor outline on the hero", async ({ page }) => {
   await startGame(page, `Cursor${Date.now() % 100000}`);
   await switchAscii(page);
