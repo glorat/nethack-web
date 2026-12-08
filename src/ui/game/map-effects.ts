@@ -5,7 +5,7 @@ import { FLOATER_MS, type Floater, floatersFor, StatusFloats, statusFloaters } f
 import { LUNGE_MS, type Motion, motionsFor, SHAKE_MS } from "../../port/motion";
 import type { GameState } from "../../port/state";
 import { levelGained } from "../../port/status-header";
-import { type Walk, walksFor } from "../../port/walk";
+import { carryOn, type Walk, walksFor } from "../../port/walk";
 import type { GameEvent, StatusValue } from "../../protocol";
 import { type Shown, useShown } from "../shown";
 import type { useViewSettings } from "./view-settings";
@@ -77,7 +77,8 @@ export function useMapEffects(
   const showWalks = (events: GameEvent[], map: GameState["map"]) => {
     if (!view.animateMovement.value) return;
     const now = performance.now();
-    const added = walksFor(events, map, now - lastWalk);
+    const sinceLast = now - lastWalk;
+    const added = walksFor(events, map, sinceLast).map((w) => carryOn(w, walks.shown.value.find((s) => s.mon === w.mon), now, sinceLast));
     if (!added.length) return;
     lastWalk = now;
     // a creature walks one way at a time
