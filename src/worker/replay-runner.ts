@@ -1,5 +1,6 @@
 // Plays a recording for the page: at a chosen speed, pausing, stepping a turn
-// at a time, and seeking by playing again from the start without showing it.
+// at a time, and seeking without showing the way: on from where it is to a later
+// point, or again from the start to an earlier one.
 import { applyEvents, initialState } from "../port/state";
 import type { GameEvent, ReplayControl, ReplayMessage, ReplayProgress } from "../protocol";
 import { type BootCore, never, replay } from "./replayer";
@@ -95,13 +96,20 @@ export class ReplayRunner {
         this.seekTo = "line" in control ? { line: control.line } : { turn: control.turn };
         this.playOnArrival = control.play === true;
         this.playing = false;
-        this.begin();
+        this.stepping = false;
+        if (!this.ahead(this.seekTo)) this.begin();
         break;
     }
     const waiting = this.waiting;
     this.waiting = [];
     for (const wake of waiting) wake();
     this.sendProgress();
+  }
+
+  /** The replay can carry on to this point rather than start again. */
+  private ahead(to: { turn: number } | { line: number }): boolean {
+    if (this.ended) return false;
+    return "line" in to ? to.line > this.line : to.turn > this.turn;
   }
 
   private begin(): void {
@@ -169,8 +177,8 @@ export class ReplayRunner {
   }
 
   private async untilPlaying(run: number): Promise<void> {
-    if (!this.playing) this.send();
-    while (!this.playing) {
+    if (!this.playing && this.seekTo === null) this.send();
+    while (!this.playing && this.seekTo === null) {
       await new Promise<void>((resolve) => this.waiting.push(resolve));
       if (run !== this.run) return never();
     }

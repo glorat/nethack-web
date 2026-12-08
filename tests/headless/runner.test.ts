@@ -40,6 +40,16 @@ const slowCore = postingThrough((post, events) => {
 });
 const withBells = postingThrough((post, events) => post([{ type: "bell" }, ...events]));
 
+/** Counts the cores a replay boots, one each time it starts again. */
+function countingBoots() {
+  const count = { boots: 0 };
+  const through = (boots: Boots): Boots => (current) => {
+    count.boots++;
+    return boots(current);
+  };
+  return { count, through };
+}
+
 async function runner(turnsPerSecond: number, onEvents: (events: GameEvent[]) => void = () => {}, through: (boots: Boots) => Boots = (boots) => boots) {
   const seen: { progress: ReplayProgress } = {
     progress: { turn: 0, line: 0, playing: true, seeking: false, ended: null },
@@ -225,4 +235,21 @@ test("at 1×, a step shows the replay paused throughout, and the next step goes 
   }
   clearInterval(watch);
   expect(shownPlaying).not.toContain(true);
+}, 30000);
+
+test("a seek ahead carries on from where the replay is, without starting again", async () => {
+  const { count, through } = countingBoots();
+  const { r, seen } = await runner(Infinity, () => {}, through);
+  r.control({ action: "seek", turn: 100 });
+  await until(() => !seen.progress.seeking && seen.progress.turn >= 100);
+  await until(() => r.idle);
+  const before = count.boots;
+  r.control({ action: "seek", turn: 200 });
+  await until(() => !seen.progress.seeking && seen.progress.turn >= 200);
+  await until(() => r.idle);
+  expect(count.boots).toBe(before);
+  expect(seen.progress.playing).toBe(false);
+  r.control({ action: "seek", turn: 150 });
+  await until(() => !seen.progress.seeking && seen.progress.turn >= 150);
+  expect(count.boots).toBeGreaterThan(before);
 }, 30000);

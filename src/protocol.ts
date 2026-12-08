@@ -228,7 +228,7 @@ export type ReplayControl =
   | { action: "step" }
   /** Turns a second; Infinity as fast as the core goes. */
   | { action: "speed"; turnsPerSecond: number }
-  /** Plays again from the start, without showing it, up to this turn, then pauses there, or plays on if `play`. */
+  /** Plays on, without showing it, up to this turn, from the start if it's behind; then pauses there, or plays on if `play`. */
   | { action: "seek"; turn: number; play?: boolean }
   /** Likewise, up to just after this recording line, so whatever it did has happened. */
   | { action: "seek"; line: number; play?: boolean };
