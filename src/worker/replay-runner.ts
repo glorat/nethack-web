@@ -160,7 +160,7 @@ export class ReplayRunner {
       await this.breathe();
       if (run !== this.run) return never();
       if (this.seekTo !== null) return;
-    } else if (at.turn !== undefined) {
+    } else if (at.turn !== undefined && this.playing) {
       if (this.turnsPerSecond > ANIMATE_UP_TO) this.send();
       await this.sleep(1000 / this.turnsPerSecond);
       if (run !== this.run) return never();
@@ -226,7 +226,8 @@ export class ReplayRunner {
   private sendProgress(): void {
     this.page.replay({
       type: "replay_progress",
-      progress: { turn: this.turn, line: this.line, playing: this.playing, seeking: this.seekTo !== null, ended: this.ended },
+      // the page shows a step as paused throughout
+      progress: { turn: this.turn, line: this.line, playing: this.playing && !this.stepping, seeking: this.seekTo !== null, ended: this.ended },
     });
   }
 }

@@ -23,6 +23,8 @@ const current = computed(() => {
   const { line, ended } = props.progress;
   return chapters.value.reduce((at, c, i) => (c.line < line || (ended && !ended.error) ? i : at), -1);
 });
+const PLAY_LABELS = ["Play", "Pause", "Play Again"];
+const playLabel = computed(() => (props.progress.playing ? "Pause" : props.progress.ended ? "Play Again" : "Play"));
 const go = (chapter: ReplayChapter) => {
   props.control({ action: "seek", line: chapter.line });
   emit("chapter", chapter);
@@ -31,7 +33,10 @@ const go = (chapter: ReplayChapter) => {
 
 <template>
   <div class="replay-bar" role="toolbar" aria-label="Replay">
-    <button :disabled="progress.seeking" @click="control({ action: progress.playing ? 'pause' : 'play' })">{{ progress.playing ? "Pause" : progress.ended ? "Play Again" : "Play" }}</button>
+    <button class="replay-play" :disabled="progress.seeking" @click="control({ action: progress.playing ? 'pause' : 'play' })">
+      <!-- the button is as wide as its widest label -->
+      <span v-for="l in PLAY_LABELS" :key="l" :class="{ unshown: l !== playLabel }">{{ l }}</span>
+    </button>
     <button :disabled="progress.seeking || progress.playing || !!progress.ended" @click="control({ action: 'step' })">Step</button>
     <select aria-label="Speed" :value="String(turnsPerSecond)" @change="control({ action: 'speed', turnsPerSecond: Number(($event.target as HTMLSelectElement).value) })">
       <option v-for="s in REPLAY_SPEEDS" :key="s.label" :value="String(s.turnsPerSecond)">{{ s.label }}</option>
@@ -68,6 +73,9 @@ const go = (chapter: ReplayChapter) => {
 </template>
 
 <style scoped>
+.replay-play { display: inline-grid; }
+.replay-play > span { grid-area: 1 / 1; }
+.replay-play > .unshown { visibility: hidden; }
 .replay-track { position: relative; display: flex; flex: 1 1 160px; min-width: 120px; }
 .replay-track input[type="range"] { flex: 1; min-width: 0; }
 .replay-mark:disabled { cursor: default; opacity: 0.6; }

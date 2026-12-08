@@ -207,3 +207,22 @@ test("at 16× the turn still moves on the page as the game plays", async () => {
   await until(() => seen.progress.turn >= 5);
   expect(seen.progress.ended).toBeNull();
 }, 30000);
+
+test("at 1×, a step shows the replay paused throughout, and the next step goes at once", async () => {
+  const shownPlaying: boolean[] = [];
+  const { r, seen } = await runner(2);
+  r.control({ action: "seek", turn: 20 });
+  await until(() => !seen.progress.seeking && seen.progress.turn >= 20);
+  await until(() => r.idle);
+  const watch = setInterval(() => shownPlaying.push(seen.progress.playing), 1);
+  for (let i = 0; i < 5; i++) {
+    const from = seen.progress.turn;
+    const started = Date.now();
+    r.control({ action: "step" });
+    await until(() => seen.progress.turn > from && r.idle);
+    // 1× plays a turn each half second
+    expect(Date.now() - started).toBeLessThan(300);
+  }
+  clearInterval(watch);
+  expect(shownPlaying).not.toContain(true);
+}, 30000);
