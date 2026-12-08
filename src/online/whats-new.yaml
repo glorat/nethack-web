@@ -2,7 +2,7 @@
 
 - date: "2026-12-08"
   changes:
-    - With a full pack, menus no longer show different letters from your inventory, so typing one can't pick the wrong item.
+    - With a full pack, menus no longer show your items under different letters from your inventory panel, so typing a letter picks the item you meant.
 
 - date: "2026-12-07"
   changes:
