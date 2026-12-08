@@ -150,6 +150,33 @@ async function discoveryMenu() {
   return { how, prompt, items, unlisted };
 }
 
+const PACK_WISHES = [
+  "100 gold pieces", "dagger", "apple", "carrot", "orange", "pear", "banana", "melon", "egg", "kelp frond", "tin", "candle",
+  "whistle", "blindfold", "towel", "leash", "lock pick", "tin opener", "mirror", "skeleton key", "credit card", "sack",
+  "fortune cookie", "cream pie", "meatball", "lembas wafer", "cram ration", "tripe ration", "magic marker", "expensive camera",
+  "tinning kit", "can of grease", "stethoscope", "crystal ball", "lenses", "unicorn horn", "pick-axe", "drum", "horn",
+  "flint stone", "rock", "potion of water", "scroll of light", "wand of light", "ring of protection", "amulet of ESP",
+  "spellbook of light", "lump of royal jelly", "sprig of wolfsbane", "clove of garlic", "eucalyptus leaf", "pancake",
+  "candy bar", "lichen corpse", "saddle", "bugle", "oilskin sack", "bag of holding", "beartrap", "land mine",
+];
+
+/** A real-core menu from d with a full pack, all 52 letters and gold: more than 52 rows, every one lettered by the core. */
+async function fullPackMenu() {
+  const g = await (await Session.start({ wizard: true, options: "pettype:none,force_invmenu" })).skipText();
+  const letters = () => g.state.inventory.filter((item) => item.identifier !== 0 && item.accelerator !== "$").length;
+  for (const item of PACK_WISHES) {
+    if (letters() >= 52) break;
+    await g.send("\x17");
+    await g.getlin(item);
+    await g.skipText();
+  }
+  if (letters() < 52) throw new Error(`the pack holds only ${letters()} lettered items`);
+  await g.send("d");
+  if (g.prompt?.kind !== "menu") throw new Error("no drop menu");
+  const { how, prompt, items, unlisted } = g.prompt;
+  return { how, prompt, items, unlisted };
+}
+
 /** A real-core short menu: #name's first question, six options and no tiles. */
 async function shortMenu() {
   const g = await (await Session.start({ wizard: true, options: "pettype:none" })).skipText();
@@ -1529,6 +1556,27 @@ test("an item picked by its letter in a menu of several picks is scrolled into v
   await page.keyboard.press((await last.locator(".inv-letter").innerText()).trim());
   await expect(last).toHaveAttribute("aria-checked", "true");
   await expect(last).toBeInViewport({ ratio: 0.9 });
+});
+
+test("a full pack's menu, longer than 52 rows, keeps the core's letters, and an item's letter picks it scrolled out of view", async ({ page }) => {
+  const menu = await fullPackMenu();
+  const selectable = menu.items.filter((item) => item.identifier !== 0);
+  expect(selectable.length).toBeGreaterThan(52);
+  await page.goto("/offline/");
+  await page.evaluate(async (menuRequest) => {
+    const url = "/tests/e2e/menu-harness.tsx";
+    const { mountMenu } = await import(url);
+    mountMenu(menuRequest);
+  }, menu);
+  const list = page.locator("#qa-menu .menu-items");
+  const labels = await list.locator(".menu-item .inv-letter").allInnerTexts();
+  expect(labels.map((label) => label.trim())).toEqual(selectable.map((item) => item.accelerator));
+  const last = selectable.at(-1)!;
+  await expect(list.locator(".menu-item").last()).not.toBeInViewport();
+  await page.keyboard.press(last.accelerator);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __qaSelection: unknown }).__qaSelection)).toEqual([
+    { identifier: last.identifier, count: -1 },
+  ]);
 });
 
 test("a real core menu of more than 52 items letters every row by position and selects a partly visible row", async ({ page }) => {
