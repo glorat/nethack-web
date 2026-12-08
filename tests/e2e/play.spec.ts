@@ -3254,6 +3254,16 @@ test("a finished game can be replayed from its end screen or its address, reload
   await expect(bar.getByRole("button", { name: "Pause" })).toBeVisible();
   await page.keyboard.press(" ");
   await expect(bar.getByRole("button", { name: /^Play/ })).toBeVisible();
+  // the turn counter takes a typed turn, and Escape leaves the replay where it is
+  await bar.getByRole("button", { name: /^Turn \d+ of/ }).click();
+  await expect(bar.getByLabel("Go to turn")).toBeFocused();
+  await page.keyboard.type("3");
+  await page.keyboard.press("Enter");
+  await expect(bar.getByRole("button", { name: /^Turn 3 of/ })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("1");
+  await page.keyboard.press("Escape");
+  await expect(bar.getByRole("button", { name: /^Turn 3 of/ })).toBeFocused();
 
   await bar.getByRole("button", { name: "Exit Replay" }).click();
   await expect(page).not.toHaveURL(/replay/);

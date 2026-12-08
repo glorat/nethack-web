@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import type { ReplayControl, ReplayProgress } from "../protocol";
 import { REPLAY_SPEEDS, type ReplayChapter } from "./replay-bar";
 
@@ -50,6 +50,26 @@ const onKey = (e: KeyboardEvent) => {
 onMounted(() => window.addEventListener("keydown", onKey));
 onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
 
+const typingTurn = ref(false);
+const turnInput = ref<HTMLInputElement | null>(null);
+const turnButton = ref<HTMLButtonElement | null>(null);
+const typeTurn = async () => {
+  typingTurn.value = true;
+  await nextTick();
+  turnInput.value?.select();
+};
+const stopTypingTurn = async () => {
+  typingTurn.value = false;
+  await nextTick();
+  turnButton.value?.focus();
+};
+const goToTypedTurn = () => {
+  const typed = turnInput.value?.value ?? "";
+  const turn = Math.min(Math.max(Math.round(Number(typed)), 1), props.lastTurn);
+  void stopTypingTurn();
+  if (typed !== "" && !Number.isNaN(turn)) props.control({ action: "seek", turn });
+};
+
 const go = (chapter: ReplayChapter) => {
   props.control({ action: "seek", line: chapter.line });
   emit("chapter", chapter);
@@ -92,7 +112,12 @@ const go = (chapter: ReplayChapter) => {
         />
       </template>
     </span>
-    <span class="replay-turn">{{ progress.seeking ? "Going to turn…" : `Turn ${progress.turn} of ${lastTurn}` }}</span>
+    <form v-if="typingTurn" class="replay-turn" @submit.prevent="goToTypedTurn">
+      Turn
+      <input ref="turnInput" type="number" inputmode="numeric" aria-label="Go to turn" min="1" :max="lastTurn" :value="progress.turn" :style="{ width: `${String(lastTurn).length + 4}ch` }" @keydown.esc.stop="stopTypingTurn" @blur="typingTurn = false" />
+      of {{ lastTurn }}
+    </form>
+    <button v-else ref="turnButton" class="replay-turn" title="Go to a turn" :disabled="progress.seeking" @click="typeTurn">{{ progress.seeking ? "Going to turn…" : `Turn ${progress.turn} of ${lastTurn}` }}</button>
     <span v-if="progress.ended?.error" class="replay-error">This replay is no longer available.</span>
     <span v-if="progress.ended && !progress.ended.error" class="replay-done">End of the recording</span>
     <span class="replay-spacer" />
@@ -116,4 +141,8 @@ const go = (chapter: ReplayChapter) => {
 .replay-chapter { flex: none; padding: 2px 10px; border-radius: 999px; font-size: 12px; }
 .replay-chapter small { color: var(--muted); font-variant-numeric: tabular-nums; }
 .replay-turn { font-variant-numeric: tabular-nums; white-space: nowrap; }
+button.replay-turn { padding: 2px 4px; border: 0; background: none; color: inherit; font: inherit; cursor: text; }
+button.replay-turn:disabled { opacity: 1; }
+button.replay-turn:hover:not(:disabled) { text-decoration: underline dotted; }
+.replay-turn input { font: inherit; }
 </style>
