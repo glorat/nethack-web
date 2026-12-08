@@ -3230,6 +3230,14 @@ test("a finished game can be replayed from its end screen or its address, reload
   await expect(bar).toContainText("Turn 3 of");
   await bar.getByRole("button", { name: "Step" }).click();
   await expect(bar).toContainText("Turn 4 of");
+  // the controls beside Play stay put when it becomes Pause
+  await bar.getByLabel("Speed").selectOption({ label: "1×" });
+  const play = bar.getByRole("button", { name: "Play", exact: true });
+  const width = (await play.boundingBox())!.width;
+  await play.click();
+  const pause = bar.getByRole("button", { name: "Pause" });
+  expect((await pause.boundingBox())!.width).toBe(width);
+  await pause.click();
 
   await bar.getByRole("button", { name: "Exit Replay" }).click();
   await expect(page).not.toHaveURL(/replay/);
