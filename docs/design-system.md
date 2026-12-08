@@ -88,9 +88,11 @@ This covers all text we write, on the landing pages and in the game's interface.
 - **Does the page already show it?** Don't tell what a picture, a label or the layout already shows. Words go to what can't be seen.
 - **Would the reader miss it if it were cut?** If not, cut it.
 - **Is it already said on this page?** Say each fact once, in the place the reader looks for it.
-- **Is it true for every player?** It must hold on every device, browser and mode. A claim may stand with rare exceptions only if a player who meets one can find it explained in the help. Otherwise claim less.
+- **Is it true for every player?** It must hold on every device, browser and mode, and with the default options as well as the ones the reporting player had. A claim may stand with rare exceptions only if a player who meets one can find it explained in the help. Otherwise claim less.
 - **Is it about the player or the system?** Say what the player gets and can do, never how it works underneath.
-- **Does it say what something is?** A line made of what something isn't or lacks leaves the reader to work out what's left.
+- **Does it say what something is?** A line made of what something isn't or lacks leaves the reader to work out what's left. A fix is the exception: see the next test.
+- **For a fix, would a player who met the problem recognise it?** Name what they saw, in their words, as something that no longer happens. A line describing how things work now leaves them to guess it was their problem, and a player who never met it wondering why it's news.
+- **Does it raise a question it doesn't answer?** Such as a risk or a limit with no cause given. Answer it in the line, or say something else.
 
 **Borrowed words must be genuine.** Where the game has words for something, use them. Beyond that, a game message may add flavour:
 - Only real messages, quoted exactly from the core: a whole message or an unchanged part of one. Never one written in its style, as veterans can tell.
