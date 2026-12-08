@@ -3,6 +3,7 @@
 - date: "2026-12-09"
   changes:
     - Going back in a replay no longer leaves you waiting on "Going to turn…", even near the end of a long game.
+    - Click the turn counter in a replay to type the turn to go to.
 
 - date: "2026-12-08"
   changes:
