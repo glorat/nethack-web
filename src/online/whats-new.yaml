@@ -5,6 +5,7 @@
     - With a full pack, menus no longer show your items under different letters from your inventory panel, so typing a letter picks the item you meant.
     - Step back through a replay with ‹ or the left arrow key, and forward with › or the right arrow. Space plays and pauses.
     - Jumping ahead in a long replay no longer starts over from the beginning.
+    - Click the turn counter in a replay to type the turn to go to.
 
 - date: "2026-12-07"
   changes:
