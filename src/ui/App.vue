@@ -714,6 +714,7 @@ const textDone = (next?: KeyLike) => {
           :fit="view.fit.value"
           :on-fit="(c: number) => (view.fitCell.value = c)"
           :on-set-fit="view.setFit"
+          :on-ascii="toggleAscii"
           ref="mapView"
         >
           <template #controls>
