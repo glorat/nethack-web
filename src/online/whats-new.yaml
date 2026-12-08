@@ -1,5 +1,9 @@
 # What's new for players of online games, newest first. CONTRIBUTING.md says what goes here.
 
+- date: "2026-12-08"
+  changes:
+    - With a full pack, menus no longer show different letters from your inventory, so typing one can't pick the wrong item.
+
 - date: "2026-12-07"
   changes:
     - Online games have bones. You might meet another player's ghost, and they might meet yours.
