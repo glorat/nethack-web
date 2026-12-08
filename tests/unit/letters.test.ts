@@ -11,12 +11,16 @@ test("items with no letter get the next free one, skipping letters in use and he
   expect(items.map((i) => i.accelerator)).toEqual(["", "a", "b", "c", "d"]);
 });
 
-test("after z come capitals, and past Z an item stays without", () => {
-  const items = withLetters("any", Array.from({ length: 53 }, () => item("")));
+test("after z come capitals, up to Z", () => {
+  const items = withLetters("any", Array.from({ length: 52 }, () => item("")));
   expect(items[25].accelerator).toBe("z");
   expect(items[26].accelerator).toBe("A");
   expect(items[51].accelerator).toBe("Z");
-  expect(items[52].accelerator).toBe("");
+});
+
+test("a menu too long to letter that way is left to letter by position", () => {
+  const items = withLetters("any", Array.from({ length: 53 }, () => item("")));
+  expect(items.every((i) => i.accelerator === "")).toBe(true);
 });
 
 test("a menu nothing can be picked from gets none", () => {
@@ -30,8 +34,7 @@ test("positional labels are a to Z and then start again", () => {
 });
 
 test("positional labels follow the displayed order, so sorting relabels by position", () => {
-  const items = Array.from({ length: 53 }, (_, i) => ({ ...item("core"), identifier: i + 1, text: `${i}` }));
-  items[0].identifier = 1;
+  const items = Array.from({ length: 53 }, (_, i) => ({ ...item(""), identifier: i + 1, text: `${i}` }));
   const order = items.map((_, i) => i).reverse();
   const labels = positionalLetters(items, order, "one");
   expect(order.map((i) => labels.get(i))).toEqual(Array.from({ length: 53 }, (_, i) => letterAt(i)));
@@ -44,4 +47,22 @@ test("short and read-only menus keep their own letters", () => {
   expect([...positionalLetters(short, [0, 1], "one").values()]).toEqual(["x", "y"]);
   const read = [item("x"), item("", 0)];
   expect([...positionalLetters(read, [0, 1], "none").values()]).toEqual(["x"]);
+});
+
+test("a long menu keeps the core's letters, as a full pack with gold has", () => {
+  const letters = "$abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const items = [...letters].map((l, i) => ({ ...item(l), identifier: i + 1 }));
+  const labels = positionalLetters(items, items.map((_, i) => i), "one");
+  expect(items.map((_, i) => labels.get(i))).toEqual([...letters]);
+});
+
+test("in a long menu, rows without a core letter take letters the core's don't use", () => {
+  const items = [item("a", 1), item("B", 2), ...Array.from({ length: 60 }, (_, i) => ({ ...item(""), identifier: i + 3 }))];
+  const labels = positionalLetters(items, items.map((_, i) => i), "one");
+  const positional = items.slice(2).map((_, i) => labels.get(i + 2));
+  expect([labels.get(0), labels.get(1)]).toEqual(["a", "B"]);
+  expect(positional.slice(0, 3)).toEqual(["b", "c", "d"]);
+  expect(positional).not.toContain("a");
+  expect(positional).not.toContain("B");
+  expect(positional[50]).toBe("b");
 });

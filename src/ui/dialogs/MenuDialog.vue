@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, onUpdated, reactive, ref, watch } from "vue";
 import type { MenuHow, MenuItem, MenuSelection } from "../../protocol";
-import { positionalLetters } from "../../port/letters";
+import { isLong, positionalLetters } from "../../port/letters";
 import { scrollPoints, type MenuPoint } from "../../port/pages";
 import { isHeading, isQuestion, splitFields } from "../../port/question";
 import { sortedOrder } from "../../port/sort";
@@ -40,8 +40,8 @@ const selected = reactive(new Map(props.items.flatMap((item, i) => (item.presele
 const count = ref(0);
 const sorted = ref(false);
 const order = computed(() => (sorted.value ? sortedOrder(items.value) : items.value.map((_, i) => i)));
-// a menu too long for the core to letter gets a fixed letter by position, shown or not
-const positional = computed(() => how !== "none" && order.value.filter((i) => items.value[i].identifier !== 0).length > 52);
+// rows without a core letter get one by position in a long menu, and those letters repeat
+const positional = computed(() => how !== "none" && isLong(items.value));
 const labels = computed(() => positionalLetters(items.value, order.value, how));
 const label = (i: number) => labels.value.get(i) ?? "";
 // only lists of things are worth sorting
