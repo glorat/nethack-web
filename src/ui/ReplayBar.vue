@@ -68,7 +68,9 @@ const go = (chapter: ReplayChapter) => {
     <button class="replay-step" aria-label="Step a turn" title="Step a turn (→)" aria-keyshortcuts="ArrowRight" :disabled="!canStepOn" @click="stepOn">
       <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5" /></svg>
     </button>
-    <select aria-label="Speed" :value="String(turnsPerSecond)" @change="control({ action: 'speed', turnsPerSecond: Number(($event.target as HTMLSelectElement).value) })">
+    <!-- Vue 3.5's patchProp sets each option's value attribute on every redraw, and Chrome closes an open menu when it does -->
+    <!-- the bar redraws each turn, so the menu redraws only when the speed changes -->
+    <select v-memo="[turnsPerSecond]" aria-label="Speed" :value="String(turnsPerSecond)" @change="control({ action: 'speed', turnsPerSecond: Number(($event.target as HTMLSelectElement).value) })">
       <option v-for="s in REPLAY_SPEEDS" :key="s.label" :value="String(s.turnsPerSecond)">{{ s.label }}</option>
     </select>
     <span class="replay-track">
