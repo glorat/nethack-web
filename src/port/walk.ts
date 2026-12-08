@@ -40,14 +40,18 @@ export function walkMs(steps: number, sinceLast: number): number {
 }
 
 /**
- * The walks a batch of events shows; `map` is the map before the batch. Each creature's
- * moves make one walk, if each was a step on from the last, and the map showed the same creature at its first square
- * before and shows it at its last after, so nothing the hero couldn't see walks. A teleport, or anything else that isn't a
- * step, leaves that creature where it lands.
+ * The walks a batch of events shows; `map` is the map before the batch, and `sinceLast` the time since a creature last
+ * walked. Each creature is known by the core's number
+ * for it, not by its picture, so two that swap places each walk. A creature's moves make one walk if each was a step on
+ * from the last, the hero could spot it before each, and it was the last to step onto the square it ends on, which the
+ * map shows a creature on after the batch, so nothing the hero couldn't see walks. A teleport, or anything else that
+ * isn't a step, leaves that creature where it lands.
  */
-export function walksFor(events: GameEvent[], map: (MapCell | null)[], sinceLast: number): Walk[] {
+export function walksFor(events: GameEvent[], map: (MapCell | null)[], sinceLast: (mon: number) => number): Walk[] {
   let current = map;
-  const chains = new Map<number, { path: { x: number; y: number }[]; first: MapCell | null } | null>();
+  const chains = new Map<number, At[] | null>();
+  // by square, the creature that last stepped onto it
+  const arrived = new Map<number, number>();
   for (const event of events) {
     if (event.type === "map") {
       current = current.slice();
@@ -55,26 +59,29 @@ export function walksFor(events: GameEvent[], map: (MapCell | null)[], sinceLast
     } else if (event.type === "map_clear") {
       current = current.map(() => null);
       chains.clear();
+      arrived.clear();
     } else if (event.type === "fx") {
       for (const e of event.events) {
         if (e.kind !== "move") continue;
-        const chain = chains.get(e.mon);
+        arrived.set(e.y * COLNO + e.x, e.mon);
+        const path = chains.get(e.mon);
         const step = Math.max(Math.abs(e.x - e.fx), Math.abs(e.y - e.fy)) === 1;
-        const last = chain?.path.at(-1);
-        if (chain === null || !step || (last && (last.x !== e.fx || last.y !== e.fy))) chains.set(e.mon, null);
-        else if (chain) chain.path.push({ x: e.x, y: e.y });
-        else chains.set(e.mon, { path: [{ x: e.fx, y: e.fy }, { x: e.x, y: e.y }], first: current[e.fy * COLNO + e.fx] ?? null });
+        const last = path?.at(-1);
+        if (path === null || !step || !e.seen || (last && (last.x !== e.fx || last.y !== e.fy))) chains.set(e.mon, null);
+        else if (path) path.push({ x: e.x, y: e.y });
+        else chains.set(e.mon, [{ x: e.fx, y: e.fy }, { x: e.x, y: e.y }]);
       }
     }
   }
   const walks: Walk[] = [];
-  for (const [mon, chain] of chains) {
-    if (!chain) continue;
-    const end = chain.path.at(-1)!;
-    const cell = current[end.y * COLNO + end.x];
-    if (!cell?.creature || !chain.first?.creature || cell.glyph !== chain.first.glyph) continue;
-    const ms = walkMs(chain.path.length - 1, sinceLast);
-    if (ms) walks.push({ mon, path: chain.path, cell, ms, ease: WALK_EASE });
+  for (const [mon, path] of chains) {
+    if (!path) continue;
+    const end = path.at(-1)!;
+    const at = end.y * COLNO + end.x;
+    const cell = current[at];
+    if (!cell?.creature || arrived.get(at) !== mon) continue;
+    const ms = walkMs(path.length - 1, sinceLast(mon));
+    if (ms) walks.push({ mon, path, cell, ms, ease: WALK_EASE });
   }
   return walks;
 }

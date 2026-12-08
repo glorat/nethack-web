@@ -3561,7 +3561,7 @@ for (const ascii of [false, true])
       new MutationObserver((changes) => {
         for (const change of changes)
           for (const node of change.addedNodes) {
-            if (node instanceof HTMLCanvasElement && node.classList.contains("motion")) w.moved.push(node.className);
+            if (node instanceof HTMLElement) for (const el of [node, ...node.querySelectorAll("canvas")]) if (el.classList.contains("motion")) w.moved.push(el.className);
             if (node instanceof HTMLElement && node.classList.contains("floater")) w.floated++;
           }
       }).observe(document.body, { childList: true, subtree: true });
@@ -3741,7 +3741,8 @@ test("combat numbers, attack motion, death fades, status changes, experience gai
     new MutationObserver((changes) => {
       for (const change of changes)
         for (const node of change.addedNodes)
-          if (node instanceof HTMLElement && ["floater", "motion", "dying"].some((c) => node.classList.contains(c))) w.effects++;
+          if (node instanceof HTMLElement)
+            for (const el of [node, ...node.querySelectorAll("canvas")]) if (["floater", "motion", "dying"].some((c) => el.classList.contains(c))) w.effects++;
     }).observe(document.body, { childList: true, subtree: true });
   });
   // the pet is somewhere beside the hero: fight each way round until it dies
@@ -3905,7 +3906,7 @@ for (const still of ["none", "reduced", "setting"] as const)
       w.slid = 0;
       new MutationObserver((changes) => {
         for (const change of changes)
-          for (const node of change.addedNodes) if (node instanceof HTMLCanvasElement && node.classList.contains("walk")) w.slid++;
+          for (const node of change.addedNodes) if (node instanceof HTMLElement && node.classList.contains("walk")) w.slid++;
       }).observe(document.body, { childList: true, subtree: true });
     });
     const canvas = page.locator(".map canvas").first();

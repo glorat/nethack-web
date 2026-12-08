@@ -2,7 +2,8 @@
 import { computed, ref, watch } from "vue";
 import type { MapCell } from "../protocol";
 import type { HeroAura } from "../port/aura";
-import { walkEasing, walkFrames, type Walk } from "../port/walk";
+import type { Walk } from "../port/walk";
+import { slideAlong } from "./slide";
 import { AURA_TINTS, TINT_COLORS, TINT_STRENGTHS } from "./aura-tints";
 import { type CellLook, drawCell } from "./cell";
 import CellSprite from "./CellSprite.vue";
@@ -31,8 +32,7 @@ watch([() => props.walk, el], ([walk, el]) => {
   if (!el) return;
   for (const a of el.getAnimations()) a.cancel();
   if (!walk) return;
-  const slide = el.animate(walkFrames(walk.path), { duration: walk.ms, easing: walkEasing(walk), fill: "both" });
-  slide.startTime = walk.at;
+  slideAlong(el, walk);
 });
 
 // the hero coloured, over the map's own picture of it

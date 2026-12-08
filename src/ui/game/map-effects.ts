@@ -72,15 +72,15 @@ export function useMapEffects(
   };
 
   const walks = useShown<Walk>();
-  // when the last walk began, to keep the next up with it
-  let lastWalk = 0;
+  // by creature, when its last walk began, to keep its next up with it
+  const lastWalks = new Map<number, number>();
   const showWalks = (events: GameEvent[], map: GameState["map"]) => {
     if (!view.animateMovement.value) return;
     const now = performance.now();
-    const sinceLast = now - lastWalk;
-    const added = walksFor(events, map, sinceLast).map((w) => carryOn(w, walks.shown.value.find((s) => s.mon === w.mon), now, sinceLast));
+    const sinceLast = (mon: number) => now - (lastWalks.get(mon) ?? -Infinity);
+    const added = walksFor(events, map, sinceLast).map((w) => carryOn(w, walks.shown.value.find((s) => s.mon === w.mon), now, sinceLast(w.mon)));
     if (!added.length) return;
-    lastWalk = now;
+    for (const w of added) lastWalks.set(w.mon, now);
     // a creature walks one way at a time
     walks.drop((w) => added.some((a) => a.mon === w.mon));
     walks.show(added, (w) => w.ms);
@@ -88,6 +88,7 @@ export function useMapEffects(
   const stopMotions = () => {
     motions.clear();
     walks.clear();
+    lastWalks.clear();
     lungesEnd = 0;
   };
 
