@@ -3296,6 +3296,31 @@ test("a replay sent back from its end to before a save and a dig down plays on t
   expect(await page.locator(".messages").innerText()).toBe(end);
 });
 
+test("the replay's speed menu is left alone while the replay plays, so it stays open", async ({ page }) => {
+  await startGame(page, `Spd${Date.now() % 100000}`);
+  for (let i = 0; i < 6; i++) await page.keyboard.type("ms");
+  await page.keyboard.press("#");
+  await page.keyboard.type("quit");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("y");
+  await untilGameOver(page);
+  await page.getByRole("dialog", { name: "The game is over" }).getByRole("button", { name: "Replay" }).click();
+  const bar = page.getByRole("toolbar", { name: "Replay" });
+  await expect(bar).toContainText(/Turn [1-9]/);
+  const changes = await page.evaluate(async () => {
+    const menu = document.querySelector<HTMLSelectElement>('.replay-bar select[aria-label="Speed"]')!;
+    const turn = () => document.querySelector(".replay-turn")!.textContent;
+    const before = turn();
+    let count = 0;
+    const observer = new MutationObserver((records) => (count += records.length));
+    observer.observe(menu, { attributes: true, childList: true, subtree: true, characterData: true });
+    while (turn() === before) await new Promise((resolve) => setTimeout(resolve, 20));
+    observer.disconnect();
+    return count;
+  });
+  expect(changes).toBe(0);
+});
+
 test("a replay at 1× shows the game, not the prompts the player answered", async ({ page }) => {
   await startGame(page, `Ask${Date.now() % 100000}`);
   await page.keyboard.type("ms");
