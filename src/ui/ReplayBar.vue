@@ -18,13 +18,15 @@ const emit = defineEmits<{
 }>();
 
 const chapters = computed(() => props.chapters ?? []);
+// stepped back from the recording's end, the page isn't at it
+const atEnd = computed(() => !!props.progress.ended && !props.progress.rewound);
 // the last one the replay has gone past
 const current = computed(() => {
   const { line, ended } = props.progress;
-  return chapters.value.reduce((at, c, i) => (c.line < line || (ended && !ended.error) ? i : at), -1);
+  return chapters.value.reduce((at, c, i) => (c.line < line || (atEnd.value && !ended?.error) ? i : at), -1);
 });
 const PLAY_LABELS = ["Play", "Pause", "Play Again"];
-const playLabel = computed(() => (props.progress.playing ? "Pause" : props.progress.ended ? "Play Again" : "Play"));
+const playLabel = computed(() => (props.progress.playing ? "Pause" : atEnd.value ? "Play Again" : "Play"));
 const go = (chapter: ReplayChapter) => {
   props.control({ action: "seek", line: chapter.line });
   emit("chapter", chapter);
@@ -33,11 +35,16 @@ const go = (chapter: ReplayChapter) => {
 
 <template>
   <div class="replay-bar" role="toolbar" aria-label="Replay">
+    <button class="replay-step" aria-label="Step back a turn" title="Step back a turn" :disabled="progress.seeking || progress.turn <= 1" @click="control({ action: 'back' })">
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5" /></svg>
+    </button>
     <button class="replay-play" :disabled="progress.seeking" @click="control({ action: progress.playing ? 'pause' : 'play' })">
       <!-- the button is as wide as its widest label -->
       <span v-for="l in PLAY_LABELS" :key="l" :class="{ unshown: l !== playLabel }">{{ l }}</span>
     </button>
-    <button :disabled="progress.seeking || progress.playing || !!progress.ended" @click="control({ action: 'step' })">Step</button>
+    <button class="replay-step" aria-label="Step a turn" title="Step a turn" :disabled="progress.seeking || atEnd" @click="control({ action: 'step' })">
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5" /></svg>
+    </button>
     <select aria-label="Speed" :value="String(turnsPerSecond)" @change="control({ action: 'speed', turnsPerSecond: Number(($event.target as HTMLSelectElement).value) })">
       <option v-for="s in REPLAY_SPEEDS" :key="s.label" :value="String(s.turnsPerSecond)">{{ s.label }}</option>
     </select>
@@ -62,7 +69,7 @@ const go = (chapter: ReplayChapter) => {
     </span>
     <span class="replay-turn">{{ progress.seeking ? "Going to turn…" : `Turn ${progress.turn} of ${lastTurn}` }}</span>
     <span v-if="progress.ended?.error" class="replay-error">This replay is no longer available.</span>
-    <span v-if="progress.ended && !progress.ended.error" class="replay-done">End of the recording</span>
+    <span v-if="atEnd && !progress.ended?.error" class="replay-done">End of the recording</span>
     <span class="replay-spacer" />
     <button @click="emit('download')">Download</button>
     <button @click="emit('exit')">Exit Replay</button>
@@ -73,6 +80,7 @@ const go = (chapter: ReplayChapter) => {
 </template>
 
 <style scoped>
+.replay-step { display: inline-grid; place-items: center; }
 .replay-play { display: inline-grid; }
 .replay-play > span { grid-area: 1 / 1; }
 .replay-play > .unshown { visibility: hidden; }

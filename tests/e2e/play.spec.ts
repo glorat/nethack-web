@@ -3207,9 +3207,13 @@ test("a finished game can be replayed from its end screen or its address, reload
   await expect(over).toBeHidden();
 
   // back to a turn part way, paused there, then one turn on
-  await bar.getByLabel("Turn").fill("3");
+  await bar.getByLabel("Turn", { exact: true }).fill("3");
   await expect(bar).toContainText("Turn 3 of");
-  await bar.getByRole("button", { name: "Step" }).click();
+  await bar.getByRole("button", { name: "Step a turn" }).click();
+  await expect(bar).toContainText("Turn 4 of");
+  await bar.getByRole("button", { name: "Step back a turn" }).click();
+  await expect(bar).toContainText("Turn 3 of");
+  await bar.getByRole("button", { name: "Step a turn" }).click();
   await expect(bar).toContainText("Turn 4 of");
   // the controls beside Play stay put when it becomes Pause
   await bar.getByLabel("Speed").selectOption({ label: "1×" });

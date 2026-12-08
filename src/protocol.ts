@@ -219,6 +219,8 @@ export interface ReplayProgress {
   seeking: boolean;
   /** Where the replay stopped: at the recording's end, or where the game went differently. */
   ended: null | { error: string | null };
+  /** Showing a turn stepped back to, before where the replay has got to. */
+  rewound: boolean;
 }
 
 export type ReplayControl =
@@ -226,6 +228,8 @@ export type ReplayControl =
   | { action: "pause" }
   /** Plays to the next turn, then pauses. */
   | { action: "step" }
+  /** Pauses on the turn before the one shown. */
+  | { action: "back" }
   /** Turns a second; Infinity as fast as the core goes. */
   | { action: "speed"; turnsPerSecond: number }
   /** Plays on, without showing it, up to this turn, from the start if it's behind; then pauses there, or plays on if `play`. */

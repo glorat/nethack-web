@@ -1,7 +1,9 @@
 // Plays a recording for the page: at a chosen speed, pausing, stepping a turn
-// at a time, and seeking without showing the way: on from where it is to a later
-// point, or again from the start to an earlier one.
-import { applyEvents, initialState } from "../port/state";
+// at a time, stepping back through the turns it kept, and seeking without showing
+// the way: on from where it is to a later point, or again from the start to an
+// earlier one.
+import { turnBefore } from "../port/recording";
+import { applyEvents, type GameState, initialState } from "../port/state";
 import type { GameEvent, ReplayControl, ReplayMessage, ReplayProgress } from "../protocol";
 import { type BootCore, never, replay } from "./replayer";
 
@@ -12,6 +14,14 @@ const DELAY_MS = 50;
 const YIELD_EVERY_MS = 30;
 // a browser can't redraw the map for every event at speed, and falls far behind trying
 const SEND_EVERY_MS = 30;
+// further back than this, a step back plays again from the start
+const KEEP_TURNS = 200;
+
+interface KeptTurn {
+  turn: number;
+  line: number;
+  state: GameState;
+}
 
 export interface RunnerPage {
   events(events: GameEvent[]): void;
@@ -37,6 +47,11 @@ export class ReplayRunner {
   /** What the page hasn't been sent yet, at speeds that send only now and then. */
   private held: GameEvent[] = [];
   private sent = 0;
+  /** What the page showed as each of the last turns began, oldest first. */
+  private kept: KeptTurn[] = [];
+  /** Which of `kept` the page shows after a step back. Null while it shows where the core is. */
+  private shown: number | null = null;
+  private playingKept = false;
 
   constructor(
     private readonly text: string,
@@ -63,20 +78,19 @@ export class ReplayRunner {
   /** Stops for good: every core is left waiting, never answered again. */
   stop(): void {
     this.run++;
-    const waiting = this.waiting;
-    this.waiting = [];
-    for (const wake of waiting) wake();
+    this.wake();
   }
 
   control(control: ReplayControl): void {
     this.sendHeld();
     switch (control.action) {
       case "play":
-        if (this.ended) {
+        if (this.ended && this.shown === null) {
           this.seekTo = null;
           this.begin();
         }
         this.playing = true;
+        if (this.shown !== null) void this.playKept(this.run);
         break;
       case "pause":
         this.playing = false;
@@ -84,6 +98,11 @@ export class ReplayRunner {
         this.playOnArrival = false;
         break;
       case "step":
+        if (this.shown !== null) {
+          this.playing = false;
+          this.stepKept();
+          break;
+        }
         if (this.ended) return;
         this.playOnArrival = false;
         this.stepping = true;
@@ -92,18 +111,117 @@ export class ReplayRunner {
       case "speed":
         this.turnsPerSecond = control.turnsPerSecond;
         break;
-      case "seek":
-        this.seekTo = "line" in control ? { line: control.line } : { turn: control.turn };
-        this.playOnArrival = control.play === true;
+      case "back":
+        if (this.seekTo !== null) return;
         this.playing = false;
         this.stepping = false;
+        this.stepBack();
+        break;
+      case "seek": {
+        this.playing = false;
+        this.stepping = false;
+        const kept = "turn" in control ? this.keptAt(control.turn) : null;
+        if (kept !== null) {
+          this.showKept(kept);
+          this.playing = control.play === true;
+          if (this.playing) void this.playKept(this.run);
+          break;
+        }
+        this.shown = null;
+        this.seekTo = "line" in control ? { line: control.line } : { turn: control.turn };
+        this.playOnArrival = control.play === true;
         if (!this.ahead(this.seekTo)) this.begin();
         break;
+      }
     }
+    this.wake();
+    this.sendProgress();
+  }
+
+  private wake(): void {
     const waiting = this.waiting;
     this.waiting = [];
-    for (const wake of waiting) wake();
-    this.sendProgress();
+    for (const resolve of waiting) resolve();
+  }
+
+  /** Where in `kept` the first turn at or after this one is, if the turns kept reach it. */
+  private keptAt(turn: number): number | null {
+    const first = this.kept[0];
+    const last = this.kept.at(-1);
+    if (!first || !last || turn < first.turn || turn > last.turn) return null;
+    return this.kept.findIndex((k) => k.turn >= turn);
+  }
+
+  /** Where the page's view of the core sits in `kept`: on the last, or past it once the game has gone on from that turn's start. */
+  private coreIndex(): number {
+    const last = this.kept.length - 1;
+    return this.kept[last]?.state === this.state ? last : last + 1;
+  }
+
+  private showKept(index: number): void {
+    if (index === this.coreIndex()) {
+      this.showCore();
+      return;
+    }
+    this.shown = index;
+    this.page.replay({ type: "replay_state", state: this.kept[index].state });
+  }
+
+  private showCore(): void {
+    this.shown = null;
+    this.page.replay({ type: "replay_state", state: this.state });
+  }
+
+  /** Shows the turn before the one shown, from `kept` or by playing again from the start. */
+  private stepBack(): void {
+    const at = this.shown ?? this.coreIndex();
+    if (at > 0) {
+      this.showKept(at - 1);
+      return;
+    }
+    const earliest = this.kept[0]?.turn ?? this.turn;
+    const before = turnBefore(this.text, earliest);
+    if (before === null) return;
+    this.shown = null;
+    this.seekTo = { turn: before };
+    this.begin();
+  }
+
+  /** Shows the turn after the one shown, up to where the core is. */
+  private stepKept(): void {
+    const next = this.shown! + 1;
+    if (next >= this.kept.length) this.showCore();
+    else this.showKept(next);
+  }
+
+  /** Plays the kept turns at the chosen speed up to where the core is. */
+  private async playKept(run: number): Promise<void> {
+    if (this.playingKept) return;
+    this.playingKept = true;
+    try {
+      while (this.shown !== null && this.playing && run === this.run) {
+        if (!Number.isFinite(this.turnsPerSecond)) this.showCore();
+        else {
+          await this.sleep(1000 / this.turnsPerSecond);
+          if (this.shown === null || !this.playing || run !== this.run) return;
+          this.stepKept();
+        }
+        if (this.shown === null && this.ended) this.playing = false;
+        this.sendProgress();
+      }
+      // the core plays on from there
+      this.wake();
+    } finally {
+      this.playingKept = false;
+    }
+  }
+
+  private keep(turn: number): void {
+    // a turn begins again when a saved game is restored
+    if (this.kept.at(-1)?.turn === turn) this.kept.pop();
+    this.kept.push({ turn, line: this.line, state: this.state });
+    // a kept turn on the page keeps its place
+    while (this.shown === null && this.kept.length > KEEP_TURNS) this.kept.shift();
   }
 
   /** The replay can carry on to this point rather than start again. */
@@ -117,6 +235,8 @@ export class ReplayRunner {
     this.turn = 0;
     this.line = 0;
     this.stepping = false;
+    this.kept = [];
+    this.shown = null;
     // the page has the game's frame up already; the cores' own start-up comes as events
     this.state = { ...initialState(), started: true };
     this.ended = null;
@@ -136,7 +256,8 @@ export class ReplayRunner {
   private post(run: number, events: GameEvent[]): void {
     if (run !== this.run) return;
     this.state = applyEvents(this.state, events);
-    if (this.seekTo !== null) return;
+    // the page gets the core's whole state when a seek arrives or a kept turn is left
+    if (this.seekTo !== null || this.shown !== null) return;
     if (this.turnsPerSecond > ANIMATE_UP_TO) this.held.push(...events.filter((e) => e.type !== "bell" && e.type !== "fx").map((e) => (e.type === "message" || e.type === "status" ? { ...e, past: true } : e)));
     else this.page.events(events);
   }
@@ -150,6 +271,7 @@ export class ReplayRunner {
   private async pace(run: number, at: { turn?: number; line?: number }): Promise<void> {
     if (run !== this.run) return never();
     if (at.line !== undefined) this.line = at.line;
+    if (at.turn !== undefined) this.keep(at.turn);
     if (this.seekTo !== null && "line" in this.seekTo && this.line > this.seekTo.line) {
       this.turn = at.turn ?? this.turn;
       this.arrive();
@@ -178,7 +300,7 @@ export class ReplayRunner {
 
   private async untilPlaying(run: number): Promise<void> {
     if (!this.playing && this.seekTo === null) this.send();
-    while (!this.playing && this.seekTo === null) {
+    while ((!this.playing || this.shown !== null) && this.seekTo === null) {
       await new Promise<void>((resolve) => this.waiting.push(resolve));
       if (run !== this.run) return never();
     }
@@ -232,10 +354,18 @@ export class ReplayRunner {
   }
 
   private sendProgress(): void {
+    const kept = this.shown === null ? null : this.kept[this.shown];
     this.page.replay({
       type: "replay_progress",
-      // the page shows a step as paused throughout
-      progress: { turn: this.turn, line: this.line, playing: this.playing && !this.stepping, seeking: this.seekTo !== null, ended: this.ended },
+      progress: {
+        turn: kept?.turn ?? this.turn,
+        line: kept?.line ?? this.line,
+        // the page shows a step as paused throughout
+        playing: this.playing && !this.stepping,
+        seeking: this.seekTo !== null,
+        ended: this.ended,
+        rewound: kept !== null,
+      },
     });
   }
 }

@@ -51,13 +51,18 @@ function countingBoots() {
 }
 
 async function runner(turnsPerSecond: number, onEvents: (events: GameEvent[]) => void = () => {}, through: (boots: Boots) => Boots = (boots) => boots) {
-  const seen: { progress: ReplayProgress } = {
-    progress: { turn: 0, line: 0, playing: true, seeking: false, ended: null },
+  const seen: { progress: ReplayProgress; state: GameState } = {
+    progress: { turn: 0, line: 0, playing: true, seeking: false, ended: null, rewound: false },
+    state: initialState(),
   };
   const r = new ReplayRunner(TEXT, through(await headlessBoot()), {
-    events: onEvents,
+    events: (events) => {
+      seen.state = applyEvents(seen.state, events);
+      onEvents(events);
+    },
     replay: (m) => {
       if (m.type === "replay_progress") seen.progress = m.progress;
+      else seen.state = m.state;
     },
   }, turnsPerSecond);
   running.push(r);
@@ -249,7 +254,112 @@ test("a seek ahead carries on from where the replay is, without starting again",
   await until(() => r.idle);
   expect(count.boots).toBe(before);
   expect(seen.progress.playing).toBe(false);
+}, 30000);
+
+test("a seek back among the turns kept shows that turn without starting again", async () => {
+  const { count, through } = countingBoots();
+  const { r, seen } = await runner(Infinity, () => {}, through);
+  r.control({ action: "seek", turn: 200 });
+  await until(() => !seen.progress.seeking && seen.progress.turn >= 200);
+  await until(() => r.idle);
+  const before = count.boots;
   r.control({ action: "seek", turn: 150 });
-  await until(() => !seen.progress.seeking && seen.progress.turn >= 150);
-  expect(count.boots).toBeGreaterThan(before);
+  expect(seen.progress).toMatchObject({ seeking: false, rewound: true, playing: false });
+  expect(seen.progress.turn).toBeGreaterThanOrEqual(150);
+  expect(seen.progress.turn).toBeLessThan(160);
+  expect(count.boots).toBe(before);
+}, 30000);
+
+/** Steps back or on once, and waits for the turn shown to move. */
+async function stepOnce(r: ReplayRunner, seen: { progress: ReplayProgress }, action: "back" | "step") {
+  const from = seen.progress.turn;
+  r.control({ action });
+  await until(() => !seen.progress.seeking && seen.progress.turn !== from);
+}
+
+test("a step back shows the turn before from what was kept, and steps on return to where the replay is", async () => {
+  const { count, through } = countingBoots();
+  const { r, seen } = await runner(Infinity, () => {}, through);
+  const states: Record<number, GameState> = {};
+  r.control({ action: "seek", turn: 60 });
+  await until(() => !seen.progress.seeking && seen.progress.turn >= 60);
+  await until(() => r.idle);
+  const at = seen.progress.turn;
+  states[at] = seen.state;
+  const before = count.boots;
+  const turns: number[] = [];
+  for (let i = 0; i < 5; i++) {
+    await stepOnce(r, seen, "back");
+    turns.push(seen.progress.turn);
+    states[seen.progress.turn] = seen.state;
+  }
+  expect(count.boots).toBe(before);
+  expect(turns).toEqual([...turns].sort((a, b) => b - a));
+  expect(turns.at(-1)).toBeLessThan(at);
+  expect(seen.progress.rewound).toBe(true);
+  for (let i = 0; i < 5; i++) await stepOnce(r, seen, "step");
+  expect(seen.progress.turn).toBe(at);
+  expect(seen.progress.rewound).toBe(false);
+  expect(seen.state.map).toEqual(states[at].map);
+  expect(count.boots).toBe(before);
+}, 30000);
+
+test("a step back past the turns kept plays again from the start, and keeps the turns before it", async () => {
+  const { count, through } = countingBoots();
+  const { r, seen } = await runner(Infinity, () => {}, through);
+  r.control({ action: "seek", turn: 250 });
+  await until(() => !seen.progress.seeking && seen.progress.turn >= 250);
+  await until(() => r.idle);
+  // the 200 kept turns, then one more
+  const lines = [...TEXT.matchAll(/(?:^|\n)\d+ T (\d+)/g)].map((m) => Number(m[1]));
+  const kept = lines.filter((t) => t <= seen.progress.turn).length;
+  for (let i = 0; i < Math.min(199, kept - 1); i++) {
+    const from = seen.progress.turn;
+    r.control({ action: "back" });
+    expect(seen.progress.turn).toBeLessThan(from);
+  }
+  const before = count.boots;
+  await stepOnce(r, seen, "back");
+  expect(count.boots).toBe(before + 1);
+  const landed = seen.progress.turn;
+  await stepOnce(r, seen, "back");
+  expect(seen.progress.turn).toBeLessThan(landed);
+  expect(count.boots).toBe(before + 1);
+}, 30000);
+
+test("play from a turn stepped back to plays the kept turns, then the replay goes on", async () => {
+  const { r, seen } = await runner(32);
+  r.control({ action: "seek", turn: 60 });
+  await until(() => !seen.progress.seeking && seen.progress.turn >= 60);
+  await until(() => r.idle);
+  const at = seen.progress.turn;
+  for (let i = 0; i < 10; i++) await stepOnce(r, seen, "back");
+  r.control({ action: "play" });
+  await until(() => seen.progress.turn > at + 10);
+  expect(seen.progress).toMatchObject({ playing: true, rewound: false, ended: null });
+}, 30000);
+
+test("a step back part way through a turn leaves the page on the turn stepped back to", async () => {
+  let backNow: (() => void) | null = null;
+  const backAfterPost = postingThrough((post, events) => {
+    post(events);
+    const back = backNow;
+    backNow = null;
+    back?.();
+  });
+  const { r, seen } = await runner(Infinity, () => {}, backAfterPost);
+  // far enough to fill the turns the runner keeps
+  r.control({ action: "seek", turn: 250 });
+  await until(() => !seen.progress.seeking && seen.progress.turn >= 250);
+  await until(() => r.idle);
+  const at = seen.progress.turn;
+  let shown: GameState | null = null;
+  backNow = () => {
+    r.control({ action: "back" });
+    shown = seen.state;
+  };
+  r.control({ action: "step" });
+  await until(() => shown !== null && r.idle);
+  expect(seen.progress).toMatchObject({ turn: at, rewound: true });
+  expect(seen.state).toBe(shown);
 }, 30000);

@@ -89,7 +89,7 @@ The web build reads the high score list only to rank a finished game, so a repla
 
 ## Watching a recording
 
-In the browser, `/offline/watch/` plays the last finished offline game, and `/online/watch/?game=…` a finished online game from the server. Each offline game over replaces the last one's recording, and the end screen offers a button for it. A recording that won't play, such as a corrupted one, is shown as no longer available. `src/worker/replay-runner.ts` plays it at a chosen number of turns a second, without the prompts the player answered, so the map stays in view. Faster than 1×, it sends the page what happened about every 30 ms, without the bells, so the browser keeps up with the map. It seeks out of sight: on from where it is to a later point, and again from the start to an earlier one.
+In the browser, `/offline/watch/` plays the last finished offline game, and `/online/watch/?game=…` a finished online game from the server. Each offline game over replaces the last one's recording, and the end screen offers a button for it. A recording that won't play, such as a corrupted one, is shown as no longer available. `src/worker/replay-runner.ts` plays it at a chosen number of turns a second, without the prompts the player answered, so the map stays in view. Faster than 1×, it sends the page what happened about every 30 ms, without the bells, so the browser keeps up with the map. It seeks out of sight: on from where it is to a later point, and again from the start to an earlier one. It keeps what the page showed as each of the last 200 turns began, so stepping back through them, or seeking among them, needs no core. A step back past them plays again from the start, which keeps the 200 turns before where it stops.
 
 ## Shadowing a game
 

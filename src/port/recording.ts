@@ -1,10 +1,23 @@
 // Reading and saving a recording, whichever mode it came from.
 
+// not ^ with the m flag, which also matches after a U+2028 in typed text
+const TURN_LINE = /(?:^|\n)\d+ T (\d+)/g;
+
 export function lastTurnIn(text: string): number | null {
-  // not ^ with the m flag, which also matches after a U+2028 in typed text
   let last: string | undefined;
-  for (const found of text.matchAll(/(?:^|\n)\d+ T (\d+)/g)) last = found[1];
+  for (const found of text.matchAll(TURN_LINE)) last = found[1];
   return last === undefined ? null : Number(last);
+}
+
+/** The latest turn the recording reaches before this one, or null if none does. */
+export function turnBefore(text: string, turn: number): number | null {
+  let before: number | null = null;
+  for (const found of text.matchAll(TURN_LINE)) {
+    const reached = Number(found[1]);
+    if (reached >= turn) break;
+    before = reached;
+  }
+  return before;
 }
 
 /** What the last `reseed` line holds after its seed, or null if there's none. */
