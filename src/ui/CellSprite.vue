@@ -3,8 +3,6 @@ import { onMounted, ref, watch } from "vue";
 import type { MapCell } from "../protocol";
 import { MAP_BACKGROUND } from "./ascii";
 import { type CellLook, drawCell } from "./cell";
-import { WALK_EASING, walkFrames, type Walk } from "../port/walk";
-import type { Shown } from "./shown";
 import type { SpriteTint } from "./aura-tints";
 
 /** One square's picture drawn over the map, as a creature dies, lunges, shakes or walks. */
@@ -17,8 +15,6 @@ const props = defineProps<{
   tint?: SpriteTint | null;
   /** The cursor's colour, to draw it round the square. */
   cursor?: string | null;
-  /** Slides along the walk's path, from the square at the map's top left. */
-  walk?: Pick<Shown<Walk>, "path" | "ms" | "at">;
 }>();
 
 const canvas = ref<HTMLCanvasElement | null>(null);
@@ -55,15 +51,7 @@ const draw = () => {
   }
 };
 
-onMounted(() => {
-  draw();
-  const { walk } = props;
-  if (!walk) return;
-  // timed from when the walk began, on the page's clock as the document's timeline is, so it doesn't wait a frame to
-  // start, and one shown late, as after a lunge on its square, picks up where it has got to
-  const slide = canvas.value!.animate(walkFrames(walk.path), { duration: walk.ms, easing: WALK_EASING, fill: "both" });
-  slide.startTime = walk.at;
-});
+onMounted(draw);
 watch([() => props.cell, () => props.look, () => props.whole, () => props.tint, () => props.cursor], draw, { flush: "post" });
 </script>
 

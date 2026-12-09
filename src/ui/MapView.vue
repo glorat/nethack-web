@@ -12,12 +12,14 @@ import { drawTile, sheetForCell, type TileSheet } from "../tiles";
 import { asciiCell, type AsciiFont, MAP_BACKGROUND } from "./ascii";
 import { type CellLook, drawCell } from "./cell";
 import CellSprite from "./CellSprite.vue";
+import SquareSlide from "./SquareSlide.vue";
 import { levelBanner } from "../port/status-header";
 import { centerOn, clipAround } from "./scroll";
 import petMarkUrl from "./petmark.png";
 import type { Viewport } from "../port/minimap";
 import { coast } from "../port/slide";
 import type { Walk } from "../port/walk";
+import type { MapCell } from "../protocol";
 import AuraView from "./AuraView.vue";
 import { MOTION_TINTS } from "./aura-tints";
 import { type Shown, useShown } from "./shown";
@@ -157,16 +159,26 @@ const walking = computed(() => {
   for (const w of walks.value) {
     const end = w.path.at(-1)!;
     const at = end.y * COLNO + end.x;
-    if (!moving.value.has(at) && props.state.map[at]?.glyph === w.cell.glyph) bySquare.set(at, w);
+    if (props.state.map[at]?.glyph === w.cell.glyph) bySquare.set(at, w);
   }
   return bySquare;
 });
 const walked = (x: number, y: number) => walking.value.has(y * COLNO + x);
+// what's drawn over the map by square: a creature walking there, lunging or shaking there, or both, as one that's hit
+// as it steps goes on sliding while it shakes
+const sprites = computed(() => {
+  const bySquare = new Map<number, { x: number; y: number; cell: MapCell; walk: Shown<Walk> | null; motion: Shown<Motion> | null }>();
+  for (const [at, m] of moving.value) bySquare.set(at, { x: m.x, y: m.y, cell: m.cell, walk: walking.value.get(at) ?? null, motion: m });
+  for (const [at, w] of walking.value) {
+    const end = w.path.at(-1)!;
+    if (!bySquare.has(at)) bySquare.set(at, { x: end.x, y: end.y, cell: w.cell, walk: w, motion: null });
+  }
+  return bySquare;
+});
 // the cursor moves with the hero
-const walkCursor = (w: Walk) => {
+const spriteCursor = (x: number, y: number) => {
   const { cursor } = props.state;
-  const end = w.path.at(-1)!;
-  return cursor?.x === end.x && cursor.y === end.y ? cursorStroke.value : null;
+  return walked(x, y) && cursor?.x === x && cursor.y === y ? cursorStroke.value : null;
 };
 
 // a few words over the map for a moment, a newer one taking an older one's place
@@ -586,17 +598,20 @@ const searchWiki = (term: string) => {
           @mouseleave="cancelTooltip"
         />
         <CellSprite v-for="d in effects.dying" :key="d.id" :cell="d.cell" :look="look" whole class="dying" :style="{ left: `${d.x * width}px`, top: `${d.y * height}px` }" />
-        <CellSprite
-          v-for="m in moving.values()"
-          :key="m.id"
-          :cell="m.cell"
-          :look="look"
-          class="motion"
-          :class="m.kind"
-          :tint="motionTint(m)"
-          :style="{ left: `${m.x * width}px`, top: `${m.y * height}px`, '--dx': m.dx, '--dy': m.dy, '--reach': m.hit ? 0.28 : 0.2 }"
-        />
-        <CellSprite v-for="w in walking.values()" :key="`walk${w.id}`" :cell="w.cell" :look="look" :cursor="walkCursor(w)" :walk="w" class="walk" />
+        <SquareSlide v-for="[at, s] in sprites" :key="at" :x="s.x" :y="s.y" :width="width" :height="height" :walk="s.walk" :class="{ walk: s.walk }">
+          <CellSprite
+            v-if="s.motion"
+            :key="`motion${s.motion.id}`"
+            :cell="s.cell"
+            :look="look"
+            class="motion"
+            :class="s.motion.kind"
+            :tint="motionTint(s.motion)"
+            :cursor="spriteCursor(s.x, s.y)"
+            :style="{ '--dx': s.motion.dx, '--dy': s.motion.dy, '--reach': s.motion.hit ? 0.28 : 0.2 }"
+          />
+          <CellSprite v-else key="still" :cell="s.cell" :look="look" :cursor="spriteCursor(s.x, s.y)" />
+        </SquareSlide>
         <div
           v-for="r in rings.shown.value"
           :key="`ring${r.id}`"
@@ -695,14 +710,13 @@ const searchWiki = (term: string) => {
   to { filter: brightness(1); opacity: 0; }
 }
 /* out to the target quickly, back more softly */
-.motion { position: absolute; pointer-events: none; }
+.motion { display: block; }
 .motion.lunge { animation: lunge v-bind("lengths.lunge") forwards; }
 @keyframes lunge {
   from { transform: none; animation-timing-function: ease-out; }
   40% { transform: translate(calc(var(--dx) * var(--reach) * 100%), calc(var(--dy) * var(--reach) * 100%)); animation-timing-function: ease-in-out; }
   to { transform: none; }
 }
-.walk { position: absolute; left: 0; top: 0; pointer-events: none; }
 /* a jitter that dies away, pushed back from the blow */
 .motion.shake { animation: shake v-bind("lengths.shake") linear forwards; }
 @keyframes shake {

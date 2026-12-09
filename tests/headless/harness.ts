@@ -423,7 +423,7 @@ export class Session {
         }
         this.dying.push(...dyingFor(events, this.state.map));
         this.motions.push(...motionsFor(events, this.state.map));
-        this.walks.push(...walksFor(events, this.state.map, 10_000));
+        this.walks.push(...walksFor(events, this.state.map, () => 10_000));
         this.state = applyEvents(this.state, events);
         for (const e of events) {
           if (e.type === "map" && options.keepDrawn) this.drawn.push(...e.cells);
