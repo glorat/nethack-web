@@ -207,3 +207,84 @@ test("at 16× the turn still moves on the page as the game plays", async () => {
   await until(() => seen.progress.turn >= 5);
   expect(seen.progress.ended).toBeNull();
 }, 30000);
+
+// two sessions, and a dig down to a new level in the second, between turns 201 and 206
+const DIGS = readFileSync(resolve(__dirname, "golden/archeologist.txt"), "utf8");
+
+/** A runner at full speed that keeps what the page would show, and counts the cores it starts. */
+async function watching(text: string) {
+  let shown = initialState();
+  let cores = 0;
+  const seen: { progress: ReplayProgress } = { progress: { turn: 0, line: 0, playing: true, seeking: false, ended: null } };
+  const boots = await headlessBoot();
+  const r = new ReplayRunner(
+    text,
+    (current) => (session, files, makeHost) => {
+      cores++;
+      return boots(current)(session, files, makeHost);
+    },
+    {
+      events: (events) => (shown = applyEvents(shown, events)),
+      replay: (m) => {
+        if (m.type === "replay_progress") seen.progress = m.progress;
+        else shown = m.state;
+      },
+    },
+    Infinity,
+  );
+  running.push(r);
+  r.start();
+  return { r, seen, shown: () => view(shown), cores: () => cores };
+}
+
+const view = (s: GameState) => ({ map: s.map, status: s.status, inventory: s.inventory, messages: s.messages, cursor: s.cursor });
+
+async function seekTo(w: Awaited<ReturnType<typeof watching>>, turn: number): Promise<void> {
+  w.r.control({ action: "seek", turn });
+  await until(() => !w.seen.progress.seeking && w.seen.progress.turn >= turn);
+  await until(() => w.r.idle);
+}
+
+test("a seek back goes on from a snapshot, and shows the game as a seek from the start does", async () => {
+  // back from the end over the dig down, which makes a level; back to the turn of the save, which the restore shares;
+  // back into the first session; on across the save into the second; back to the start
+  const turns = [205, 198, 150, 199, 2];
+  // each first, as a core that boots takes over the shim's helpers from any core still to go on
+  const expected = [];
+  for (const turn of turns) {
+    const fresh = await watching(DIGS);
+    await seekTo(fresh, turn);
+    expected.push({ turn: fresh.seen.progress.turn, shown: fresh.shown() });
+    fresh.r.stop();
+  }
+  const w = await watching(DIGS);
+  await until(() => w.seen.progress.ended !== null);
+  expect(w.seen.progress.ended).toEqual({ error: null });
+  for (const [i, turn] of turns.entries()) {
+    const cores = w.cores();
+    await seekTo(w, turn);
+    // from the second session's snapshot, not the start
+    if (turn === 205) expect(w.cores() - cores).toBe(1);
+    expect({ turn: w.seen.progress.turn, shown: w.shown() }).toEqual(expected[i]);
+  }
+}, 60000);
+
+test("after a seek back, the replay plays on to the same end", async () => {
+  const w = await watching(DIGS);
+  await until(() => w.seen.progress.ended !== null);
+  const end = w.shown();
+  await seekTo(w, 205);
+  w.r.control({ action: "play" });
+  await until(() => w.seen.progress.ended !== null);
+  expect(w.seen.progress.ended).toEqual({ error: null });
+  expect(w.shown()).toEqual(end);
+}, 60000);
+
+test("a seek ahead goes on from where the replay is, with no new core", async () => {
+  const w = await watching(DIGS);
+  await seekTo(w, 30);
+  const cores = w.cores();
+  await seekTo(w, 120);
+  expect(w.cores()).toBe(cores);
+  expect(w.seen.progress.turn).toBe(120);
+}, 60000);

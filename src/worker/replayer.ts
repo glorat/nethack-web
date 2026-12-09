@@ -1,7 +1,7 @@
 // Plays a recorded game again: each session runs the core afresh, answered
 // from the recording instead of the player. See docs/recording.md.
 import type { Answer, GameEvent, GameRequest, MenuItem, MenuSelection } from "../protocol";
-import type { CoreEvent, Game, GameHost, Input } from "./game";
+import { CONFIG_FILE, type CoreEvent, type Game, type GameHost, type GameSnapshot, type Input } from "./game";
 import type { NetHackModule } from "./memory";
 import { ALIGNS, ANSWER_TAGS, checkLine, FORMAT, GENDERS, levelsHash, turnSum, zoneSeconds } from "./recorder";
 
@@ -238,7 +238,15 @@ export interface ReplayHooks {
    * `request` if this answer is to a prompt rather than a key for a command,
    * and `line`, the recording line the answer is on, counting from 1.
    */
-  pace(at: { turn?: number; request?: GameRequest; line?: number }): Promise<void>;
+  pace(at: {
+    turn?: number;
+    request?: GameRequest;
+    line?: number;
+    /** While the core waits for a key: a snapshot of it there, or null where it can't take one, as at a --More--. */
+    snapshot?: () => Promise<CoreSnapshot | null>;
+  }): Promise<void>;
+  /** The snapshot `replay` was given is loaded: the game is where it was taken, and goes on from there. */
+  loaded?(): void;
   /** The core's pause in an animation, such as a zap; it plays at its own pace without this. */
   delay?(): Promise<void>;
   /** The bones with this hash, which a recording names rather than holds. */
@@ -254,6 +262,69 @@ export interface ReplayHooks {
    * cancelled, and nothing more of the recording is read. Nothing the player answers there changes the result.
    */
   endAtGameOver?: boolean;
+}
+
+/** The core's memory, its stack pointer and Asyncify's saved frames of the call it waits on, as the shim gives them. */
+export interface CoreMemory {
+  memory: Uint8Array;
+  stack: number;
+  data: number;
+}
+
+/** The call the core waits on, as the shim records it; see local_callback in winshim.c. */
+interface WaitingCall {
+  /** The core waiting: every core in this thread records its calls here. */
+  core: NetHackModule;
+  name: string;
+  args: unknown[];
+  finish(result: unknown): void;
+  save(): CoreMemory;
+  load(memory: CoreMemory): void;
+}
+
+const waitingCall = () => (globalThis as { nethackGlobal?: { paused?: WaitingCall } }).nethackGlobal?.paused;
+
+/** An open file: Emscripten keeps its position, not the core's memory. */
+interface OpenFile {
+  fd: number;
+  path: string;
+  position: number;
+}
+
+interface Streams {
+  streams: (OpenFile | null | undefined)[];
+  close(stream: OpenFile): void;
+}
+
+// 0 to 2 are the console's
+const openFiles = (m: NetHackModule) => ((m.FS as unknown as Streams).streams ?? []).filter((s): s is OpenFile => !!s && s.fd > 2);
+
+/**
+ * A replay's core as it waited for a command key, which a fresh core of the same build, started for the same session
+ * and waiting at its first command key, can take up and go on from.
+ */
+export interface CoreSnapshot {
+  /** The session, counting from 0. */
+  session: number;
+  /** The files the session started with, to start its core again. */
+  start: Map<string, Uint8Array>;
+  /** The call the core waited on, and its arguments. */
+  name: string;
+  args: unknown[];
+  core: CoreMemory;
+  files: Map<string, Uint8Array>;
+  open: OpenFile[];
+  game: GameSnapshot;
+  host: HostSnapshot;
+}
+
+/** ReplayHost's place in the recording, as a core snapshot keeps it. */
+export interface HostSnapshot {
+  at: number;
+  clock: number | null;
+  status: Record<string, string>;
+  closed: boolean;
+  passed: Passed;
 }
 
 /** How a session's replay stopped: at its recorded end, or where its recording ran out. */
@@ -288,8 +359,24 @@ export class ReplayHost implements GameHost {
     private readonly hooks: ReplayHooks,
     private readonly passed: Passed = { full: 0, any: 0 },
     private readonly index = 0,
+    private readonly start = new Map<string, Uint8Array>(),
+    /** A snapshot to take up at the session's first command key, rather than play on from the start. */
+    private loading: CoreSnapshot | null = null,
   ) {
     void this.failure.catch(() => {});
+  }
+
+  /** Where the replay is in the recording, for a core snapshot. */
+  snapshot(): HostSnapshot {
+    return { at: this.at, clock: this.clock, status: { ...this.status }, closed: this.closed, passed: { ...this.passed } };
+  }
+
+  restore(snapshot: HostSnapshot): void {
+    this.at = snapshot.at;
+    this.clock = snapshot.clock;
+    this.status = { ...snapshot.status };
+    this.closed = snapshot.closed;
+    Object.assign(this.passed, snapshot.passed);
   }
 
   post(events: GameEvent[]): void {
@@ -421,12 +508,79 @@ export class ReplayHost implements GameHost {
       if (this.at < this.session.recorded.length || !this.hooks.more) break;
       await this.hooks.more();
     }
-    try {
-      await this.hooks.pace({ turn, request, line: this.session.recorded.get(this.at)?.at });
-    } catch (e) {
-      this.stopped(e instanceof Error ? e.message : String(e));
-    }
+    if (this.loading) {
+      if (!request && (await this.load(this.loading))) return never();
+    } else
+      try {
+        const snapshot = request ? undefined : () => this.takeSnapshot();
+        await this.hooks.pace({ turn, request, line: this.session.recorded.get(this.at)?.at, snapshot });
+      } catch (e) {
+        this.stopped(e instanceof Error ? e.message : String(e));
+      }
     return this.take(...tags) ?? never();
+  }
+
+  /** A snapshot of the core waiting for a command key; null at any other wait. */
+  private async takeSnapshot(): Promise<CoreSnapshot | null> {
+    // the core is still on its way into the wait when the pace is asked for
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const call = waitingCall();
+    if (this.done || !this.game || call?.core !== this.m || call.name !== "shim_nh_poskey") return null;
+    const core = call.save();
+    if (!core.data) return null;
+    return {
+      session: this.index,
+      start: this.start,
+      name: call.name,
+      args: call.args,
+      core,
+      files: saveFiles(this.m),
+      open: openFiles(this.m).map(({ fd, path, position }) => ({ fd, path, position })),
+      game: this.game.snapshot(),
+      host: this.snapshot(),
+    };
+  }
+
+  /**
+   * Takes up a snapshot, once this core waits on the call it was taken at, and answers that wait as the snapshot's
+   * core went on to; false while the core is yet to reach that call.
+   */
+  private async load(snapshot: CoreSnapshot): Promise<boolean> {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const call = waitingCall();
+    if (call?.core !== this.m || call.name !== snapshot.name || this.done) return false;
+    this.loading = null;
+    if (JSON.stringify(call.args) !== JSON.stringify(snapshot.args)) {
+      this.stopped(`the snapshot was taken at ${snapshot.name} with other arguments`);
+      return true;
+    }
+    try {
+      call.load(snapshot.core);
+    } catch (e) {
+      this.stopped(`the snapshot couldn't be loaded: ${e instanceof Error ? e.message : String(e)}`);
+      return true;
+    }
+    for (const file of saveFiles(this.m).keys()) if (!snapshot.files.has(file)) this.m.FS.unlink(`/save/${file}`);
+    writeSaveFiles(this.m, snapshot.files);
+    // #saveoptions rewrites it
+    if (snapshot.game.configText !== null) this.m.FS.writeFile(CONFIG_FILE, snapshot.game.configText);
+    for (const stream of openFiles(this.m)) {
+      const kept = snapshot.open.find((f) => f.fd === stream.fd && f.path === stream.path);
+      if (kept) stream.position = kept.position;
+      else (this.m.FS as unknown as Streams).close(stream);
+    }
+    const missing = snapshot.open.find((f) => !openFiles(this.m).some((s) => s.fd === f.fd && s.path === f.path));
+    if (missing) {
+      this.stopped(`${missing.path} was open at the snapshot, and isn't in this core`);
+      return true;
+    }
+    this.game!.restore(snapshot.game);
+    this.restore(snapshot.host);
+    this.hooks.loaded?.();
+    const result = this.game!.callback(call.name, call.args);
+    if (result instanceof Promise) void result.then(call.finish);
+    else call.finish(result);
+    return true;
   }
 
   /** The next line, which must have one of `tags`, after the marks that come before it. */
@@ -505,6 +659,9 @@ export class ReplayHost implements GameHost {
 
   private stopWith(end: SessionEnd): void {
     this.done = true;
+    // it would keep this core's memory once the core is let go
+    const shared = (globalThis as { nethackGlobal?: { paused?: WaitingCall } }).nethackGlobal;
+    if (shared?.paused?.core === this.m) delete shared.paused;
     this.finish(end);
   }
 
@@ -569,12 +726,14 @@ export async function replay(
   hooks: ReplayHooks,
   /** Is given the last session, for adding lines to as they come. */
   follow?: (last: RecordedSession) => void,
+  /** A snapshot to go on from, rather than from the start: its session plays from its first command key on. */
+  from?: CoreSnapshot,
 ): Promise<Map<string, Uint8Array> | null> {
   const { utcOffset, sessions } = parseRecording(text);
   follow?.(sessions[sessions.length - 1]);
-  let files = new Map<string, Uint8Array>();
+  let files = from?.start ?? new Map<string, Uint8Array>();
   const passed: Passed = { full: 0, any: 0 };
-  for (let i = 0; i < sessions.length; i++) {
+  for (let i = from?.session ?? 0; i < sessions.length; i++) {
     const session = sessions[i];
     const next = sessions[i + 1];
     if (session.kind === "unrecorded") throw new ReplayError("the game's start wasn't recorded");
@@ -594,6 +753,8 @@ export async function replay(
         },
         passed,
         i,
+        files,
+        i === from?.session ? from : null,
       );
       return host;
     });
