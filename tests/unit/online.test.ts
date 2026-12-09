@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { appCheckRefused, onlineAddress, type OnlineDeps, type OnlineGame, OnlineSession } from "../../src/online/session";
-import { lastTurnIn, linesIn, replayable } from "../../src/port/recording";
+import { lastTurnIn, linesIn, replayable, turnBefore } from "../../src/port/recording";
 
 const START = { name: "Agnes", utcOffset: 3600, options: "name:Agnes", config: "rc", build: { version: "5.0.0", core: "abc" } };
 const inFlight = (recording: string, game = "old"): OnlineGame => ({ game, utcOffset: 0, options: "o", config: "c", recording, generation: 2, now: 4000 });
@@ -184,6 +184,14 @@ test("the last turn is read from whole lines only", () => {
   expect(lastTurnIn("1 seed 5")).toBeNull();
   expect(lastTurnIn('1 T 3 abcd\n1 l "x\u20281 T 99999"')).toBe(3);
   expect(lastTurnIn("1 T 3 abcd")).toBe(3);
+});
+
+test("the turn before one is the latest the recording reaches short of it", () => {
+  const text = "1 T 1 abcd\n1 k 84\n1 T 2 abcd\n1 T 5 abcd\n2 T 5 abcd\n2 T 6 abcd";
+  expect(turnBefore(text, 6)).toBe(5);
+  expect(turnBefore(text, 5)).toBe(2);
+  expect(turnBefore(text, 4)).toBe(2);
+  expect(turnBefore(text, 1)).toBeNull();
 });
 
 test("a game whose start wasn't recorded, or continued from a checkpoint, isn't offered to replay", () => {

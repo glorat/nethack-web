@@ -289,6 +289,39 @@ test("a seek ahead goes on from where the replay is, with no new core", async ()
   expect(w.seen.progress.turn).toBe(120);
 }, 60000);
 
+test("a step back goes to the turn before, as a seek there from the start shows it, and a step on returns", async () => {
+  // the dig down takes the turn from 201 to 206
+  const fresh = await watching(DIGS);
+  await seekTo(fresh, 201);
+  const expected = { turn: fresh.seen.progress.turn, shown: fresh.shown() };
+  fresh.r.stop();
+  const w = await watching(DIGS);
+  await seekTo(w, 206);
+  const at = { turn: w.seen.progress.turn, shown: w.shown() };
+  w.r.control({ action: "back" });
+  await until(() => !w.seen.progress.seeking && w.seen.progress.turn < 206);
+  await until(() => w.r.idle);
+  expect(expected.turn).toBe(201);
+  expect({ turn: w.seen.progress.turn, shown: w.shown() }).toEqual(expected);
+  expect(w.seen.progress.playing).toBe(false);
+  w.r.control({ action: "step" });
+  await until(() => w.seen.progress.turn > 201 && w.r.idle);
+  expect({ turn: w.seen.progress.turn, shown: w.shown() }).toEqual(at);
+}, 60000);
+
+test("a step back from the recording's end leaves the end, and nothing steps back from the first turn", async () => {
+  const w = await watching(DIGS);
+  await until(() => w.seen.progress.ended !== null);
+  const last = w.seen.progress.turn;
+  w.r.control({ action: "back" });
+  await until(() => !w.seen.progress.seeking && w.seen.progress.turn < last);
+  expect(w.seen.progress.ended).toBeNull();
+  await seekTo(w, 1);
+  const first = w.seen.progress.turn;
+  w.r.control({ action: "back" });
+  expect(w.seen.progress).toMatchObject({ seeking: false, turn: first });
+}, 60000);
+
 test("at 1×, a step shows the replay paused throughout, and the next step goes at once", async () => {
   const shownPlaying: boolean[] = [];
   const { r, seen } = await runner(2);
