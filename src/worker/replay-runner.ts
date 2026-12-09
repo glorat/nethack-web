@@ -52,6 +52,8 @@ export class ReplayRunner {
   private readonly snapshots: Snapshots<Shown>;
   /** A playing-through from a snapshot that hasn't been loaded yet: what its core does until then isn't the game. */
   private loading = false;
+  /** A seek for a step back, which leaves the page as it is until it arrives. */
+  private steppingBack = false;
 
   constructor(
     private readonly text: string,
@@ -102,7 +104,7 @@ export class ReplayRunner {
         this.playOnArrival = false;
         break;
       case "step":
-        if (this.ended) return;
+        if (this.ended || this.steppingBack) return;
         this.playOnArrival = false;
         this.stepping = true;
         this.playing = true;
@@ -114,10 +116,12 @@ export class ReplayRunner {
         if (this.seekTo !== null) return;
         const before = turnBefore(this.text, this.turn);
         if (before === null) return;
+        this.steppingBack = true;
         this.seek({ turn: before }, false);
         break;
       }
       case "seek":
+        this.steppingBack = false;
         this.seek("line" in control ? { line: control.line } : { turn: control.turn }, control.play === true);
         break;
     }
@@ -148,7 +152,7 @@ export class ReplayRunner {
     // the page has the game's frame up already; the cores' own start-up comes as events
     this.state = from?.extra.state ?? { ...initialState(), started: true };
     this.ended = null;
-    this.page.replay({ type: "replay_state", state: this.state });
+    if (!this.steppingBack) this.page.replay({ type: "replay_state", state: this.state });
     const hooks = {
       post: (events: GameEvent[]) => this.post(run, events),
       pace: (at: Parameters<typeof this.pace>[1]) => this.pace(run, at),
@@ -250,6 +254,7 @@ export class ReplayRunner {
   /** A seek has reached its turn: show all it skipped, and wait there. */
   private arrive(): void {
     this.seekTo = null;
+    this.steppingBack = false;
     this.playing = this.playOnArrival && !this.ended;
     this.playOnArrival = false;
     this.page.replay({ type: "replay_state", state: this.state });
@@ -282,6 +287,7 @@ export class ReplayRunner {
   }
 
   private sendProgress(): void {
+    if (this.steppingBack) return;
     this.page.replay({
       type: "replay_progress",
       // the page shows a step as paused throughout
