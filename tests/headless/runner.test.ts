@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, expect, test } from "vitest";
-import type { GameEvent, ReplayProgress } from "../../src/protocol";
+import type { GameEvent, ReplayMessage, ReplayProgress } from "../../src/protocol";
 import { applyEvents, type GameState, initialState } from "../../src/port/state";
 import { ReplayRunner } from "../../src/worker/replay-runner";
 import { type BootCore, replay } from "../../src/worker/replayer";
@@ -307,6 +307,23 @@ test("a step back goes to the turn before, as a seek there from the start shows 
   w.r.control({ action: "step" });
   await until(() => w.seen.progress.turn > 201 && w.r.idle);
   expect({ turn: w.seen.progress.turn, shown: w.shown() }).toEqual(at);
+}, 60000);
+
+test("a step back leaves the page as it is until the turn before shows", async () => {
+  const messages: ReplayMessage[] = [];
+  const r = new ReplayRunner(DIGS, await headlessBoot(), { events: () => {}, replay: (m) => messages.push(m) }, Infinity);
+  running.push(r);
+  r.start();
+  const progress = () => messages.findLast((m) => m.type === "replay_progress")?.progress;
+  r.control({ action: "seek", turn: 206 });
+  await until(() => progress()?.seeking === false && progress()!.turn >= 206);
+  await until(() => r.idle);
+  messages.length = 0;
+  r.control({ action: "back" });
+  await until(() => messages.length > 0 && r.idle);
+  expect(messages.filter((m) => m.type === "replay_state")).toHaveLength(1);
+  const shown = messages.flatMap((m) => (m.type === "replay_progress" ? [m.progress] : []));
+  for (const p of shown) expect(p).toMatchObject({ turn: 201, seeking: false, playing: false });
 }, 60000);
 
 test("a step back from the recording's end leaves the end, and nothing steps back from the first turn", async () => {
