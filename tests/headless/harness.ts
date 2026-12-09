@@ -58,6 +58,8 @@ export interface SessionOptions {
   otherTab?: boolean;
   /** How many days ago the files in `saves` were last written. */
   savesAge?: number;
+  /** Keep every map cell drawn in Session.drawn, which grows with the game's length. */
+  keepDrawn?: boolean;
   /** Record for a shadow on this same build. */
   shadowed?: boolean;
   /** Bring a game left unfinished back by replaying its recording, as the page does. */
@@ -107,7 +109,7 @@ export class Session {
   ended = false;
   /** When it returns true for a batch of events, posting that batch throws once, as a bug in the UI side would. */
   failPost: ((events: GameEvent[]) => boolean) | null = null;
-  /** Every cell drawn, in order, including ones drawn and erased within a turn, like a zap's beam. */
+  /** With keepDrawn: every cell drawn, in order, including ones drawn and erased within a turn, like a zap's beam. */
   drawn: MapCell[] = [];
   /** While the core waits for a key: what the UI would type to open an item's actions, 0 inside a prompt. */
   inventoryKey = 0;
@@ -424,7 +426,7 @@ export class Session {
         this.walks.push(...walksFor(events, this.state.map, 10_000));
         this.state = applyEvents(this.state, events);
         for (const e of events) {
-          if (e.type === "map") this.drawn.push(...e.cells);
+          if (e.type === "map" && options.keepDrawn) this.drawn.push(...e.cells);
           if (e.type === "keep_option") this.keptOptions.push(e.option);
           if (e.type === "fx") this.fx.push(...e.events);
         }

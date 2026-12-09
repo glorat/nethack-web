@@ -17,7 +17,7 @@ test("a redraw at a direction prompt keeps the corridor under the hero", async (
 });
 
 test("a zapped beam is drawn over the floor it crosses", async () => {
-  const g = await (await Session.start({ wizard: true })).skipText();
+  const g = await (await Session.start({ wizard: true, keepDrawn: true })).skipText();
   await g.send("\x17");
   await g.getlin("wand of sleep");
   await g.send("z");
