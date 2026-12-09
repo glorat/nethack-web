@@ -1,5 +1,9 @@
 # What's new for players of online games, newest first. CONTRIBUTING.md says what goes here.
 
+- date: "2026-12-09"
+  changes:
+    - Going back in a replay no longer leaves you waiting on "Going to turn…", even near the end of a long game.
+
 - date: "2026-12-08"
   changes:
     - One click switches between tiles and ASCII again, with the @ button in the map's corner.
