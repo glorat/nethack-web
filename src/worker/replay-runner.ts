@@ -12,10 +12,10 @@ const DELAY_MS = 50;
 const YIELD_EVERY_MS = 30;
 // a browser can't redraw the map for every event at speed, and falls far behind trying
 const SEND_EVERY_MS = 30;
-// a snapshot at least this many turns apart, so a seek replays no more than this past one; a long game spaces them
-// further apart to stay within the budget, which a phone has room for
+// about this many snapshots of the core over the whole game, which a phone has room for, and no closer together than
+// this many turns: a seek replays at most that far past one
+const SNAPSHOTS = 50;
 const SNAPSHOT_EVERY = 100;
-const SNAPSHOT_BUDGET = 64 * 1024 * 1024;
 
 /** Where the page was when a snapshot was taken. */
 interface Shown {
@@ -48,7 +48,7 @@ export class ReplayRunner {
   /** What the page hasn't been sent yet, at speeds that send only now and then. */
   private held: GameEvent[] = [];
   private sent = 0;
-  private snapshots = new Snapshots<Shown>(SNAPSHOT_EVERY, SNAPSHOT_BUDGET);
+  private readonly snapshots: Snapshots<Shown>;
   /** A playing-through from a snapshot that hasn't been loaded yet: what its core does until then isn't the game. */
   private loading = false;
 
@@ -63,7 +63,10 @@ export class ReplayRunner {
     private readonly page: RunnerPage,
     private turnsPerSecond: number,
     private readonly bones?: (hash: string) => Uint8Array | undefined,
-  ) {}
+  ) {
+    const last = Math.max(0, ...[...text.matchAll(/^\d+ T (\d+)\b/gm)].map((m) => Number(m[1])));
+    this.snapshots = new Snapshots(Math.max(SNAPSHOT_EVERY, Math.ceil(last / SNAPSHOTS)));
+  }
 
   /** Nothing more will happen until a control comes: no timer is running, and a pace is waiting for play to go on. */
   get idle(): boolean {
