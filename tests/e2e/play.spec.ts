@@ -3256,6 +3256,22 @@ test("a finished game can be replayed from its end screen or its address, reload
   expect(errors).toEqual([]);
 });
 
+test("a replay sent back from its end to before a save and a dig down plays on to the same end", async ({ page }) => {
+  const text = readFileSync("tests/headless/golden/archeologist.txt", "utf8");
+  await page.addInitScript((recording) => localStorage.setItem("nethack.lastGame", recording), text);
+  await page.goto("/offline/watch/");
+  const bar = page.getByRole("toolbar", { name: "Replay" });
+  await bar.getByLabel("Speed").selectOption({ label: "Max" });
+  await expect(bar).toContainText("End of the recording", { timeout: 20000 });
+  const end = await page.locator(".messages").innerText();
+  await bar.getByLabel("Turn").fill("150");
+  await expect(bar).toContainText("Turn 150 of");
+  await bar.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(bar).toContainText("End of the recording", { timeout: 20000 });
+  await expect(bar).not.toContainText("no longer available");
+  expect(await page.locator(".messages").innerText()).toBe(end);
+});
+
 test("a replay at 1× shows the game, not the prompts the player answered", async ({ page }) => {
   await startGame(page, `Ask${Date.now() % 100000}`);
   await page.keyboard.type("ms");

@@ -1,8 +1,9 @@
-// Plays a recording for the page: at a chosen speed, pausing, stepping a turn
-// at a time, and seeking by playing again from the start without showing it.
-import { applyEvents, initialState } from "../port/state";
+// Plays a recording for the page: at a chosen speed, pausing, stepping a turn at a time, and seeking without showing
+// the way: on from where it is to a later point, or from the last snapshot of the core before the point.
+import { applyEvents, type GameState, initialState } from "../port/state";
 import type { GameEvent, ReplayControl, ReplayMessage, ReplayProgress } from "../protocol";
-import { type BootCore, never, replay } from "./replayer";
+import { type BootCore, type CoreSnapshot, never, replay } from "./replayer";
+import { Snapshots } from "./snapshot";
 
 // animations play up to 1×; faster, only what they did shows
 const ANIMATE_UP_TO = 2;
@@ -11,6 +12,17 @@ const DELAY_MS = 50;
 const YIELD_EVERY_MS = 30;
 // a browser can't redraw the map for every event at speed, and falls far behind trying
 const SEND_EVERY_MS = 30;
+// a snapshot at least this many turns apart, so a seek replays no more than this past one; a long game spaces them
+// further apart to stay within the budget, which a phone has room for
+const SNAPSHOT_EVERY = 100;
+const SNAPSHOT_BUDGET = 64 * 1024 * 1024;
+
+/** Where the page was when a snapshot was taken. */
+interface Shown {
+  turn: number;
+  line: number;
+  state: GameState;
+}
 
 export interface RunnerPage {
   events(events: GameEvent[]): void;
@@ -36,6 +48,9 @@ export class ReplayRunner {
   /** What the page hasn't been sent yet, at speeds that send only now and then. */
   private held: GameEvent[] = [];
   private sent = 0;
+  private snapshots = new Snapshots<Shown>(SNAPSHOT_EVERY, SNAPSHOT_BUDGET);
+  /** A playing-through from a snapshot that hasn't been loaded yet: what its core does until then isn't the game. */
+  private loading = false;
 
   constructor(
     private readonly text: string,
@@ -91,12 +106,19 @@ export class ReplayRunner {
       case "speed":
         this.turnsPerSecond = control.turnsPerSecond;
         break;
-      case "seek":
-        this.seekTo = "line" in control ? { line: control.line } : { turn: control.turn };
+      case "seek": {
+        const to: { turn: number } | { line: number } = "line" in control ? { line: control.line } : { turn: control.turn };
+        this.seekTo = to;
         this.playOnArrival = control.play === true;
         this.playing = false;
-        this.begin();
+        this.stepping = false;
+        const from = this.snapshots.before(to, (shown) => shown.line);
+        const ahead = "line" in to ? to.line > this.line : to.turn > this.turn;
+        const further = from && ("line" in to ? from.extra.line > this.line : from.extra.turn > this.turn);
+        // on from where it is, unless a snapshot is nearer
+        if (this.ended || this.loading || !ahead || further) this.begin(from ?? undefined);
         break;
+      }
     }
     const waiting = this.waiting;
     this.waiting = [];
@@ -104,29 +126,45 @@ export class ReplayRunner {
     this.sendProgress();
   }
 
-  private begin(): void {
+  private begin(from?: { snapshot: CoreSnapshot; extra: Shown }): void {
     const run = ++this.run;
-    this.turn = 0;
-    this.line = 0;
+    this.turn = from?.extra.turn ?? 0;
+    this.line = from?.extra.line ?? 0;
     this.stepping = false;
+    this.loading = !!from;
     // the page has the game's frame up already; the cores' own start-up comes as events
-    this.state = { ...initialState(), started: true };
+    this.state = from?.extra.state ?? { ...initialState(), started: true };
     this.ended = null;
     this.page.replay({ type: "replay_state", state: this.state });
-    replay(this.text, this.boot(() => run === this.run), {
-      post: (events) => this.post(run, events),
-      pace: (at) => this.pace(run, at),
+    const hooks = {
+      post: (events: GameEvent[]) => this.post(run, events),
+      pace: (at: Parameters<typeof this.pace>[1]) => this.pace(run, at),
       delay: () => this.delay(run),
       bones: this.bones,
-    }).then(
+      loaded: () => this.loaded(run, from!.extra),
+    };
+    replay(this.text, this.boot(() => run === this.run), hooks, undefined, from?.snapshot).then(
       () => this.end(run, null),
       (e: unknown) => this.end(run, e instanceof Error ? e.message : String(e)),
     );
     this.progress();
   }
 
-  private post(run: number, events: GameEvent[]): void {
+  /** The snapshot this playing-through began from is loaded: the game is as it was then. */
+  private loaded(run: number, shown: Shown): void {
     if (run !== this.run) return;
+    this.loading = false;
+    this.state = shown.state;
+    // a seek to where the snapshot was taken is there already
+    const to = this.seekTo;
+    if (to && ("line" in to ? shown.line > to.line : shown.turn >= to.turn)) {
+      this.arrive();
+      this.progress();
+    }
+  }
+
+  private post(run: number, events: GameEvent[]): void {
+    if (run !== this.run || this.loading) return;
     this.state = applyEvents(this.state, events);
     if (this.seekTo !== null) return;
     if (this.turnsPerSecond > ANIMATE_UP_TO) this.held.push(...events.filter((e) => e.type !== "bell" && e.type !== "fx").map((e) => (e.type === "message" || e.type === "status" ? { ...e, past: true } : e)));
@@ -139,9 +177,15 @@ export class ReplayRunner {
     if (run !== this.run) return never();
   }
 
-  private async pace(run: number, at: { turn?: number; line?: number }): Promise<void> {
+  private async pace(run: number, at: { turn?: number; line?: number; snapshot?: () => Promise<CoreSnapshot | null> }): Promise<void> {
     if (run !== this.run) return never();
     if (at.line !== undefined) this.line = at.line;
+    if (at.turn !== undefined && at.snapshot && this.snapshots.wants(at.turn)) {
+      const shown = { turn: at.turn, line: this.line, state: this.state };
+      const snapshot = await at.snapshot();
+      if (run !== this.run) return never();
+      if (snapshot) this.snapshots.add(snapshot, shown);
+    }
     if (this.seekTo !== null && "line" in this.seekTo && this.line > this.seekTo.line) {
       this.turn = at.turn ?? this.turn;
       this.arrive();
@@ -170,7 +214,8 @@ export class ReplayRunner {
 
   private async untilPlaying(run: number): Promise<void> {
     if (!this.playing) this.send();
-    while (!this.playing) {
+    // a seek on from here goes without play
+    while (!this.playing && this.seekTo === null) {
       await new Promise<void>((resolve) => this.waiting.push(resolve));
       if (run !== this.run) return never();
     }

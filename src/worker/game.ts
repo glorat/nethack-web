@@ -126,6 +126,20 @@ export const CONFIG_FILE = "/home/web_user/.nethackrc";
 
 const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
+/** Game's own state, as a core snapshot keeps it. */
+export interface GameSnapshot {
+  windows: Map<number, Window>;
+  nextWindowId: number;
+  place: string;
+  status: Record<string, StatusValue>;
+  changes: Map<string, { direction: 1 | -1; improved: boolean; turn: number }>;
+  showChanges: boolean;
+  configText: string | null;
+  cells: Map<number, MapCell>;
+  monsters: Map<number, MapCell>;
+  mapCursor: { x: number; y: number };
+}
+
 /** Implements the shim window port on top of the WASM core. */
 export class Game {
   private windows = new Map<number, Window>();
@@ -151,6 +165,20 @@ export class Game {
     private readonly m: NetHackModule,
     private readonly host: GameHost,
   ) {}
+
+  /**
+   * What a snapshot of the core must carry of this, taken while the core waits: `pending` and `mapBatch` are empty
+   * then. A map cell is replaced, never changed, so the snapshot shares them.
+   */
+  snapshot(): GameSnapshot {
+    const { windows, nextWindowId, place, status, changes, showChanges, configText, mapCursor } = this;
+    return { ...structuredClone({ windows, nextWindowId, place, status, changes, showChanges, configText, mapCursor }), cells: new Map(this.cells), monsters: new Map(this.monsters) };
+  }
+
+  restore(snapshot: GameSnapshot): void {
+    const { cells, monsters, ...rest } = snapshot;
+    Object.assign(this, structuredClone(rest), { cells: new Map(cells), monsters: new Map(monsters), pending: [], mapBatch: [] });
+  }
 
   private emit(event: GameEvent): void {
     this.flushMap();
