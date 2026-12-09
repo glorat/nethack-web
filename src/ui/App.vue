@@ -651,7 +651,7 @@ const downloadDebug = async () => {
 const replayControl = (control: Parameters<typeof client.replayControl>[0]) => {
   if (control.action === "speed") replaySpeed.value = control.turnsPerSecond;
   // the address names where the replay was sent only while it's there
-  if (control.action === "seek" && "turn" in control) movedTo(null);
+  if ((control.action === "seek" && "turn" in control) || control.action === "back") movedTo(null);
   client.replayControl(control);
 };
 const clickMap = (x: number, y: number, button: number) => {

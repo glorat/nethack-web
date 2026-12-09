@@ -1,5 +1,6 @@
-// Plays a recording for the page: at a chosen speed, pausing, stepping a turn at a time, and seeking without showing
+// Plays a recording for the page: at a chosen speed, pausing, stepping a turn on or back, and seeking without showing
 // the way: on from where it is to a later point, or from the last snapshot of the core before the point.
+import { turnBefore } from "../port/recording";
 import { applyEvents, type GameState, initialState } from "../port/state";
 import type { GameEvent, ReplayControl, ReplayMessage, ReplayProgress } from "../protocol";
 import { type BootCore, type CoreSnapshot, never, replay } from "./replayer";
@@ -109,24 +110,33 @@ export class ReplayRunner {
       case "speed":
         this.turnsPerSecond = control.turnsPerSecond;
         break;
-      case "seek": {
-        const to: { turn: number } | { line: number } = "line" in control ? { line: control.line } : { turn: control.turn };
-        this.seekTo = to;
-        this.playOnArrival = control.play === true;
-        this.playing = false;
-        this.stepping = false;
-        const from = this.snapshots.before(to, (shown) => shown.line);
-        const ahead = "line" in to ? to.line > this.line : to.turn > this.turn;
-        const further = from && ("line" in to ? from.extra.line > this.line : from.extra.turn > this.turn);
-        // on from where it is, unless a snapshot is nearer
-        if (this.ended || this.loading || !ahead || further) this.begin(from ?? undefined);
+      case "back": {
+        if (this.seekTo !== null) return;
+        const before = turnBefore(this.text, this.turn);
+        if (before === null) return;
+        this.seek({ turn: before }, false);
         break;
       }
+      case "seek":
+        this.seek("line" in control ? { line: control.line } : { turn: control.turn }, control.play === true);
+        break;
     }
     const waiting = this.waiting;
     this.waiting = [];
     for (const wake of waiting) wake();
     this.sendProgress();
+  }
+
+  private seek(to: { turn: number } | { line: number }, play: boolean): void {
+    this.seekTo = to;
+    this.playOnArrival = play;
+    this.playing = false;
+    this.stepping = false;
+    const from = this.snapshots.before(to, (shown) => shown.line);
+    const ahead = "line" in to ? to.line > this.line : to.turn > this.turn;
+    const further = from && ("line" in to ? from.extra.line > this.line : from.extra.turn > this.turn);
+    // on from where it is, unless a snapshot is nearer
+    if (this.ended || this.loading || !ahead || further) this.begin(from ?? undefined);
   }
 
   private begin(from?: { snapshot: CoreSnapshot; extra: Shown }): void {

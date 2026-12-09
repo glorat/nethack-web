@@ -226,6 +226,8 @@ export type ReplayControl =
   | { action: "pause" }
   /** Plays to the next turn, then pauses. */
   | { action: "step" }
+  /** Seeks to the turn before the one shown, and pauses there. */
+  | { action: "back" }
   /** Turns a second; Infinity as fast as the core goes. */
   | { action: "speed"; turnsPerSecond: number }
   /** Plays again from the start, without showing it, up to this turn, then pauses there, or plays on if `play`. */

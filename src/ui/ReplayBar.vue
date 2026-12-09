@@ -33,11 +33,16 @@ const go = (chapter: ReplayChapter) => {
 
 <template>
   <div class="replay-bar" role="toolbar" aria-label="Replay">
+    <button class="replay-step" aria-label="Step back a turn" title="Step back a turn" :disabled="progress.seeking || progress.turn <= 1" @click="control({ action: 'back' })">
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5" /></svg>
+    </button>
     <button class="replay-play" :disabled="progress.seeking" @click="control({ action: progress.playing ? 'pause' : 'play' })">
       <!-- Play and Pause share a width; Play Again, at the recording's end, takes its own -->
       <span v-for="l in playLabels" :key="l" :class="{ unshown: l !== playLabel }">{{ l }}</span>
     </button>
-    <button :disabled="progress.seeking || progress.playing || !!progress.ended" @click="control({ action: 'step' })">Step</button>
+    <button class="replay-step" aria-label="Step a turn" title="Step a turn" :disabled="progress.seeking || !!progress.ended" @click="control({ action: 'step' })">
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5" /></svg>
+    </button>
     <select aria-label="Speed" :value="String(turnsPerSecond)" @change="control({ action: 'speed', turnsPerSecond: Number(($event.target as HTMLSelectElement).value) })">
       <option v-for="s in REPLAY_SPEEDS" :key="s.label" :value="String(s.turnsPerSecond)">{{ s.label }}</option>
     </select>
@@ -73,6 +78,7 @@ const go = (chapter: ReplayChapter) => {
 </template>
 
 <style scoped>
+.replay-step { display: inline-grid; place-items: center; }
 .replay-play { display: inline-grid; }
 .replay-play > span { grid-area: 1 / 1; }
 .replay-play > .unshown { visibility: hidden; }
