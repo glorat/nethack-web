@@ -554,6 +554,31 @@ test("arrow keys answer a direction prompt", async ({ page }) => {
   await expect(page.locator(".messages")).toContainText(/In what direction\? h/);
 });
 
+test("two arrows pressed together answer a direction prompt diagonally", async ({ page }) => {
+  await startGame(page, `Dia${Date.now() % 100000}`);
+  await page.keyboard.press("Control+d");
+  const dialog = page.locator(".direction-dialog");
+  await expect(dialog).toContainText(/in what direction/i);
+  await page.keyboard.down("ArrowUp");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.down("ArrowRight");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator(".messages")).toContainText(/In what direction\? u/);
+  await page.keyboard.up("ArrowUp");
+  await page.keyboard.up("ArrowRight");
+});
+
+test("an arrow typed before a direction prompt opens answers it", async ({ page }) => {
+  await startGame(page, `Ahd${Date.now() % 100000}`);
+  await page.evaluate(() => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "d", ctrlKey: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft" }));
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "ArrowLeft" }));
+  });
+  await expect(page.locator(".messages")).toContainText(/In what direction\? h/);
+  await expect(page.locator(".direction-dialog")).toHaveCount(0);
+});
+
 for (const [option, keys] of [
   ["!number_pad", "k k"],
   ["number_pad:1", "8 8"],
