@@ -117,7 +117,7 @@ const go = (chapter: ReplayChapter) => {
       <input ref="turnInput" type="number" inputmode="numeric" aria-label="Go to turn" min="1" :max="lastTurn" :value="progress.turn" :style="{ width: `${String(lastTurn).length + 4}ch` }" @keydown.esc.stop="stopTypingTurn" @blur="typingTurn = false" />
       of {{ lastTurn }}
     </form>
-    <button v-else ref="turnButton" class="replay-turn" title="Go to a turn" :disabled="progress.seeking" @click="typeTurn">{{ progress.seeking ? "Going to turn…" : `Turn ${progress.turn} of ${lastTurn}` }}</button>
+    <button v-else ref="turnButton" class="replay-turn" title="Go to a turn" @click="typeTurn">{{ progress.seeking ? "Going to turn…" : `Turn ${progress.turn} of ${lastTurn}` }}</button>
     <span v-if="progress.ended?.error" class="replay-error">This replay is no longer available.</span>
     <span v-if="progress.ended && !progress.ended.error" class="replay-done">End of the recording</span>
     <span class="replay-spacer" />
@@ -142,7 +142,6 @@ const go = (chapter: ReplayChapter) => {
 .replay-chapter small { color: var(--muted); font-variant-numeric: tabular-nums; }
 .replay-turn { font-variant-numeric: tabular-nums; white-space: nowrap; }
 button.replay-turn { padding: 2px 4px; border: 0; background: none; color: inherit; font: inherit; cursor: text; }
-button.replay-turn:disabled { opacity: 1; }
-button.replay-turn:hover:not(:disabled) { text-decoration: underline dotted; }
+button.replay-turn:hover { text-decoration: underline dotted; }
 .replay-turn input { font: inherit; }
 </style>
