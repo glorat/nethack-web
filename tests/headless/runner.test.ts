@@ -357,3 +357,28 @@ test("at 1×, a step shows the replay paused throughout, and the next step goes 
   clearInterval(watch);
   expect(shownPlaying).not.toContain(true);
 }, 30000);
+
+test("a seek leaves the page as it is until it arrives", async () => {
+  const messages: ReplayMessage[] = [];
+  const r = new ReplayRunner(DIGS, await headlessBoot(), { events: () => {}, replay: (m) => messages.push(m) }, Infinity);
+  running.push(r);
+  r.start();
+  await until(() => messages.some((m) => m.type === "replay_progress" && m.progress.ended));
+  messages.length = 0;
+  r.control({ action: "seek", turn: 150 });
+  await until(() => messages.some((m) => m.type === "replay_progress" && !m.progress.seeking) && r.idle);
+  expect(messages.filter((m) => m.type === "replay_state")).toHaveLength(1);
+  expect(messages.findIndex((m) => m.type === "replay_state")).toBeGreaterThan(messages.findIndex((m) => m.type === "replay_progress" && m.progress.seeking));
+}, 60000);
+
+test("Play during a step plays on past the step's turn", async () => {
+  const { r, seen } = await runner(20);
+  r.control({ action: "seek", turn: 20 });
+  await until(() => !seen.progress.seeking && seen.progress.turn >= 20);
+  await until(() => r.idle);
+  const from = seen.progress.turn;
+  r.control({ action: "step" });
+  r.control({ action: "play" });
+  await until(() => seen.progress.turn >= from + 3);
+  expect(seen.progress.playing).toBe(true);
+}, 30000);

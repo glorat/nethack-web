@@ -52,7 +52,7 @@ export class ReplayRunner {
   private readonly snapshots: Snapshots<Shown>;
   /** A playing-through from a snapshot that hasn't been loaded yet: what its core does until then isn't the game. */
   private loading = false;
-  /** A seek for a step back, which leaves the page as it is until it arrives. */
+  /** A seek for a step back, which leaves the bar as it is until it arrives. */
   private steppingBack = false;
 
   constructor(
@@ -97,6 +97,7 @@ export class ReplayRunner {
           this.begin();
         }
         this.playing = true;
+        this.stepping = false;
         break;
       case "pause":
         this.playing = false;
@@ -152,7 +153,8 @@ export class ReplayRunner {
     // the page has the game's frame up already; the cores' own start-up comes as events
     this.state = from?.extra.state ?? { ...initialState(), started: true };
     this.ended = null;
-    if (!this.steppingBack) this.page.replay({ type: "replay_state", state: this.state });
+    // a seek leaves the page as it is until it arrives
+    if (this.seekTo === null) this.page.replay({ type: "replay_state", state: this.state });
     const hooks = {
       post: (events: GameEvent[]) => this.post(run, events),
       pace: (at: Parameters<typeof this.pace>[1]) => this.pace(run, at),
