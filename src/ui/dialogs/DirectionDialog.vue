@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { directionKey } from "../../port/keys";
+import { ArrowChords, directionKey, type KeyLike } from "../../port/keys";
+import { keyLike } from "../keyevent";
 import { COLNO, ROWNO } from "../../port/state";
 
 const props = defineProps<{
@@ -28,15 +29,21 @@ function heroRect(): DOMRect | null {
 }
 
 const panel = ref<HTMLDivElement | null>(null);
+const chords = new ArrowChords();
+const answer = (keys: KeyLike[]) => {
+  if (!keys.length) return;
+  // anything else is the core's to answer, as tty's: help for ?, a cursor for _, a complaint for the rest
+  const code = directionKey(keys[0], props.directions);
+  if (code !== null && code < 128) emit("done", String.fromCharCode(code));
+};
 const onKey = (e: KeyboardEvent) => {
   if (e.key === "Shift" || e.key === "Control" || e.key === "Alt" || e.key === "Meta") return;
   e.stopPropagation();
   if (e.metaKey) return;
   e.preventDefault();
-  // anything else is the core's to answer, as tty's: help for ?, a cursor for _, a complaint for the rest
-  const code = directionKey(e, props.directions);
-  if (code !== null && code < 128) emit("done", String.fromCharCode(code));
+  answer(chords.down(keyLike(e)));
 };
+const onRelease = () => answer(chords.up());
 
 // beside the hero rather than over it, so the map around them stays visible, and again when a zoom
 // or the window's size moves them
@@ -58,6 +65,8 @@ let scroller: Element | null = null;
 // before the dialog is painted, or a fast key press is lost
 onMounted(() => {
   window.addEventListener("keydown", onKey, true);
+  window.addEventListener("keyup", onRelease);
+  window.addEventListener("blur", onRelease);
   place();
   const map = document.querySelector(".map canvas");
   if (map) resized.observe(map);
@@ -68,6 +77,8 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", onKey, true);
+  window.removeEventListener("keyup", onRelease);
+  window.removeEventListener("blur", onRelease);
   resized.disconnect();
   window.removeEventListener("resize", place);
   scroller?.removeEventListener("scroll", place);

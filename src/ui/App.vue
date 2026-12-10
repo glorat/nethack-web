@@ -448,6 +448,8 @@ watch(pending, (p) =>
     while (p && pending.value === p && answered !== p.id && typeAhead.length) {
       const k = typeAhead.shift()!;
       window.dispatchEvent(new KeyboardEvent("keydown", { ...k, cancelable: true }));
+      // a direction prompt takes an arrow at its release
+      window.dispatchEvent(new KeyboardEvent("keyup", k));
     }
   }),
 );
