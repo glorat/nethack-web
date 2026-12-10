@@ -1,5 +1,9 @@
 # What's new for players of online games, newest first. CONTRIBUTING.md says what goes here.
 
+- date: "2026-12-10"
+  changes:
+    - Aim a wand, spell or throw diagonally with two arrow keys pressed together.
+
 - date: "2026-12-09"
   changes:
     - Going back in a replay no longer leaves you waiting on "Going to turn…", even near the end of a long game.
