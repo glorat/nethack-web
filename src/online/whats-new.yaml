@@ -1,10 +1,12 @@
 # What's new for players of online games, newest first. CONTRIBUTING.md says what goes here.
 
+- date: "2026-12-10"
+  changes:
+    - You can step back through a replay a turn at a time, as easily as forward, or go straight to a turn by its number.
+
 - date: "2026-12-09"
   changes:
     - Going back in a replay no longer leaves you waiting on "Going to turn…", even near the end of a long game.
-    - Step back through a replay with ‹ or the left arrow key, and forward with › or the right arrow. Space plays and pauses.
-    - Click the turn counter in a replay to type the turn to go to.
 
 - date: "2026-12-08"
   changes:
