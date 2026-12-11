@@ -54,6 +54,13 @@ static const struct {
     { TELEPORT, "teleportitis" }, { TELEPORT_CONTROL, "teleportControl" }, { TELEPAT, "telepathy" },
 };
 
+/* each monster's PM_ name without the prefix, from the same table */
+#define MON(nam, sym, lvl, gen, atk, siz, mr1, mr2, flg1, flg2, flg3, d, col, bn) #bn
+static const char *const ids[] = {
+#include "monsters.h"
+};
+#undef MON
+
 static void
 str(const char *s)
 {
@@ -75,7 +82,9 @@ main(void)
         const struct permonst *p = &mons[pm];
         char symbol[2] = { def_monsyms[(int) p->mlet].sym, 0 };
 
-        printf("{\"name\":");
+        printf("{\"id\":");
+        str(ids[pm]);
+        printf(",\"name\":");
         str(p->pmnames[NEUTRAL]);
         if (p->pmnames[MALE]) {
             printf(",\"male\":");
