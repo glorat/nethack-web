@@ -1,0 +1,705 @@
+0 GIANT_ANT (giant ant)
+1 KILLER_BEE (killer bee)
+  gives POISON 30.0%
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+2 SOLDIER_ANT (soldier ant)
+  gives POISON 20.0%
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+3 FIRE_ANT (fire ant)
+  gives FIRE 20.0%
+4 GIANT_BEETLE (giant beetle)
+  gives POISON 33.3%
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+5 QUEEN_BEE (queen bee)
+  gives POISON 60.0%
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+6 ACID_BLOB (acid blob)
+  gives ACID 18.9%, STONE 11.1%
+  Burns you, unless you resist acid.
+  Never rots.
+  Cures stoning.
+7 QUIVERING_BLOB (quivering blob)
+  gives POISON 33.3%
+8 GELATINOUS_CUBE (gelatinous cube)
+  gives FIRE 10.0%, SLEEP 10.0%, COLD 10.0%, ELEC 10.0%
+  Burns you, unless you resist acid.
+  Cures stoning.
+9 CHICKATRICE (chickatrice)
+  gives POISON 13.3%, STONE 37.8%
+  Turns you to stone, unless you resist stoning.
+10 COCKATRICE (cockatrice)
+  gives POISON 16.7%, STONE 44.4%
+  Turns you to stone, unless you resist stoning.
+11 PYROLISK (pyrolisk)
+  gives FIRE 20.0%, POISON 20.0%
+12 JACKAL (jackal)
+13 FOX (fox)
+14 COYOTE (coyote)
+15 WEREJACKAL (werejackal)
+  leaves nothing to eat
+16 LITTLE_DOG (little dog)
+  Makes you aggravate monsters for good, unless you're a Cave Dweller or an orc.
+17 DINGO (dingo)
+18 DOG (dog)
+  Makes you aggravate monsters for good, unless you're a Cave Dweller or an orc.
+19 LARGE_DOG (large dog)
+  Makes you aggravate monsters for good, unless you're a Cave Dweller or an orc.
+20 WOLF (wolf)
+21 WEREWOLF (werewolf)
+  leaves nothing to eat
+22 WINTER_WOLF_CUB (winter wolf cub)
+  gives COLD 33.3%
+23 WARG (warg)
+24 WINTER_WOLF (winter wolf)
+  gives COLD 46.7%
+25 HELL_HOUND_PUP (hell hound pup)
+  gives FIRE 46.7%
+26 HELL_HOUND (hell hound)
+  gives FIRE 80.0%
+27 GAS_SPORE (gas spore)
+  leaves nothing to eat
+28 FLOATING_EYE (floating eye)
+  gives TELEPAT 100.0%
+29 FREEZING_SPHERE (freezing sphere)
+  leaves nothing to eat
+30 FLAMING_SPHERE (flaming sphere)
+  leaves nothing to eat
+31 SHOCKING_SPHERE (shocking sphere)
+  leaves nothing to eat
+32 KITTEN (kitten)
+  Makes you aggravate monsters for good, unless you're a Cave Dweller or an orc.
+33 HOUSECAT (housecat)
+  Makes you aggravate monsters for good, unless you're a Cave Dweller or an orc.
+34 JAGUAR (jaguar)
+35 LYNX (lynx)
+36 PANTHER (panther)
+37 LARGE_CAT (large cat)
+  Makes you aggravate monsters for good, unless you're a Cave Dweller or an orc.
+38 TIGER (tiger)
+39 DISPLACER_BEAST (displacer beast)
+  Makes you displaced for a while.
+40 GREMLIN (gremlin)
+  gives POISON 33.3%
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+41 GARGOYLE (gargoyle)
+  gives STONE 100.0%
+42 WINGED_GARGOYLE (winged gargoyle)
+  gives STONE 100.0%
+43 HOBBIT (hobbit)
+44 DWARF (dwarf)
+45 BUGBEAR (bugbear)
+46 DWARF_LEADER (dwarf leader)
+47 DWARF_RULER (dwarf ruler)
+48 MIND_FLAYER (mind flayer)
+  gives TELEPAT 50.0%
+  Raises Intelligence half the time instead of the usual gifts, until Intelligence is at its maximum.
+49 MASTER_MIND_FLAYER (master mind flayer)
+  gives TELEPAT 50.0%
+  Raises Intelligence half the time instead of the usual gifts, until Intelligence is at its maximum.
+50 MANES (manes)
+  leaves nothing to eat
+51 HOMUNCULUS (homunculus)
+  gives SLEEP 6.7%, POISON 6.7%
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+52 IMP (imp)
+53 LEMURE (lemure)
+  leaves nothing to eat
+54 QUASIT (quasit)
+  gives POISON 20.0%
+55 TENGU (tengu)
+  gives POISON 13.3%, TELEPORT 20.0%, TELEPORT_CONTROL 16.7%
+56 BLUE_JELLY (blue jelly)
+  gives COLD 13.3%, POISON 13.3%
+57 SPOTTED_JELLY (spotted jelly)
+  gives ACID 50.0%, STONE 44.4%
+  Burns you, unless you resist acid.
+  Cures stoning.
+58 OCHRE_JELLY (ochre jelly)
+  gives ACID 50.0%, STONE 50.0%
+  Burns you, unless you resist acid.
+  Cures stoning.
+59 KOBOLD (kobold)
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+60 LARGE_KOBOLD (large kobold)
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+61 KOBOLD_LEADER (kobold leader)
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+62 KOBOLD_SHAMAN (kobold shaman)
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+  May restore a little magical energy.
+63 LEPRECHAUN (leprechaun)
+  gives TELEPORT 50.0%
+64 SMALL_MIMIC (small mimic)
+  Makes you mimic a pile of gold, unable to move, for 20 turns, unless you can't change form.
+65 LARGE_MIMIC (large mimic)
+  Makes you mimic a pile of gold, unable to move, for 40 turns, unless you can't change form.
+66 GIANT_MIMIC (giant mimic)
+  Makes you mimic a pile of gold, unable to move, for 50 turns, unless you can't change form.
+67 WOOD_NYMPH (wood nymph)
+  gives TELEPORT 30.0%
+68 WATER_NYMPH (water nymph)
+  gives TELEPORT 30.0%
+69 MOUNTAIN_NYMPH (mountain nymph)
+  gives TELEPORT 30.0%
+70 GOBLIN (goblin)
+71 HOBGOBLIN (hobgoblin)
+72 ORC (orc)
+73 HILL_ORC (hill orc)
+74 MORDOR_ORC (Mordor orc)
+75 URUK_HAI (Uruk-hai)
+76 ORC_SHAMAN (orc shaman)
+  May restore a little magical energy.
+77 ORC_CAPTAIN (orc-captain)
+78 ROCK_PIERCER (rock piercer)
+79 IRON_PIERCER (iron piercer)
+80 GLASS_PIERCER (glass piercer)
+81 ROTHE (rothe)
+82 MUMAK (mumak)
+83 LEOCROTTA (leocrotta)
+84 WUMPUS (wumpus)
+85 TITANOTHERE (titanothere)
+86 BALUCHITHERIUM (baluchitherium)
+87 MASTODON (mastodon)
+88 SEWER_RAT (sewer rat)
+89 GIANT_RAT (giant rat)
+90 RABID_RAT (rabid rat)
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+91 WERERAT (wererat)
+  leaves nothing to eat
+92 ROCK_MOLE (rock mole)
+93 WOODCHUCK (woodchuck)
+94 CAVE_SPIDER (cave spider)
+  gives POISON 6.7%
+95 CENTIPEDE (centipede)
+  gives POISON 13.3%
+96 GIANT_SPIDER (giant spider)
+  gives POISON 33.3%
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+97 SCORPION (scorpion)
+  gives POISON 50.0%
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+98 LURKER_ABOVE (lurker above)
+99 TRAPPER (trapper)
+100 PONY (pony)
+101 WHITE_UNICORN (white unicorn)
+  gives POISON 26.7%
+102 GRAY_UNICORN (gray unicorn)
+  gives POISON 26.7%
+103 BLACK_UNICORN (black unicorn)
+  gives POISON 26.7%
+104 HORSE (horse)
+105 WARHORSE (warhorse)
+106 FOG_CLOUD (fog cloud)
+  leaves nothing to eat
+107 DUST_VORTEX (dust vortex)
+  leaves nothing to eat
+108 ICE_VORTEX (ice vortex)
+  leaves nothing to eat
+109 ENERGY_VORTEX (energy vortex)
+  leaves nothing to eat
+110 STEAM_VORTEX (steam vortex)
+  leaves nothing to eat
+111 FIRE_VORTEX (fire vortex)
+  leaves nothing to eat
+112 BABY_LONG_WORM (baby long worm)
+113 BABY_PURPLE_WORM (baby purple worm)
+114 LONG_WORM (long worm)
+115 PURPLE_WORM (purple worm)
+116 GRID_BUG (grid bug)
+  leaves nothing to eat
+117 XAN (xan)
+  gives POISON 46.7%
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+118 YELLOW_LIGHT (yellow light)
+  leaves nothing to eat
+119 BLACK_LIGHT (black light)
+  leaves nothing to eat
+120 ZRUTY (zruty)
+121 COUATL (couatl), ignores Elbereth
+  leaves nothing to eat
+122 ALEAX (Aleax), ignores Elbereth
+  leaves nothing to eat
+123 ANGEL (Angel), ignores Elbereth
+  leaves nothing to eat
+124 KI_RIN (ki-rin), ignores Elbereth
+  leaves nothing to eat
+125 ARCHON (Archon), ignores Elbereth
+  leaves nothing to eat
+126 BAT (bat)
+  Stuns you for 30 turns.
+127 GIANT_BAT (giant bat)
+  Stuns you for 60 turns.
+128 RAVEN (raven)
+129 VAMPIRE_BAT (vampire bat)
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+130 PLAINS_CENTAUR (plains centaur)
+131 FOREST_CENTAUR (forest centaur)
+132 MOUNTAIN_CENTAUR (mountain centaur)
+133 BABY_GRAY_DRAGON (baby gray dragon)
+134 BABY_GOLD_DRAGON (baby gold dragon)
+135 BABY_SILVER_DRAGON (baby silver dragon)
+136 BABY_RED_DRAGON (baby red dragon)
+137 BABY_WHITE_DRAGON (baby white dragon)
+138 BABY_ORANGE_DRAGON (baby orange dragon)
+139 BABY_BLACK_DRAGON (baby black dragon)
+140 BABY_BLUE_DRAGON (baby blue dragon)
+141 BABY_GREEN_DRAGON (baby green dragon)
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+142 BABY_YELLOW_DRAGON (baby yellow dragon)
+  Burns you, unless you resist acid.
+  Cures stoning.
+143 GRAY_DRAGON (gray dragon)
+144 GOLD_DRAGON (gold dragon)
+145 SILVER_DRAGON (silver dragon)
+146 RED_DRAGON (red dragon)
+  gives FIRE 100.0%
+147 WHITE_DRAGON (white dragon)
+  gives COLD 100.0%
+148 ORANGE_DRAGON (orange dragon)
+  gives SLEEP 100.0%
+149 BLACK_DRAGON (black dragon)
+  gives DISINT 100.0%
+150 BLUE_DRAGON (blue dragon)
+  gives ELEC 100.0%
+151 GREEN_DRAGON (green dragon)
+  gives POISON 100.0%
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+152 YELLOW_DRAGON (yellow dragon)
+  gives ACID 50.0%, STONE 50.0%
+  Burns you, unless you resist acid.
+  Cures stoning.
+153 STALKER (stalker)
+  Makes you invisible for a while, or for good and able to see invisible if you already are.
+  Stuns you for 60 turns.
+154 AIR_ELEMENTAL (air elemental)
+  leaves nothing to eat
+155 FIRE_ELEMENTAL (fire elemental)
+  leaves nothing to eat
+156 EARTH_ELEMENTAL (earth elemental)
+  leaves nothing to eat
+157 WATER_ELEMENTAL (water elemental)
+  leaves nothing to eat
+158 LICHEN (lichen)
+  Never rots.
+159 BROWN_MOLD (brown mold)
+  gives COLD 3.3%, POISON 3.3%
+160 YELLOW_MOLD (yellow mold)
+  gives POISON 6.7%
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+  Makes you hallucinate for 200 turns.
+161 GREEN_MOLD (green mold)
+  gives ACID 18.9%, STONE 11.1%
+  Burns you, unless you resist acid.
+  Cures stoning.
+162 RED_MOLD (red mold)
+  gives FIRE 3.3%, POISON 3.3%
+163 SHRIEKER (shrieker)
+  gives POISON 20.0%
+164 VIOLET_FUNGUS (violet fungus)
+  gives POISON 20.0%
+  Makes you hallucinate for 200 turns.
+165 GNOME (gnome)
+166 GNOME_LEADER (gnome leader)
+167 GNOMISH_WIZARD (gnomish wizard)
+  May restore a little magical energy.
+168 GNOME_RULER (gnome ruler)
+169 GIANT (giant)
+  gives STRENGTH 50.0%
+170 STONE_GIANT (stone giant)
+  gives STRENGTH 50.0%
+171 HILL_GIANT (hill giant)
+  gives STRENGTH 50.0%
+172 FIRE_GIANT (fire giant)
+  gives STRENGTH 50.0%, FIRE 30.0%
+173 FROST_GIANT (frost giant)
+  gives STRENGTH 50.0%, COLD 33.3%
+174 ETTIN (ettin)
+175 STORM_GIANT (storm giant)
+  gives STRENGTH 50.0%, ELEC 50.0%
+176 TITAN (titan)
+  May restore a little magical energy.
+177 MINOTAUR (minotaur), ignores Elbereth
+178 JABBERWOCK (jabberwock)
+179 KEYSTONE_KOP (Keystone Kop)
+180 KOP_SERGEANT (Kop Sergeant)
+181 KOP_LIEUTENANT (Kop Lieutenant)
+182 KOP_KAPTAIN (Kop Kaptain)
+183 LICH (lich)
+  leaves nothing to eat
+184 DEMILICH (demilich)
+  leaves nothing to eat
+185 MASTER_LICH (master lich)
+  leaves nothing to eat
+186 ARCH_LICH (arch-lich)
+  leaves nothing to eat
+187 KOBOLD_MUMMY (kobold mummy)
+  leaves nothing to eat
+188 GNOME_MUMMY (gnome mummy)
+  leaves nothing to eat
+189 ORC_MUMMY (orc mummy)
+  leaves nothing to eat
+190 DWARF_MUMMY (dwarf mummy)
+  leaves nothing to eat
+191 ELF_MUMMY (elf mummy)
+  leaves nothing to eat
+192 HUMAN_MUMMY (human mummy)
+  leaves nothing to eat
+193 ETTIN_MUMMY (ettin mummy)
+  leaves nothing to eat
+194 GIANT_MUMMY (giant mummy)
+  leaves nothing to eat
+195 RED_NAGA_HATCHLING (red naga hatchling)
+  gives POISON 20.0%
+196 BLACK_NAGA_HATCHLING (black naga hatchling)
+  gives POISON 20.0%
+  Burns you, unless you resist acid.
+  Cures stoning.
+197 GOLDEN_NAGA_HATCHLING (golden naga hatchling)
+  gives POISON 20.0%
+198 GUARDIAN_NAGA_HATCHLING (guardian naga hatchling)
+  gives POISON 20.0%
+199 RED_NAGA (red naga)
+  gives FIRE 20.0%, POISON 20.0%
+200 BLACK_NAGA (black naga)
+  gives POISON 17.8%, ACID 33.3%, STONE 33.3%
+  Burns you, unless you resist acid.
+  Cures stoning.
+201 GOLDEN_NAGA (golden naga)
+  gives POISON 66.7%
+  May restore a little magical energy.
+202 GUARDIAN_NAGA (guardian naga)
+  gives POISON 80.0%
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+203 OGRE (ogre)
+204 OGRE_LEADER (ogre leader)
+205 OGRE_TYRANT (ogre tyrant)
+206 GRAY_OOZE (gray ooze)
+  gives FIRE 6.7%, COLD 6.7%, POISON 6.7%
+  Burns you, unless you resist acid.
+  Cures stoning.
+207 BROWN_PUDDING (brown pudding)
+  gives COLD 11.1%, ELEC 11.1%, POISON 11.1%
+  Burns you, unless you resist acid.
+  Cures stoning.
+208 GREEN_SLIME (green slime)
+  gives ACID 50.0%, STONE 50.0%
+  Burns you, unless you resist acid.
+  If you resist acid, usually poisons you, costing Strength and hit points, unless you resist poison.
+  Starts turning you into green slime, unless you can't change form.
+  Cures stoning.
+209 BLACK_PUDDING (black pudding)
+  gives COLD 22.2%, ELEC 22.2%, POISON 22.2%
+  Burns you, unless you resist acid.
+  Cures stoning.
+210 QUANTUM_MECHANIC (quantum mechanic)
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+  Makes you fast if you weren't fast by nature, or takes that speed away if you were.
+211 GENETIC_ENGINEER (genetic engineer)
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+  Polymorphs you, unless you can't change form.
+212 RUST_MONSTER (rust monster)
+213 DISENCHANTER (disenchanter)
+  Takes away one of your intrinsics at random.
+214 GARTER_SNAKE (garter snake)
+215 SNAKE (snake)
+  gives POISON 26.7%
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+216 WATER_MOCCASIN (water moccasin)
+  gives POISON 26.7%
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+217 PYTHON (python)
+218 PIT_VIPER (pit viper)
+  gives POISON 40.0%
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+219 COBRA (cobra)
+  gives POISON 40.0%
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+220 TROLL (troll)
+221 ICE_TROLL (ice troll)
+  gives COLD 60.0%
+222 ROCK_TROLL (rock troll)
+223 WATER_TROLL (water troll)
+224 OLOG_HAI (Olog-hai)
+225 UMBER_HULK (umber hulk)
+226 VAMPIRE (vampire)
+  leaves nothing to eat
+227 VAMPIRE_LEADER (vampire leader)
+  leaves nothing to eat
+228 VLAD_THE_IMPALER (Vlad the Impaler), ignores Elbereth
+  leaves nothing to eat
+229 BARROW_WIGHT (barrow wight)
+  leaves nothing to eat
+230 WRAITH (wraith)
+  Raises your experience level by one.
+231 NAZGUL (Nazgul)
+  leaves nothing to eat
+232 XORN (xorn)
+  gives STONE 100.0%
+233 MONKEY (monkey)
+234 APE (ape)
+235 OWLBEAR (owlbear)
+236 YETI (yeti)
+  gives COLD 33.3%
+237 CARNIVOROUS_APE (carnivorous ape)
+238 SASQUATCH (sasquatch)
+239 KOBOLD_ZOMBIE (kobold zombie)
+  leaves nothing to eat
+240 GNOME_ZOMBIE (gnome zombie)
+  leaves nothing to eat
+241 ORC_ZOMBIE (orc zombie)
+  leaves nothing to eat
+242 DWARF_ZOMBIE (dwarf zombie)
+  leaves nothing to eat
+243 ELF_ZOMBIE (elf zombie)
+  leaves nothing to eat
+244 HUMAN_ZOMBIE (human zombie)
+  leaves nothing to eat
+245 ETTIN_ZOMBIE (ettin zombie)
+  leaves nothing to eat
+246 GHOUL (ghoul)
+  leaves nothing to eat
+247 GIANT_ZOMBIE (giant zombie)
+  leaves nothing to eat
+248 SKELETON (skeleton)
+  leaves nothing to eat
+249 STRAW_GOLEM (straw golem)
+  leaves nothing to eat
+250 PAPER_GOLEM (paper golem)
+  leaves nothing to eat
+251 ROPE_GOLEM (rope golem)
+  leaves nothing to eat
+252 GOLD_GOLEM (gold golem)
+  leaves nothing to eat
+253 LEATHER_GOLEM (leather golem)
+  leaves nothing to eat
+254 WOOD_GOLEM (wood golem)
+  leaves nothing to eat
+255 FLESH_GOLEM (flesh golem)
+  gives FIRE 12.0%, SLEEP 12.0%, COLD 12.0%, ELEC 12.0%, POISON 12.0%
+256 CLAY_GOLEM (clay golem)
+  leaves nothing to eat
+257 STONE_GOLEM (stone golem)
+  leaves nothing to eat
+258 GLASS_GOLEM (glass golem)
+  leaves nothing to eat
+259 IRON_GOLEM (iron golem)
+  leaves nothing to eat
+260 HUMAN (human), ignores Elbereth
+261 HUMAN_WERERAT (wererat), ignores Elbereth
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+  Gives you lycanthropy.
+262 HUMAN_WEREJACKAL (werejackal), ignores Elbereth
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+  Gives you lycanthropy.
+263 HUMAN_WEREWOLF (werewolf), ignores Elbereth
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+  Gives you lycanthropy.
+264 ELF (elf), ignores Elbereth
+  gives SLEEP 0.0%
+265 WOODLAND_ELF (Woodland-elf), ignores Elbereth
+  gives SLEEP 26.7%
+266 GREEN_ELF (Green-elf), ignores Elbereth
+  gives SLEEP 33.3%
+267 GREY_ELF (Grey-elf), ignores Elbereth
+  gives SLEEP 40.0%
+268 ELF_NOBLE (elf-noble), ignores Elbereth
+  gives SLEEP 53.3%
+269 ELVEN_MONARCH (elven monarch), ignores Elbereth
+  gives SLEEP 60.0%
+270 DOPPELGANGER (doppelganger), ignores Elbereth
+  Polymorphs you, unless you can't change form.
+271 SHOPKEEPER (shopkeeper), ignores Elbereth
+272 GUARD (guard), ignores Elbereth
+273 PRISONER (prisoner), ignores Elbereth
+274 ORACLE (Oracle), ignores Elbereth
+275 ALIGNED_CLERIC (aligned cleric), ignores Elbereth
+  May restore a little magical energy.
+276 HIGH_CLERIC (high cleric), ignores Elbereth
+  May restore a little magical energy.
+277 SOLDIER (soldier), ignores Elbereth
+278 SERGEANT (sergeant), ignores Elbereth
+279 NURSE (nurse), ignores Elbereth
+  gives POISON 73.3%
+  Heals you fully and cures blindness.
+280 LIEUTENANT (lieutenant), ignores Elbereth
+281 CAPTAIN (captain), ignores Elbereth
+282 WATCHMAN (watchman), ignores Elbereth
+283 WATCH_CAPTAIN (watch captain), ignores Elbereth
+284 MEDUSA (Medusa), ignores Elbereth
+  gives POISON 50.0%, STONE 50.0%
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+  Turns you to stone, unless you resist stoning.
+285 WIZARD_OF_YENDOR (Wizard of Yendor), ignores Elbereth
+  gives FIRE 25.0%, POISON 25.0%, TELEPORT 25.0%, TELEPORT_CONTROL 25.0%
+  May restore a little magical energy.
+286 CROESUS (Croesus), ignores Elbereth
+287 GHOST (ghost)
+  leaves nothing to eat
+288 SHADE (shade)
+  leaves nothing to eat
+289 WATER_DEMON (water demon)
+  leaves nothing to eat
+290 AMOROUS_DEMON (amorous demon)
+  leaves nothing to eat
+291 HORNED_DEVIL (horned devil)
+  leaves nothing to eat
+292 ERINYS (erinys)
+  leaves nothing to eat
+293 BARBED_DEVIL (barbed devil)
+  leaves nothing to eat
+294 MARILITH (marilith)
+  leaves nothing to eat
+295 VROCK (vrock)
+  leaves nothing to eat
+296 HEZROU (hezrou)
+  leaves nothing to eat
+297 BONE_DEVIL (bone devil)
+  leaves nothing to eat
+298 ICE_DEVIL (ice devil)
+  leaves nothing to eat
+299 NALFESHNEE (nalfeshnee)
+  leaves nothing to eat
+300 PIT_FIEND (pit fiend)
+  leaves nothing to eat
+301 SANDESTIN (sandestin)
+  leaves nothing to eat
+302 BALROG (balrog)
+  leaves nothing to eat
+303 JUIBLEX (Juiblex), ignores Elbereth
+  leaves nothing to eat
+304 YEENOGHU (Yeenoghu), ignores Elbereth
+  leaves nothing to eat
+305 ORCUS (Orcus), ignores Elbereth
+  leaves nothing to eat
+306 GERYON (Geryon), ignores Elbereth
+  leaves nothing to eat
+307 DISPATER (Dispater), ignores Elbereth
+  leaves nothing to eat
+308 BAALZEBUB (Baalzebub), ignores Elbereth
+  leaves nothing to eat
+309 ASMODEUS (Asmodeus), ignores Elbereth
+  leaves nothing to eat
+310 DEMOGORGON (Demogorgon), ignores Elbereth
+  leaves nothing to eat
+311 DEATH (Death), ignores Elbereth
+  Never rots.
+  Kills you.
+312 PESTILENCE (Pestilence), ignores Elbereth
+  Never rots.
+  Kills you.
+313 FAMINE (Famine), ignores Elbereth
+  Never rots.
+  Kills you.
+314 MAIL_DAEMON (mail daemon)
+  leaves nothing to eat
+315 DJINNI (djinni)
+  leaves nothing to eat
+316 JELLYFISH (jellyfish)
+  gives POISON 20.0%
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+317 PIRANHA (piranha)
+318 SHARK (shark)
+319 GIANT_EEL (giant eel)
+320 ELECTRIC_EEL (electric eel)
+  gives ELEC 46.7%
+321 KRAKEN (kraken)
+322 NEWT (newt)
+  May restore a little magical energy.
+323 GECKO (gecko)
+324 IGUANA (iguana)
+325 BABY_CROCODILE (baby crocodile)
+326 LIZARD (lizard)
+  gives STONE 88.9%
+  Never rots.
+  Cures stoning.
+  Cuts stun and confusion short.
+327 CHAMELEON (chameleon)
+  Polymorphs you, unless you can't change form.
+328 CROCODILE (crocodile)
+329 SALAMANDER (salamander)
+  gives FIRE 53.3%
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+330 LONG_WORM_TAIL (long worm tail), ignores Elbereth
+  leaves nothing to eat
+331 ARCHEOLOGIST (archeologist), ignores Elbereth
+332 BARBARIAN (barbarian), ignores Elbereth
+333 CAVE_DWELLER (cave dweller), ignores Elbereth
+334 HEALER (healer), ignores Elbereth
+335 KNIGHT (knight), ignores Elbereth
+336 MONK (monk), ignores Elbereth
+337 CLERIC (cleric), ignores Elbereth
+  May restore a little magical energy.
+338 RANGER (ranger), ignores Elbereth
+339 ROGUE (rogue), ignores Elbereth
+340 SAMURAI (samurai), ignores Elbereth
+341 TOURIST (tourist), ignores Elbereth
+342 VALKYRIE (valkyrie), ignores Elbereth
+343 WIZARD (wizard), ignores Elbereth
+  May restore a little magical energy.
+344 LORD_CARNARVON (Lord Carnarvon), ignores Elbereth
+  May restore a little magical energy.
+345 PELIAS (Pelias), ignores Elbereth
+346 SHAMAN_KARNOV (Shaman Karnov), ignores Elbereth
+  May restore a little magical energy.
+347 HIPPOCRATES (Hippocrates), ignores Elbereth
+  May restore a little magical energy.
+348 KING_ARTHUR (King Arthur), ignores Elbereth
+349 GRAND_MASTER (Grand Master), ignores Elbereth
+  May restore a little magical energy.
+350 ARCH_PRIEST (Arch Priest), ignores Elbereth
+  May restore a little magical energy.
+351 ORION (Orion), ignores Elbereth
+  May restore a little magical energy.
+352 MASTER_OF_THIEVES (Master of Thieves), ignores Elbereth
+353 LORD_SATO (Lord Sato), ignores Elbereth
+354 TWOFLOWER (Twoflower), ignores Elbereth
+355 NORN (Norn), ignores Elbereth
+356 NEFERET_THE_GREEN (Neferet the Green), ignores Elbereth
+  May restore a little magical energy.
+357 MINION_OF_HUHETOTL (Minion of Huhetotl), ignores Elbereth
+  leaves nothing to eat
+358 THOTH_AMON (Thoth Amon), ignores Elbereth
+  leaves nothing to eat
+359 CHROMATIC_DRAGON (Chromatic Dragon), ignores Elbereth
+  gives FIRE 12.5%, SLEEP 12.5%, COLD 12.5%, DISINT 12.5%, ELEC 12.5%, POISON 12.5%, ACID 12.5%, STONE 12.5%
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+  May restore a little magical energy.
+360 CYCLOPS (Cyclops), ignores Elbereth
+  gives STRENGTH 50.0%
+361 IXOTH (Ixoth), ignores Elbereth
+  gives FIRE 100.0%
+  May restore a little magical energy.
+362 MASTER_KAEN (Master Kaen), ignores Elbereth
+  gives POISON 100.0%
+  May restore a little magical energy.
+363 NALZOK (Nalzok), ignores Elbereth
+  leaves nothing to eat
+364 SCORPIUS (Scorpius), ignores Elbereth
+  gives POISON 100.0%
+  Usually poisons you, costing Strength and hit points, unless you resist poison.
+365 MASTER_ASSASSIN (Master Assassin), ignores Elbereth
+366 ASHIKAGA_TAKAUJI (Ashikaga Takauji), ignores Elbereth
+  leaves nothing to eat
+367 LORD_SURTUR (Lord Surtur), ignores Elbereth
+  gives STRENGTH 50.0%, FIRE 50.0%
+368 DARK_ONE (Dark One), ignores Elbereth
+  leaves nothing to eat
+369 STUDENT (student), ignores Elbereth
+370 CHIEFTAIN (chieftain), ignores Elbereth
+371 NEANDERTHAL (neanderthal), ignores Elbereth
+372 ATTENDANT (attendant), ignores Elbereth
+373 PAGE (page), ignores Elbereth
+374 ABBOT (abbot), ignores Elbereth
+  Makes you hallucinate for 200 turns.
+  May restore a little magical energy.
+375 ACOLYTE (acolyte), ignores Elbereth
+  May restore a little magical energy.
+376 HUNTER (hunter), ignores Elbereth
+377 THUG (thug), ignores Elbereth
+378 NINJA (ninja), ignores Elbereth
+379 ROSHI (roshi), ignores Elbereth
+380 GUIDE (guide), ignores Elbereth
+  May restore a little magical energy.
+381 WARRIOR (warrior), ignores Elbereth
+382 APPRENTICE (apprentice), ignores Elbereth
+  May restore a little magical energy.

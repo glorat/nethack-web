@@ -2,11 +2,12 @@
 // beside each. The core's rules never change, as recorded games must replay the same, so these are ported once.
 
 import { z } from "zod";
+import { MONSTER_IDS, type MonsterId } from "./monster-ids";
 
 /** A monster as the core's monster table has it, with the names the core's headers give its codes, less their prefixes. */
 const MonsterSchema = z.object({
   /** Its `PM_` name, as names aren't unique: the human and the rat are both "wererat". */
-  id: z.string(),
+  id: z.enum(MONSTER_IDS),
   name: z.string(),
   male: z.string().optional(),
   female: z.string().optional(),
@@ -37,7 +38,11 @@ const MonsterSchema = z.object({
 export type Monster = z.infer<typeof MonsterSchema>;
 
 /** `src/port/monsters.json`: the monster table of the core at commit `core`, each monster at its number in the core. */
-const MonsterTableSchema = z.object({ core: z.string(), monsters: z.array(MonsterSchema) });
+const MonsterTableSchema = z
+  .object({ core: z.string(), monsters: z.array(MonsterSchema) })
+  .refine((t) => t.monsters.length === MONSTER_IDS.length && t.monsters.every((m, i) => m.id === MONSTER_IDS[i]), {
+    message: "each monster must be at its number in the core, as monster-ids.ts has them",
+  });
 export type MonsterTable = z.infer<typeof MonsterTableSchema>;
 
 /** `src/port/monsters.json`, checked against its schema. */
@@ -62,7 +67,7 @@ export type Gift =
   | "STRENGTH";
 
 const has = (m: Monster, flag: string) => m.flags.includes(flag);
-const isId = (m: Monster, ...ids: string[]) => ids.includes(m.id);
+const isId = (m: Monster, ...ids: MonsterId[]) => ids.includes(m.id);
 
 // mondata.h and mondata.c
 export const acidic = (m: Monster) => has(m, "ACID");
@@ -145,7 +150,7 @@ export interface Eating {
   gifts: Partial<Record<Gift, number>>;
 }
 
-const DOMESTIC = ["LITTLE_DOG", "DOG", "LARGE_DOG", "KITTEN", "HOUSECAT", "LARGE_CAT"];
+const DOMESTIC: MonsterId[] = ["LITTLE_DOG", "DOG", "LARGE_DOG", "KITTEN", "HOUSECAT", "LARGE_CAT"];
 
 /** cprefx(): as the hero starts eating. Cannibalism depends on the hero's race, so it isn't here. */
 function cprefx(m: Monster): string[] {
@@ -172,7 +177,7 @@ function eatcorpse(m: Monster): string[] {
   return effects;
 }
 
-const MIMIC_TURNS: Record<string, number> = { SMALL_MIMIC: 20, LARGE_MIMIC: 40, GIANT_MIMIC: 50 };
+const MIMIC_TURNS: Partial<Record<MonsterId, number>> = { SMALL_MIMIC: 20, LARGE_MIMIC: 40, GIANT_MIMIC: 50 };
 
 /** cpostfx(): once the corpse is eaten. `roll` is the share of the time the usual gifts are rolled for. */
 function cpostfx(m: Monster): { effects: string[]; roll: number } {
