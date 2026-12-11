@@ -15,12 +15,10 @@ In the `nethack` fork, keep each commit small and self-contained, so it could be
 
 ## Tests
 
-A test is worth keeping only if it can catch a bug. When adding or reviewing one, answer two questions:
+Test behaviour, not implementation: a test asserts what the code must do, so it holds through refactoring and fails only when the behaviour is wrong. In particular, avoid:
 
-- **What plausible change would make it fail, and would that be a bug?** A test that only an intended change breaks, and that is then updated to match, detects change, not bugs.
-- **Where do its expected values come from?** They should come from outside the code under test: the core's source, a spec, the wiki, or a calculation by hand. Values copied from the code's own output, such as a snapshot of what it does now, record its mistakes along with the rest.
-
-Drop a test that can't answer both. A check that only needs doing once, such as comparing a port with the original, isn't kept as a test. Where a type or a schema can make a mistake impossible, prefer that to a test.
+- **Tautological tests**, whose expected values come from the code under test, such as output copied into assertions or logic repeated in the test. They can only agree with the code.
+- **Change-detector tests**, which fail on any change rather than on a bug, such as a snapshot updated whenever it differs.
 
 ## What's new
 
