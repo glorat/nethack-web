@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
-import { corpseIntrinsics, eating, type Monster, type MonsterTable, respectsElbereth } from "../../src/port/monster-rules";
+import { corpseIntrinsics, eating, type Monster, parseMonsterTable, respectsElbereth } from "../../src/port/monster-rules";
 import table from "../../src/port/monsters.json";
 
-const { monsters } = table as MonsterTable;
+const { monsters } = parseMonsterTable(table);
 const monster = (id: string): Monster => {
   const m = monsters.find((x) => x.id === id);
   if (!m) throw new Error(`no ${id}`);

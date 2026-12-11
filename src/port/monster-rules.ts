@@ -1,43 +1,47 @@
 // The core's rules about each kind of monster that its monster table doesn't say, ported from the C function named
 // beside each. The core's rules never change, as recorded games must replay the same, so these are ported once.
 
+import { z } from "zod";
+
 /** A monster as the core's monster table has it, with the names the core's headers give its codes, less their prefixes. */
-export interface Monster {
+const MonsterSchema = z.object({
   /** Its `PM_` name, as names aren't unique: the human and the rat are both "wererat". */
-  id: string;
-  name: string;
-  male?: string;
-  female?: string;
-  symbol: string;
-  class: string;
-  level: number;
-  speed: number;
-  ac: number;
-  mr: number;
-  alignment: number;
-  difficulty: number;
-  frequency: number;
+  id: z.string(),
+  name: z.string(),
+  male: z.string().optional(),
+  female: z.string().optional(),
+  symbol: z.string(),
+  class: z.string(),
+  level: z.number(),
+  speed: z.number(),
+  ac: z.number(),
+  mr: z.number(),
+  alignment: z.number(),
+  difficulty: z.number(),
+  frequency: z.number(),
   /** `G_` flags, such as `NOCORPSE` or `UNIQ`. */
-  generation: string[];
+  generation: z.array(z.string()),
   /** Each as `[AT_ type, AD_ damage, dice, sides]`. */
-  attacks: [string, string, number, number][];
-  weight: number;
-  nutrition: number;
-  sound: string;
-  size: string;
+  attacks: z.array(z.tuple([z.string(), z.string(), z.number(), z.number()])),
+  weight: z.number(),
+  nutrition: z.number(),
+  sound: z.string(),
+  size: z.string(),
   /** `MR_` resistances. */
-  resists: string[];
+  resists: z.array(z.string()),
   /** `MR_` resistances its corpse can give. */
-  conveys: string[];
+  conveys: z.array(z.string()),
   /** `M1_`, `M2_` and `M3_` flags. */
-  flags: string[];
-}
+  flags: z.array(z.string()),
+});
+export type Monster = z.infer<typeof MonsterSchema>;
 
 /** `src/port/monsters.json`: the monster table of the core at commit `core`, each monster at its number in the core. */
-export interface MonsterTable {
-  core: string;
-  monsters: Monster[];
-}
+const MonsterTableSchema = z.object({ core: z.string(), monsters: z.array(MonsterSchema) });
+export type MonsterTable = z.infer<typeof MonsterTableSchema>;
+
+/** `src/port/monsters.json`, checked against its schema. */
+export const parseMonsterTable = (json: unknown): MonsterTable => MonsterTableSchema.parse(json);
 
 /**
  * What eating a corpse can give: the `MR_` resistances, of which `ACID` and `STONE` last only a while; the core's
