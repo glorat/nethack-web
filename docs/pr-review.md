@@ -13,7 +13,7 @@ Only read and report: don't edit, commit or push.
 ## What to check
 
 - **Correctness:** what the change does wrong, or could do wrong, for a player or a game. Check each claim it makes, in code, comments and its description, against the code and the core rather than taking it on trust.
-- **The rules in `CLAUDE.md`:** each one the change touches, such as no DOM code in `src/port/`, the mode boundaries, or anything that can change a game going through `Authority`.
+- **The rules in `CLAUDE.md` and `CONTRIBUTING.md`:** each one the change touches, such as no DOM code in `src/port/`, the mode boundaries, whether anything that can change a game goes through `Authority`, a What's new line for a change online players would notice, and the licence steps for a changed core file or newly shipped software.
 - **Names and structure:** whether a file, type or function's name says what it holds or does, and whether its shape suits the code that will use it.
 - **Docs:** each fact said once, where someone doing that task would look; nothing stale left behind.
 - **The description:** plain English, brief, saying what changed and why.
