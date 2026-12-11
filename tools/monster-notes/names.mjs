@@ -1,8 +1,8 @@
 // Swaps the numbers dump.c writes for the names the core's headers give them, and writes one monster a line.
-// Usage: node names.mjs <include dir> <dump.json> <out.json>
+// Usage: node names.mjs <include dir> <dump.json> <core commit> <out.json>
 import { readFileSync, writeFileSync } from "node:fs";
 
-const [include, dumpPath, outPath] = process.argv.slice(2);
+const [include, dumpPath, core, outPath] = process.argv.slice(2);
 
 /** The constants a header defines, as `#define` or enum members, by name. */
 function constants(header) {
@@ -56,7 +56,10 @@ const MR = named("MR_");
 const G = named("G_", ["G_FREQ", "G_IGNORE", "G_KNOWN", "G_GENOD", "G_EXTINCT", "G_GONE"]);
 const M1 = named("M1_");
 const M2 = named("M2_");
-const M3 = named("M3_", ["M3_INFRAVISIBLE_ALIAS"]);
+const M3 = named("M3_");
+const flagNames = [...M1.values(), ...M2.values(), ...M3.values()];
+// the flags go in one list without their prefixes, so no two may share a name
+if (new Set(flagNames).size !== flagNames.length) throw new Error("two flags share a name once their prefixes go");
 
 const monsters = JSON.parse(readFileSync(dumpPath, "utf8")).map((m) => {
   const { flags1, flags2, flags3, attacks, generation, sound, size, resists, conveys, ...rest } = m;
@@ -71,4 +74,4 @@ const monsters = JSON.parse(readFileSync(dumpPath, "utf8")).map((m) => {
     flags: [...bits(M1, flags1), ...bits(M2, flags2), ...bits(M3, flags3)],
   };
 });
-writeFileSync(outPath, `[\n${monsters.map((m) => JSON.stringify(m)).join(",\n")}\n]\n`);
+writeFileSync(outPath, `{"core":${JSON.stringify(core)},"monsters":[\n${monsters.map((m) => JSON.stringify(m)).join(",\n")}\n]}\n`);
