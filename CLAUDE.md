@@ -53,4 +53,7 @@ pnpm exec playwright test play.spec -g "<test name>"
 - Scenarios are deterministic: `seed` sets `NETHACK_SEED`, `date` fakes `Date`, `wizard: true` allows debug-mode commands, and `failPost` makes a window callback throw once.
 - Playwright games on the dev server are deterministic too: `playwright.config.ts` sets `nethack.fixedInputs`, which fixes the seeds, clock, time zone and game id (`src/offline/authority.ts`). The tests choose their character, as the picker's default is random.
 - When fixing a bug, check its test fails without the fix.
-- Before adding or reviewing a test, check it against the Tests section of `CONTRIBUTING.md`.
+
+## Pull requests
+
+- Every pull request gets an independent review before it's ready, and again after changes pushed in answer to one: start a fresh agent with only `docs/pr-review.md` and the pull request's number, not your own view of the change. Fix what it finds, or put the choices to the pull request's owner.
