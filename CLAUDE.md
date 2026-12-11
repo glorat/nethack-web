@@ -56,4 +56,4 @@ pnpm exec playwright test play.spec -g "<test name>"
 
 ## Pull requests
 
-- Every pull request gets an independent review before it's ready, and again after changes pushed in answer to one: start a fresh agent with only `docs/pr-review.md` and the pull request's number, not your own view of the change. Fix what it finds, or put the choices to the pull request's owner.
+- Every pull request gets an independent review before it's ready: start a fresh agent with only `docs/pr-review.md` and the pull request's number, not your own view of the change. Raise its findings with the person you're working for, who decides what to do with each and whether to review again.
