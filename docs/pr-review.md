@@ -1,8 +1,8 @@
 # Reviewing a pull request
 
-Every pull request gets an independent review before it's ready to merge, and again after any change pushed in answer to one. The reviewer starts from a clean context with this file as its brief, the pull request's number, and nothing from whoever wrote the change: not their reasoning, not what they think might be wrong.
+This is the brief for the independent review every pull request gets (see Pull requests in `CLAUDE.md`). You start with only this file and the pull request's number: nothing from whoever wrote the change.
 
-The reviewer only reads and reports. It doesn't edit, commit or push.
+Only read and report: don't edit, commit or push.
 
 ## Steps
 
