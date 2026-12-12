@@ -1217,6 +1217,37 @@ test("right-clicking the map offers a look and a wiki search", async ({ page, co
   await expect.poll(() => page.locator(".message").count()).toBeGreaterThan(before);
 });
 
+test("right-clicking a monster shows its base numbers, but not on the hero", async ({ page }) => {
+  await startGame(page, `Stats${Date.now() % 100000}`);
+  const canvas = page.locator(".map canvas");
+  const [x, y] = (await canvas.getAttribute("data-cursor"))!.split(",").map(Number);
+  const box = (await canvas.boundingBox())!;
+  const square = { width: box.width / 80, height: box.height / 21 };
+  const menu = page.getByRole("menu");
+  const stats = menu.getByText(/^Base level \d+ · Speed \d+ · Base AC -?\d+ · Base MR \d+$/);
+  const rightClick = async (sx: number, sy: number) => {
+    await page.mouse.click(box.x + (sx + 0.5) * square.width, box.y + (sy + 0.5) * square.height, { button: "right" });
+    await expect(menu.getByRole("menuitem", { name: /Search the NetHack Wiki/ })).toBeVisible();
+  };
+
+  await rightClick(x, y);
+  await expect(stats).toHaveCount(0);
+  // its key listener is attached after the paint that shows it
+  await settle(page);
+  await page.keyboard.press("Escape");
+
+  // the pet starts beside the hero
+  const shown: boolean[] = [];
+  for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) {
+    await rightClick(x + dx, y + dy);
+    shown.push(await stats.isVisible());
+    if (shown.at(-1)) await page.screenshot({ path: "test-results/monster-stats.png" });
+    await settle(page);
+    await page.keyboard.press("Escape");
+  }
+  expect(shown.filter(Boolean)).toHaveLength(1);
+});
+
 test("a right-click near the window's corner keeps the menu on screen", async ({ page }) => {
   await startGame(page, `Edge${Date.now() % 100000}`);
   // zoomed in, the map fills the pane to the window's bottom edge
