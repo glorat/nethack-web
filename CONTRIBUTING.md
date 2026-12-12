@@ -13,17 +13,6 @@ The same convention applies here and in the `nethack` submodule.
 
 In the `nethack` fork, keep each commit small and self-contained, so it could be offered upstream on its own.
 
-## Tests
-
-Test behaviour, not implementation: a test asserts what the code must do, so it holds through refactoring and fails only when the behaviour is wrong. In particular, avoid:
-
-- **Tautological tests**, whose expected values come from the code under test, such as output copied into assertions or logic repeated in the test. They can only agree with the code.
-- **Change-detector tests**, which fail on any change rather than on a bug, such as a snapshot updated whenever it differs.
-
-The exception is where matching earlier output is itself the requirement: recorded games must replay the same on every build, so the golden games in `tests/headless/golden/` compare against what an earlier build recorded.
-
-When fixing a bug, check its test fails without the fix.
-
 ## What's new
 
 A change that players of online games would notice gets a line in `src/online/whats-new.yaml`, in the same pull request, under that day's date. Write it the way you'd tell another player about it, following the Voice section of `docs/design-system.md`. Leave out fixes no one noticed, and anything only developers see.
