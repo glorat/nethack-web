@@ -15,7 +15,7 @@ Only read and report: don't edit, commit or push.
 - **Correctness:** what the change does wrong, or could do wrong, for a player or a game. Check each claim it makes, in code, comments and its description, against the code and the core rather than taking it on trust.
 - **The rules in `CLAUDE.md` and `CONTRIBUTING.md`:** each one the change touches, such as no DOM code in `src/port/`, the mode boundaries, whether anything that can change a game goes through `Authority`, a What's new line for a change online players would notice, and the licence steps for a changed core file or newly shipped software.
 - **Names and structure:** whether a file, type or function's name says what it holds or does, and whether its shape suits the code that will use it.
-- **Docs:** each fact said once, where someone doing that task would look; nothing stale left behind.
+- **Docs:** review them in the context of the whole repo, not only the diff: compare each fact the change adds or rewrites with the repo's other docs, including the change's other files. Each fact has one canonical place, where someone doing that task would look, and anywhere else links to it rather than repeating it. Cut what's redundant, stale or wrong.
 - **The description:** plain English, brief, saying what changed and why.
 
 ## Tests
