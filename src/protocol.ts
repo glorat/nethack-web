@@ -27,6 +27,8 @@ export interface MapCell {
   under?: MapCell;
   /** A creature's picture: a monster, a pet or the hero, but not a remembered unseen one. */
   creature?: true;
+  /** The monster the picture shows, by its number in the core, as `MONSTER_IDS` has them. */
+  monster?: number;
 }
 
 export interface MenuItem {
@@ -183,8 +185,7 @@ export interface SeedReply {
 export type WorkerMessage =
   | { type: "events"; events: GameEvent[] }
   | { type: "request"; id: number; request: GameRequest }
-  /** `hero`: whether the square is the hero's own. */
-  | { type: "description"; id: number; text: string | null; hero: boolean }
+  | { type: "description"; id: number; text: string | null }
   /** #terrain's known map without monsters and objects, the core's glyphs row by row, for a bot driving the page. */
   | { type: "terrain"; id: number; glyphs: number[] | null }
   | { type: "debug_files"; id: number; files: Record<string, Uint8Array>; bones: Record<string, Uint8Array> }

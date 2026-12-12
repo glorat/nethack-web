@@ -11,12 +11,6 @@ import type {
   WorkerMessage,
 } from "./protocol";
 
-/** What farlook says about a square, null outside play, and whether the hero stands there. */
-export interface Description {
-  text: string | null;
-  hero: boolean;
-}
-
 export interface DebugFiles {
   files: Record<string, Uint8Array>;
   bones: Record<string, Uint8Array>;
@@ -33,7 +27,7 @@ export interface ClientHandlers {
 /** Main-thread handle on the game worker. */
 export class GameClient {
   private readonly worker: Worker;
-  private readonly descriptions = new Map<number, (d: Description) => void>();
+  private readonly descriptions = new Map<number, (text: string | null) => void>();
   private nextDescribeId = 1;
   private readonly debugFiles = new Map<number, (files: DebugFiles) => void>();
 
@@ -44,7 +38,7 @@ export class GameClient {
       if (msg.type === "events") handlers.events(msg.events);
       else if (msg.type === "request") handlers.request(msg.id, msg.request);
       else if (msg.type === "description") {
-        this.descriptions.get(msg.id)?.({ text: msg.text, hero: msg.hero });
+        this.descriptions.get(msg.id)?.(msg.text);
         this.descriptions.delete(msg.id);
       } else if (msg.type === "debug_files") {
         this.debugFiles.get(msg.id)?.({ files: msg.files, bones: msg.bones });
@@ -99,8 +93,8 @@ export class GameClient {
     this.send({ type: "bones_reply", id, bones });
   }
 
-  /** What farlook would say about a map square, null outside play, and whether the hero stands there. */
-  describe(x: number, y: number): Promise<Description> {
+  /** What farlook would say about a map square; null outside play. */
+  describe(x: number, y: number): Promise<string | null> {
     const id = this.nextDescribeId++;
     this.send({ type: "describe", id, x, y });
     return new Promise((resolve) => this.descriptions.set(id, resolve));

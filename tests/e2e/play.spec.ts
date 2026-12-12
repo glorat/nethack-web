@@ -1241,7 +1241,6 @@ test("right-clicking a monster shows its base numbers, but not on the hero", asy
   for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) {
     await rightClick(x + dx, y + dy);
     shown.push(await stats.isVisible());
-    if (shown.at(-1)) await page.screenshot({ path: "test-results/monster-stats.png" });
     await settle(page);
     await page.keyboard.press("Escape");
   }

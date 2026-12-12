@@ -457,12 +457,7 @@ self.onmessage = (ev: MessageEvent<UiMessage>) => {
       break;
     case "describe":
       // messages only arrive while the core is paused in a callback, so the map is settled
-      send({
-        type: "description",
-        id: msg.id,
-        text: module ? describeSquare(module, msg.x, msg.y) : null,
-        hero: !!module && module._nhweb_hero_x() === msg.x && module._nhweb_hero_y() === msg.y,
-      });
+      send({ type: "description", id: msg.id, text: module ? describeSquare(module, msg.x, msg.y) : null });
       break;
     case "terrain":
       send({ type: "terrain", id: msg.id, glyphs: module ? knownTerrain(module) : null });

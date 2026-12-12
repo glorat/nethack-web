@@ -15,10 +15,10 @@ import CellSprite from "./CellSprite.vue";
 import { levelBanner } from "../port/status-header";
 import { centerOn, clipAround } from "./scroll";
 import petMarkUrl from "./petmark.png";
-import type { Viewport } from "../port/minimap";
+import { HERO, type Viewport } from "../port/minimap";
 import { coast } from "../port/slide";
 import type { Walk } from "../port/walk";
-import type { Description } from "../client";
+import { monsterStats } from "../port/monster-stats";
 import AuraView from "./AuraView.vue";
 import { MOTION_TINTS } from "./aura-tints";
 import { type Shown, useShown } from "./shown";
@@ -39,7 +39,7 @@ const props = defineProps<{
   /** The player's choice for the ASCII map, else the default. */
   asciiFont: AsciiFont | null;
   onClick: (x: number, y: number, button: number) => void;
-  describe: (x: number, y: number) => Promise<Description>;
+  describe: (x: number, y: number) => Promise<string | null>;
   /** 0 goes back to the starting size. */
   onZoom: (step: -1 | 0 | 1) => void;
   /** Present while the inventory sidebar is hidden. */
@@ -64,7 +64,7 @@ interface ContextMenu {
   top: number;
   /** What to search the wiki for; null while farlook is asked, or when it has nothing to say. */
   term: string | null;
-  /** The base numbers of the monster the square shows, but not the hero's own; null until known, or for anything else. */
+  /** The base numbers of the monster the square shows, but not the hero's own; null for anything else. */
   stats: string | null;
 }
 
@@ -461,16 +461,13 @@ const openMenu = (e: MouseEvent) => {
   cancelTooltip();
   const at = square(e);
   if (!at) return;
-  const opened: ContextMenu = { ...at, left: e.clientX, top: e.clientY, term: null, stats: null };
+  const cell = props.state.map[at.y * COLNO + at.x];
+  const stats = cell?.monster !== undefined && cell.kind !== HERO ? monsterStats(cell.monster) : null;
+  const opened = { ...at, left: e.clientX, top: e.clientY, term: null, stats };
   menu.value = opened;
-  const glyph = props.state.map[at.y * COLNO + at.x]?.glyph;
-  // the monster table loads the first time it's needed
-  const stats = Promise.all([props.describe(at.x, at.y), import("../port/monster-stats")]).then(([{ text, hero }, { glyphMonster, monsterStats }]) => {
-    const monster = glyph === undefined || hero ? null : glyphMonster(glyph);
-    return { term: text ? wikiTerm(text) : null, stats: monster === null ? null : monsterStats(monster) };
-  });
-  void stats.then(({ term, stats }) => {
-    if ((term || stats) && menu.value === opened) menu.value = { ...opened, term: term || null, stats };
+  void props.describe(at.x, at.y).then((text) => {
+    const term = text ? wikiTerm(text) : "";
+    if (term && menu.value === opened) menu.value = { ...opened, term };
   });
 };
 
@@ -520,7 +517,7 @@ const move = (e: MouseEvent) => {
   if (!at) return;
   showTip(
     async () => {
-      const { text } = await props.describe(at.x, at.y);
+      const text = await props.describe(at.x, at.y);
       return text && tooltipText(text);
     },
     e.clientX + 12,

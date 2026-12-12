@@ -494,6 +494,8 @@ export class Game {
     const beneath = this.cells.get(y * COLNO + x);
     if (beneath && this.passingEffect(gi.glyph)) cell.under = beneath.under ?? beneath;
     if (this.creature(gi.glyph)) cell.creature = true;
+    const monster = this.m._nhweb_glyph_monster(gi.glyph);
+    if (monster >= 0) cell.monster = monster;
     this.cells.set(y * COLNO + x, cell);
     if (this.canBePeaceful(gi.glyph)) this.monsters.set(y * COLNO + x, cell);
     else this.monsters.delete(y * COLNO + x);

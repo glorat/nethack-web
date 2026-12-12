@@ -41,6 +41,7 @@ export interface NetHackModule {
   /** #terrain's known map without monsters and objects at a square; -1 outside play. */
   _nhweb_terrain_glyph(x: number, y: number): number;
   _nhweb_glyph_kind(glyph: number, x: number, y: number): number;
+  _nhweb_glyph_monster(glyph: number): number;
   _nhweb_map_marks(x: number, y: number, glyph: number, glyphFlags: number): number;
   _nhweb_in_play(): number;
   _nhweb_game_over(): number;
