@@ -15,7 +15,11 @@ Only read and report: don't edit, commit or push.
 - **Correctness:** what the change does wrong, or could do wrong, for a player or a game. Check each claim it makes, in code, comments and its description, against the code and the core rather than taking it on trust.
 - **The rules in `CLAUDE.md` and `CONTRIBUTING.md`:** each one the change touches, such as no DOM code in `src/port/`, the mode boundaries, whether anything that can change a game goes through `Authority`, a What's new line for a change online players would notice, and the licence steps for a changed core file or newly shipped software.
 - **Names and structure:** whether a file, type or function's name says what it holds or does, and whether its shape suits the code that will use it.
-- **Docs:** review them in the context of the whole repo, not only the diff: compare each fact the change adds or rewrites with the repo's other docs, including the change's other files. Each fact has one canonical place, where someone doing that task would look, and anywhere else links to it rather than repeating it. Cut what's redundant, stale or wrong.
+- **Docs:** check them against these practices, and report where the change falls short of each:
+  - [Context](https://google.github.io/eng-practices/review/reviewer/looking-for.html#context): "It is often helpful to look at the CL in a broad context." "It's also useful to think about the CL in the context of the system as a whole." Compare the change with every doc in the repo, including its own other files, not only the diff.
+  - [Canonical documentation](https://abseil.io/resources/swe-book/html/ch10.html): "designate canonical documentation: determine the primary source and consolidate other associated documents into that primary source (or deprecate the duplicates)."
+  - [Duplication is Evil](https://google.github.io/styleguide/docguide/best_practices.html#duplication-is-evil): "Do not write your own guide to a common Google technology or process. Link to it instead."
+  - [Minimum Viable Documentation](https://google.github.io/styleguide/docguide/best_practices.html#minimum-viable-documentation): "Cut out everything unnecessary, including out-of-date, incorrect, or redundant information."
 - **The description:** plain English, brief, saying what changed and why.
 
 ## Tests
