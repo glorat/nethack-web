@@ -1,4 +1,4 @@
-import type { MapCell } from "../protocol";
+import { KIND, type MapCell } from "../protocol";
 
 /** The part of the map in view, in squares. */
 export interface Viewport {
@@ -10,10 +10,7 @@ export interface Viewport {
   overflows: boolean;
 }
 
-// what a square shows, broadly, as nhweb_glyph_kind() in the core sorts it: 0 is nothing to show
-const WALL = 1, FLOOR = 2, CORRIDOR = 3, DOOR = 4, STAIRS = 5, WATER = 6, LAVA = 7;
-const FEATURE = 8, TRAP = 9, OBJECT = 10, MONSTER = 11, PET = 12;
-export const HERO = 13;
+const { WALL, FLOOR, CORRIDOR, DOOR, STAIRS, WATER, LAVA, FEATURE, TRAP, OBJECT, MONSTER, PET, HERO } = KIND;
 
 const COLORS: Record<number, string> = {
   [WALL]: "#7a7a7a",

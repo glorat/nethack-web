@@ -5,6 +5,23 @@ import type { GameState } from "./port/state";
 
 export type WindowKind = "message" | "status" | "map" | "menu" | "text";
 
+/** What a square shows, broadly, as nhweb_glyph_kind() in the core sorts it: 0 is nothing to show. */
+export const KIND = {
+  WALL: 1,
+  FLOOR: 2,
+  CORRIDOR: 3,
+  DOOR: 4,
+  STAIRS: 5,
+  WATER: 6,
+  LAVA: 7,
+  FEATURE: 8,
+  TRAP: 9,
+  OBJECT: 10,
+  MONSTER: 11,
+  PET: 12,
+  HERO: 13,
+} as const;
+
 export interface MapCell {
   x: number;
   y: number;
@@ -21,7 +38,7 @@ export interface MapCell {
   marks: number;
   /** ch as text, for ASCII mode. */
   symbol: string;
-  /** What the square shows, broadly: as nhweb_glyph_kind() in the core sorts it. */
+  /** What the square shows, broadly: one of `KIND`. */
   kind?: number;
   /** For a beam or explosion drawn over a square for a moment: the square as it was beneath. */
   under?: MapCell;
