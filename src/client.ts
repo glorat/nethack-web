@@ -2,6 +2,7 @@ import type {
   Answer,
   GameEvent,
   GameRequest,
+  MonsterStats,
   ReplayControl,
   ReplayMessage,
   SeedReply,
@@ -10,6 +11,12 @@ import type {
   UiMessage,
   WorkerMessage,
 } from "./protocol";
+
+/** What farlook says about a square, null outside play, and the base numbers of the monster there, if any but the hero. */
+export interface Description {
+  text: string | null;
+  stats: MonsterStats | null;
+}
 
 export interface DebugFiles {
   files: Record<string, Uint8Array>;
@@ -27,7 +34,7 @@ export interface ClientHandlers {
 /** Main-thread handle on the game worker. */
 export class GameClient {
   private readonly worker: Worker;
-  private readonly descriptions = new Map<number, (text: string | null) => void>();
+  private readonly descriptions = new Map<number, (d: Description) => void>();
   private nextDescribeId = 1;
   private readonly debugFiles = new Map<number, (files: DebugFiles) => void>();
 
@@ -38,7 +45,7 @@ export class GameClient {
       if (msg.type === "events") handlers.events(msg.events);
       else if (msg.type === "request") handlers.request(msg.id, msg.request);
       else if (msg.type === "description") {
-        this.descriptions.get(msg.id)?.(msg.text);
+        this.descriptions.get(msg.id)?.({ text: msg.text, stats: msg.stats });
         this.descriptions.delete(msg.id);
       } else if (msg.type === "debug_files") {
         this.debugFiles.get(msg.id)?.({ files: msg.files, bones: msg.bones });
@@ -93,8 +100,8 @@ export class GameClient {
     this.send({ type: "bones_reply", id, bones });
   }
 
-  /** What farlook would say about a map square; null outside play. */
-  describe(x: number, y: number): Promise<string | null> {
+  /** What farlook would say about a map square, and the base numbers of the monster there. */
+  describe(x: number, y: number): Promise<Description> {
     const id = this.nextDescribeId++;
     this.send({ type: "describe", id, x, y });
     return new Promise((resolve) => this.descriptions.set(id, resolve));

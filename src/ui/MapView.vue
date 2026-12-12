@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { cursorColor } from "../port/cursor";
-import { tooltipText, wikiTerm, wikiUrl } from "../port/describe";
+import { statsLine, tooltipText, wikiTerm, wikiUrl } from "../port/describe";
 import { useTooltip } from "./tooltip";
 import { COLNO, ROWNO, type GameState } from "../port/state";
 import { FLOATER_MS, type Floater } from "../port/floaters";
@@ -18,6 +18,7 @@ import petMarkUrl from "./petmark.png";
 import type { Viewport } from "../port/minimap";
 import { coast } from "../port/slide";
 import type { Walk } from "../port/walk";
+import type { Description } from "../client";
 import AuraView from "./AuraView.vue";
 import { MOTION_TINTS } from "./aura-tints";
 import { type Shown, useShown } from "./shown";
@@ -38,7 +39,7 @@ const props = defineProps<{
   /** The player's choice for the ASCII map, else the default. */
   asciiFont: AsciiFont | null;
   onClick: (x: number, y: number, button: number) => void;
-  describe: (x: number, y: number) => Promise<string | null>;
+  describe: (x: number, y: number) => Promise<Description>;
   /** 0 goes back to the starting size. */
   onZoom: (step: -1 | 0 | 1) => void;
   /** Present while the inventory sidebar is hidden. */
@@ -63,6 +64,8 @@ interface ContextMenu {
   top: number;
   /** What to search the wiki for; null while farlook is asked, or when it has nothing to say. */
   term: string | null;
+  /** The base numbers of the monster the square shows, but not the hero's own; null until known, or for anything else. */
+  stats: string | null;
 }
 
 // how far a pinch goes for one zoom step, near Cocoa's 0.15 magnification (Safari's scale is times 100)
@@ -458,11 +461,11 @@ const openMenu = (e: MouseEvent) => {
   cancelTooltip();
   const at = square(e);
   if (!at) return;
-  const opened = { ...at, left: e.clientX, top: e.clientY, term: null };
+  const opened: ContextMenu = { ...at, left: e.clientX, top: e.clientY, term: null, stats: null };
   menu.value = opened;
-  void props.describe(at.x, at.y).then((text) => {
+  void props.describe(at.x, at.y).then(({ text, stats }) => {
     const term = text ? wikiTerm(text) : "";
-    if (term && menu.value === opened) menu.value = { ...opened, term };
+    if ((term || stats) && menu.value === opened) menu.value = { ...opened, term: term || null, stats: stats && statsLine(stats) };
   });
 };
 
@@ -512,7 +515,7 @@ const move = (e: MouseEvent) => {
   if (!at) return;
   showTip(
     async () => {
-      const text = await props.describe(at.x, at.y);
+      const { text } = await props.describe(at.x, at.y);
       return text && tooltipText(text);
     },
     e.clientX + 12,
@@ -631,6 +634,7 @@ const searchWiki = (term: string) => {
     </div>
     <div v-if="menu" class="context-backdrop" @mousedown="menu = null" @contextmenu.prevent>
       <div ref="menuEl" class="context-menu" role="menu" @mousedown.stop>
+        <div v-if="menu.stats" class="monster-stats">{{ menu.stats }}</div>
         <button role="menuitem" @click="lookHere(menu)">Look here</button>
         <button v-if="menu.term" role="menuitem" @click="searchWiki(menu.term)">Search the NetHack Wiki for ‘{{ menu.term }}’</button>
       </div>
@@ -655,6 +659,7 @@ const searchWiki = (term: string) => {
 }
 .context-menu button { text-align: left; background: none; border: none; padding: 4px 10px; border-radius: 4px; }
 .context-menu button:hover { background: var(--border); }
+.monster-stats { padding: 4px 10px; color: var(--muted); font-size: 12px; }
 .show-inventory { position: absolute; top: 8px; right: 20px; font-size: 11px; padding: 2px 8px; opacity: 0.8; }
 /* gold, as Animated's, from the square's middle out to well past it */
 .hero-ring {

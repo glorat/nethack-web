@@ -5,6 +5,23 @@ import type { GameState } from "./port/state";
 
 export type WindowKind = "message" | "status" | "map" | "menu" | "text";
 
+/** What a square shows, broadly, as nhweb_glyph_kind() in the core sorts it: 0 is nothing to show. */
+export const KIND = {
+  WALL: 1,
+  FLOOR: 2,
+  CORRIDOR: 3,
+  DOOR: 4,
+  STAIRS: 5,
+  WATER: 6,
+  LAVA: 7,
+  FEATURE: 8,
+  TRAP: 9,
+  OBJECT: 10,
+  MONSTER: 11,
+  PET: 12,
+  HERO: 13,
+} as const;
+
 export interface MapCell {
   x: number;
   y: number;
@@ -21,12 +38,20 @@ export interface MapCell {
   marks: number;
   /** ch as text, for ASCII mode. */
   symbol: string;
-  /** What the square shows, broadly: as nhweb_glyph_kind() in the core sorts it. */
+  /** What the square shows, broadly: one of `KIND`. */
   kind?: number;
   /** For a beam or explosion drawn over a square for a moment: the square as it was beneath. */
   under?: MapCell;
   /** A creature's picture: a monster, a pet or the hero, but not a remembered unseen one. */
   creature?: true;
+}
+
+/** A monster's base numbers, from the core's monster table. */
+export interface MonsterStats {
+  level: number;
+  speed: number;
+  ac: number;
+  mr: number;
 }
 
 export interface MenuItem {
@@ -183,7 +208,8 @@ export interface SeedReply {
 export type WorkerMessage =
   | { type: "events"; events: GameEvent[] }
   | { type: "request"; id: number; request: GameRequest }
-  | { type: "description"; id: number; text: string | null }
+  /** `stats`: the monster's on the square, but not the hero's own. */
+  | { type: "description"; id: number; text: string | null; stats: MonsterStats | null }
   /** #terrain's known map without monsters and objects, the core's glyphs row by row, for a bot driving the page. */
   | { type: "terrain"; id: number; glyphs: number[] | null }
   | { type: "debug_files"; id: number; files: Record<string, Uint8Array>; bones: Record<string, Uint8Array> }

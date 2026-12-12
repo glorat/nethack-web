@@ -1,5 +1,9 @@
 # What's new for players of online games, newest first. CONTRIBUTING.md says what goes here.
 
+- date: "2026-12-12"
+  changes:
+    - Right-click a monster to see its base level, speed, AC and magic resistance, as the wiki lists them.
+
 - date: "2026-12-10"
   changes:
     - You can step back through a replay a turn at a time, as easily as forward, or go straight to a turn by its number.

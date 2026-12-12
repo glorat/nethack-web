@@ -1,6 +1,6 @@
 // Reads and writes of core structs through the Emscripten heap. Offsets are
 // for wasm32 and must track include/wintype.h.
-import type { PlayerChoices } from "../protocol";
+import type { MonsterStats, PlayerChoices } from "../protocol";
 import { COLNO, ROWNO } from "../port/state";
 
 export interface NetHackModule {
@@ -41,6 +41,8 @@ export interface NetHackModule {
   /** #terrain's known map without monsters and objects at a square; -1 outside play. */
   _nhweb_terrain_glyph(x: number, y: number): number;
   _nhweb_glyph_kind(glyph: number, x: number, y: number): number;
+  _nhweb_glyph_monster(glyph: number): number;
+  _nhweb_monster_stats(monster: number): number;
   _nhweb_map_marks(x: number, y: number, glyph: number, glyphFlags: number): number;
   _nhweb_in_play(): number;
   _nhweb_game_over(): number;
@@ -195,6 +197,12 @@ export function readDataFile(m: NetHackModule, name: string): string | null {
   const text = m.UTF8ToString(ptr);
   m._free(ptr);
   return text;
+}
+
+/** A monster's base numbers, by its number in the core's monster table. */
+export function readMonsterStats(m: NetHackModule, monster: number): MonsterStats {
+  const [level, speed, ac, mr] = m.HEAP32.subarray(m._nhweb_monster_stats(monster) >> 2).slice(0, 4);
+  return { level, speed, ac, mr };
 }
 
 /** Farlook's text for a square, or null outside play. */

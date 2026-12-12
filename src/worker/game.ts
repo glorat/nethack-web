@@ -1,12 +1,14 @@
 import type { Authority } from "./authority";
-import type {
-  Answer,
-  GameEvent,
-  GameRequest,
-  MapCell,
-  MenuHow,
-  MenuItem,
-  StatusValue,
+import {
+  type Answer,
+  type GameEvent,
+  type GameRequest,
+  KIND,
+  type MapCell,
+  type MenuHow,
+  type MenuItem,
+  type MonsterStats,
+  type StatusValue,
 } from "../protocol";
 import { unlistedLetters } from "../port/getobj";
 import { withLetters } from "../port/letters";
@@ -20,6 +22,7 @@ import {
   readExtCommands,
   readGlyphInfo,
   readDataFile,
+  readMonsterStats,
   readPlayerChoices,
   writeLine,
   writeMenuSelection,
@@ -520,6 +523,14 @@ export class Game {
   private textSize(atStart: boolean): void {
     const size = this.m._nhweb_font_size_message();
     if (size > 0) this.emit({ type: "text_size", size, atStart });
+  }
+
+  /** The base numbers of the monster the map shows on a square, or null for anything else, the hero included. */
+  monsterStatsAt(x: number, y: number): MonsterStats | null {
+    const cell = this.cells.get(y * COLNO + x);
+    if (!cell || cell.kind === KIND.HERO) return null;
+    const monster = this.m._nhweb_glyph_monster(cell.glyph);
+    return monster < 0 ? null : readMonsterStats(this.m, monster);
   }
 
   /** Switches ascii_map from outside the core's options menu. */
