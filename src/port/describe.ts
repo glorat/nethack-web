@@ -1,3 +1,5 @@
+import type { MonsterStats } from "../protocol";
+
 // Farlook's text for a map square, cut down to a tooltip as Cocoa does:
 // "d        a dog or other canine (tame little dog)" -> "tame little dog".
 
@@ -21,6 +23,11 @@ export function wikiTerm(farlook: string): string {
     if (at >= 0) words = [...words.slice(0, at), ...words.slice(at + 1)];
   }
   return words.join(" ");
+}
+
+/** A monster's base numbers, labelled as the wiki's infobox labels them. */
+export function statsLine({ level, speed, ac, mr }: MonsterStats): string {
+  return `Base level ${level} · Speed ${speed} · Base AC ${ac} · Base MR ${mr}`;
 }
 
 export const WIKI_URL = "https://nethackwiki.com/";

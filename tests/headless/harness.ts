@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import type { Answer, GameEvent, GameRequest, MapCell } from "../../src/protocol";
+import type { Answer, GameEvent, GameRequest, MapCell, MonsterStats } from "../../src/protocol";
 import { applyEvents, cellAt, initialState, type GameState } from "../../src/port/state";
 import type { Authority } from "../../src/worker/authority";
 import { CONFIG_FILE, Game, type Input } from "../../src/worker/game";
@@ -367,6 +367,11 @@ export class Session {
   /** What hovering over a square says, as the map's tooltip asks while the core waits. */
   describe(x: number, y: number): string | null {
     return describeSquare(this.m, x, y);
+  }
+
+  /** The base numbers of the monster on a square, as a right-click shows them. */
+  monsterStats(x: number, y: number): MonsterStats | null {
+    return this.game.monsterStatsAt(x, y);
   }
 
   /** What #terrain's known map without monsters and objects shows at each square, row by row; -1 outside play. */

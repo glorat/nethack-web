@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { cursorColor } from "../port/cursor";
-import { tooltipText, wikiTerm, wikiUrl } from "../port/describe";
+import { statsLine, tooltipText, wikiTerm, wikiUrl } from "../port/describe";
 import { useTooltip } from "./tooltip";
 import { COLNO, ROWNO, type GameState } from "../port/state";
 import { FLOATER_MS, type Floater } from "../port/floaters";
@@ -15,10 +15,10 @@ import CellSprite from "./CellSprite.vue";
 import { levelBanner } from "../port/status-header";
 import { centerOn, clipAround } from "./scroll";
 import petMarkUrl from "./petmark.png";
-import { HERO, type Viewport } from "../port/minimap";
+import type { Viewport } from "../port/minimap";
 import { coast } from "../port/slide";
 import type { Walk } from "../port/walk";
-import { monsterStats } from "../port/monster-stats";
+import type { Description } from "../client";
 import AuraView from "./AuraView.vue";
 import { MOTION_TINTS } from "./aura-tints";
 import { type Shown, useShown } from "./shown";
@@ -39,7 +39,7 @@ const props = defineProps<{
   /** The player's choice for the ASCII map, else the default. */
   asciiFont: AsciiFont | null;
   onClick: (x: number, y: number, button: number) => void;
-  describe: (x: number, y: number) => Promise<string | null>;
+  describe: (x: number, y: number) => Promise<Description>;
   /** 0 goes back to the starting size. */
   onZoom: (step: -1 | 0 | 1) => void;
   /** Present while the inventory sidebar is hidden. */
@@ -64,7 +64,7 @@ interface ContextMenu {
   top: number;
   /** What to search the wiki for; null while farlook is asked, or when it has nothing to say. */
   term: string | null;
-  /** The base numbers of the monster the square shows, but not the hero's own; null for anything else. */
+  /** The base numbers of the monster the square shows, but not the hero's own; null until known, or for anything else. */
   stats: string | null;
 }
 
@@ -461,13 +461,11 @@ const openMenu = (e: MouseEvent) => {
   cancelTooltip();
   const at = square(e);
   if (!at) return;
-  const cell = props.state.map[at.y * COLNO + at.x];
-  const stats = cell?.monster !== undefined && cell.kind !== HERO ? monsterStats(cell.monster) : null;
-  const opened = { ...at, left: e.clientX, top: e.clientY, term: null, stats };
+  const opened: ContextMenu = { ...at, left: e.clientX, top: e.clientY, term: null, stats: null };
   menu.value = opened;
-  void props.describe(at.x, at.y).then((text) => {
+  void props.describe(at.x, at.y).then(({ text, stats }) => {
     const term = text ? wikiTerm(text) : "";
-    if (term && menu.value === opened) menu.value = { ...opened, term };
+    if ((term || stats) && menu.value === opened) menu.value = { ...opened, term: term || null, stats: stats && statsLine(stats) };
   });
 };
 
@@ -517,7 +515,7 @@ const move = (e: MouseEvent) => {
   if (!at) return;
   showTip(
     async () => {
-      const text = await props.describe(at.x, at.y);
+      const { text } = await props.describe(at.x, at.y);
       return text && tooltipText(text);
     },
     e.clientX + 12,

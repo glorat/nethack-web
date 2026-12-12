@@ -6,6 +6,7 @@ import type {
   MapCell,
   MenuHow,
   MenuItem,
+  MonsterStats,
   StatusValue,
 } from "../protocol";
 import { unlistedLetters } from "../port/getobj";
@@ -13,6 +14,7 @@ import { withLetters } from "../port/letters";
 import { MARK_PEACEFUL } from "../port/marks";
 import { symbolText } from "../port/symbols";
 import { COLNO } from "../port/state";
+import { HERO } from "../port/minimap";
 import {
   type GlyphInfo,
   type NetHackModule,
@@ -20,6 +22,7 @@ import {
   readExtCommands,
   readGlyphInfo,
   readDataFile,
+  readMonsterStats,
   readPlayerChoices,
   writeLine,
   writeMenuSelection,
@@ -494,8 +497,6 @@ export class Game {
     const beneath = this.cells.get(y * COLNO + x);
     if (beneath && this.passingEffect(gi.glyph)) cell.under = beneath.under ?? beneath;
     if (this.creature(gi.glyph)) cell.creature = true;
-    const monster = this.m._nhweb_glyph_monster(gi.glyph);
-    if (monster >= 0) cell.monster = monster;
     this.cells.set(y * COLNO + x, cell);
     if (this.canBePeaceful(gi.glyph)) this.monsters.set(y * COLNO + x, cell);
     else this.monsters.delete(y * COLNO + x);
@@ -522,6 +523,14 @@ export class Game {
   private textSize(atStart: boolean): void {
     const size = this.m._nhweb_font_size_message();
     if (size > 0) this.emit({ type: "text_size", size, atStart });
+  }
+
+  /** The base numbers of the monster the map shows on a square, or null for anything else, the hero included. */
+  monsterStatsAt(x: number, y: number): MonsterStats | null {
+    const cell = this.cells.get(y * COLNO + x);
+    if (!cell || cell.kind === HERO) return null;
+    const monster = this.m._nhweb_glyph_monster(cell.glyph);
+    return monster < 0 ? null : readMonsterStats(this.m, monster);
   }
 
   /** Switches ascii_map from outside the core's options menu. */
