@@ -52,7 +52,7 @@ pnpm exec playwright test play.spec -g "<test name>"
 - Prefer a headless scenario (`tests/headless`, via `Session` in `harness.ts`) to an e2e test unless the behaviour lives in the UI.
 - Scenarios are deterministic: `seed` sets `NETHACK_SEED`, `date` fakes `Date`, `wizard: true` allows debug-mode commands, and `failPost` makes a window callback throw once.
 - Playwright games on the dev server are deterministic too: `playwright.config.ts` sets `nethack.fixedInputs`, which fixes the seeds, clock, time zone and game id (`src/offline/authority.ts`). The tests choose their character, as the picker's default is random.
-- Write and review tests as the Tests section of `CONTRIBUTING.md` says.
+- When fixing a bug, check its test fails without the fix.
 
 ## Pull requests
 

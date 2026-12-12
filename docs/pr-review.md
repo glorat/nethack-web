@@ -13,7 +13,7 @@ Only read and report: don't edit, commit or push.
 ## What to check
 
 - **Correctness:** what the change does wrong, or could do wrong, for a player or a game. Check each claim it makes, in code, comments and its description, against the code and the core rather than taking it on trust.
-- **The rules in `CLAUDE.md` and `CONTRIBUTING.md`:** each one the change touches, such as no DOM code in `src/port/`, the mode boundaries, whether anything that can change a game goes through `Authority`, a What's new line for a change online players would notice, and the licence steps for a changed core file or newly shipped software.
+- **The rules in `CLAUDE.md` and `CONTRIBUTING.md`:** each one the change touches.
 - **Names and structure:** whether a file, type or function's name says what it holds or does, and whether its shape suits the code that will use it.
 - **Docs:** check them against these practices, and report where the change falls short of each:
   - [Context](https://google.github.io/eng-practices/review/reviewer/looking-for.html#context): "It is often helpful to look at the CL in a broad context." "It's also useful to think about the CL in the context of the system as a whole." Compare the change with every doc in the repo, including its own other files, not only the diff.
@@ -24,13 +24,20 @@ Only read and report: don't edit, commit or push.
 
 ## Tests
 
-Tests should check behaviour, not implementation (see Tests in `CONTRIBUTING.md`). For each test the change adds or changes, write a row:
+Test behaviour, not implementation: a test asserts what the code must do, so it holds through refactoring and fails only when the behaviour is wrong. In particular, avoid:
+
+- **Tautological tests**, whose expected values come from the code under test, such as output copied into assertions or logic repeated in the test. They can only agree with the code.
+- **Change-detector tests**, which fail on any change rather than on a bug, such as a snapshot updated whenever it differs.
+
+The exception is the golden games in `tests/headless/golden/`, which compare against what an earlier build recorded; `CLAUDE.md` says why.
+
+For each test the change adds or changes, write a row:
 
 | Test | The bug it would catch | Where its expected values come from | Verdict |
 | ---- | ---------------------- | ----------------------------------- | ------- |
 
-- **The bug it would catch:** a plausible change to the code that would make the test fail, and why that change would be a bug. If only an intended change would make it fail, it's a change-detector test.
-- **Where its expected values come from:** independent of the code under test, such as the core's source, a spec, the wiki or a calculation by hand; or from the code under test, such as output copied into the test, a snapshot, or the code's logic repeated. The second kind is a tautological test.
+- **The bug it would catch:** a plausible change to the code that would make the test fail, and why that change would be a bug.
+- **Where its expected values come from:** independent of the code under test, such as the core's source, a spec, the wiki or a calculation by hand, or from the code under test.
 - **Verdict:** keep, rewrite (and how), or drop.
 
 Then list any behaviour the change adds that no test would catch breaking, where a test could.
