@@ -58,7 +58,7 @@ const start = () => location.assign(onlineAddress(props.name));
     </template>
     <h2>New game</h2>
     <p class="start-sub online-notice">
-      Finished online games are public, with every move and when it was played, under your handle or as "Anonymous". Playing online means you agree to the <a :href="`${base}terms/`">Terms of Use</a> and
+      Online games are public, with every move and when it was played, under your handle or as "Anonymous". Playing online means you agree to the <a :href="`${base}terms/`">Terms of Use</a> and
       <a :href="`${base}privacy/`">Privacy Policy</a>.
     </p>
     <button type="button" class="primary" @click="start">Start New Game as {{ name }}</button>
