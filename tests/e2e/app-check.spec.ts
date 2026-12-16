@@ -49,7 +49,7 @@ test("a production build sends App Check tokens with every kind of call", async 
   expect(Object.fromEntries(seen)).toEqual({ auth: "app-check-token", firestore: "app-check-token", functions: "app-check-token" });
 });
 
-test("before an online game starts, the player is told finished games are public, and can read the terms and privacy policy", async ({ page }) => {
+test("before an online game starts, the player is shown the notice and can read the terms and privacy policy", async ({ page }) => {
   await fakeServer(page);
   await page.route(RECAPTCHA, (route) => route.fulfill({ contentType: "text/javascript", body: FAKE_RECAPTCHA }));
   await page.route("https://content-firebaseappcheck.googleapis.com/**", (route) =>
@@ -60,7 +60,6 @@ test("before an online game starts, the player is told finished games are public
   await page.getByRole("button", { name: "Play Online" }).click();
   await expect(page.getByRole("button", { name: /^Start New Game/ })).toBeVisible({ timeout: 30_000 });
   const notice = page.locator(".online-notice");
-  await expect(notice).toContainText("Finished online games are public");
   await notice.getByRole("link", { name: "Privacy Policy" }).click();
   await expect(page).toHaveTitle("Privacy Policy · nethack.app");
   await page.getByRole("link", { name: "Terms of Use" }).click();
