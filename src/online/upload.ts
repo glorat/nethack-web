@@ -12,7 +12,7 @@ export type WriteResult = "stored" | "exists" | "failed";
 export type UploadNotice = "unsent" | "elsewhere";
 
 export interface LogPosition {
-  /** The server's, part of each batch ID; an online game is never cut back, so it stays as it started. */
+  /** The server's, part of each batch ID. */
   generation: number;
   /** Lines the server holds. */
   sent: number;
@@ -58,7 +58,7 @@ export class LogUploader {
     this.sent = position.sent;
   }
 
-  /** What the recording held when the game came back, which is the server's, as an online game's log never goes back. */
+  /** What the recording held when the game came back: the server's. */
   before(text: string): void {
     this.lines = linesOf(text);
     this.wait(0);

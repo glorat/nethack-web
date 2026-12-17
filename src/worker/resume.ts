@@ -201,7 +201,7 @@ export interface ResumeHere {
   show(events: GameEvent[]): void;
   /** Each turn the replay begins, before the player takes over. */
   turn?(turn: number): void;
-  /** A game that goes differently may go back to its last good line; an online game's log never goes back, so it can't. */
+  /** Whether a game that goes differently goes back to its last good line, as an offline game does. */
   cutBack: boolean;
 }
 

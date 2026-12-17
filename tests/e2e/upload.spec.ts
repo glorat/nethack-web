@@ -416,7 +416,7 @@ test("a game that can't be replayed says so, and leaves the way to a new one", a
   await expect.poll(() => gameId(page)).not.toBe(old);
 });
 
-test("a game that goes differently partway can't be brought back, as its log never goes back", async ({ page }) => {
+test("a game that goes differently partway can't be brought back", async ({ page }) => {
   await online(page);
   await untilPlaying(page, `Cu${Date.now() % 100000}`);
   const game = await gameId(page);
