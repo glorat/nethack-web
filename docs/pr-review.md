@@ -20,6 +20,7 @@ Only read and report: don't edit, commit or push.
   - [Canonical documentation](https://abseil.io/resources/swe-book/html/ch10.html): "designate canonical documentation: determine the primary source and consolidate other associated documents into that primary source (or deprecate the duplicates)."
   - [Duplication is Evil](https://google.github.io/styleguide/docguide/best_practices.html#duplication-is-evil): "Do not write your own guide to a common Google technology or process. Link to it instead."
   - [Minimum Viable Documentation](https://google.github.io/styleguide/docguide/best_practices.html#minimum-viable-documentation): "Cut out everything unnecessary, including out-of-date, incorrect, or redundant information."
+  - Docs, comments and test names describe what the code does now, not its history.
 - **The description:** plain English, brief, saying what changed and why.
 
 ## Tests
