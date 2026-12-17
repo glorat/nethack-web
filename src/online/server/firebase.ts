@@ -292,9 +292,15 @@ export async function writeBatch(game: string, id: string, lines: string, sentAt
 
 /**
  * Calls `batches` with each batch of the player's game that arrives after `after`, as it's written, until the answer
- * is called. The full Firestore client, which can listen, is loaded only for this.
+ * is called, or `failed` once if it can't go on. The full Firestore client, which can listen, is loaded only for this.
  */
-export async function followBatches(uid: string, game: string, after: string, batches: (batches: { id: string; lines: string }[]) => void): Promise<() => void> {
+export async function followBatches(
+  uid: string,
+  game: string,
+  after: string,
+  batches: (batches: { id: string; lines: string }[]) => void,
+  failed: (e: unknown) => void,
+): Promise<() => void> {
   const live = await import("firebase/firestore");
   const firestore = live.getFirestore(app);
   if (import.meta.env.DEV && !followingEmulator) {
@@ -308,7 +314,7 @@ export async function followBatches(uid: string, game: string, after: string, ba
       const added = snapshot.docChanges().filter((c) => c.type === "added");
       if (added.length) batches(added.map((c) => ({ id: c.doc.id, lines: String(c.doc.get("lines")) })));
     },
-    (e) => console.warn("stopped following the game", e),
+    failed,
   );
 }
 

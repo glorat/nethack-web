@@ -273,6 +273,23 @@ test("a watched game's chronicle gives chapters to jump to, and a link can open 
   for (const name of ["line", "turn", "play"]) expect(new URL(page.url()).searchParams.has(name)).toBe(false);
 });
 
+test("a watched game that can't be followed says new moves have stopped coming in", async ({ page }) => {
+  await fakeServer(page);
+  await page.route(RECAPTCHA, (route) => route.fulfill({ contentType: "text/javascript", body: FAKE_RECAPTCHA }));
+  await page.route("https://content-firebaseappcheck.googleapis.com/**", (route) =>
+    route.request().method() === "OPTIONS" ? route.fulfill({ status: 204, headers: cors }) : route.fulfill({ json: { token: "app-check-token", ttl: "3600s" }, headers: cors }),
+  );
+  const recording = readFileSync(new URL("../headless/golden/valkyrie.txt", import.meta.url), "utf8");
+  const game = "3f9c2a7e-5b1d-4c8e-9a62-7d0e4b81c3f6";
+  await page.route(`**/v1/games/${game}/recording.txt`, (route) =>
+    route.fulfill({ contentType: "text/plain", body: `${JSON.stringify({ game, uid: "player", lines: 1, through: "2026-12-17T00:00:00.000Z" })}\n${recording}` }),
+  );
+  // the full Firestore client, which only following loads, can't be had
+  await page.route("**/assets/index.esm-*.js", (route) => route.abort());
+  await page.goto(`${PROD}online/watch/?game=${game}`);
+  await expect(page.getByRole("status").filter({ hasText: "New moves have stopped coming in" })).toBeVisible({ timeout: 30_000 });
+});
+
 const exchange = (page: Page, answer: () => "token" | "brief" | "refuse" | "unreachable") =>
   page.route("https://content-firebaseappcheck.googleapis.com/**", (route) => {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });

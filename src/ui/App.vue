@@ -513,7 +513,11 @@ watch(
         const follow = r.follow;
         void bones.then((given) => {
           client.replay(new URL(import.meta.env.BASE_URL, location.href).href, text, replaySpeed.value, given, !!follow);
-          if (watched && follow) void followGame(watched, follow, text);
+          if (watched && follow)
+            followGame(watched, follow, text).catch((e: unknown) => {
+              console.warn("couldn't follow the game", e);
+              setNotice(FOLLOW_LOST);
+            });
           // a link to a moment in the game
           const at = watched ? startingPoint(location.search) : null;
           if (at) client.replayControl({ action: "seek", ...at });
@@ -532,6 +536,7 @@ watch(
 );
 
 let unfollow: (() => void) | null = null;
+const FOLLOW_LOST = "New moves have stopped coming in. Reload the page to catch up.";
 onBeforeUnmount(() => unfollow?.());
 
 /** Keeps the replay going with the batches the player writes, for as long as the page is open. */
@@ -552,6 +557,9 @@ async function followGame(game: string, { uid, through }: { uid: string; through
       if ("lines" in change) client.replayLines(change.lines, bones);
       else client.replayText(change.text, bones);
     });
+  }, (e) => {
+    console.warn("stopped following the game", e);
+    setNotice(FOLLOW_LOST);
   });
 }
 
@@ -709,7 +717,7 @@ const textDone = (next?: KeyLike) => {
 
 <template>
   <div v-if="state.error" class="fatal">{{ state.error }}</div>
-  <div v-else-if="watched && replay && !replay.loading && !replay.text" class="fatal">This game can't be watched. If it started just now, try again in a few minutes. <a :href="LANDING_PATH">Back to the home page</a></div>
+  <div v-else-if="watched && replay && !replay.loading && !replay.text" class="fatal">This game can't be watched. If it started just now, try again in a moment. <a :href="LANDING_PATH">Back to the home page</a></div>
   <div v-else-if="gameLost" class="fatal">Sorry, this game can't be brought back. <a :href="mode?.newGameAddress()">Start a new game</a></div>
   <div v-else-if="!sheet" class="loading">Loading tiles…</div>
   <div v-else-if="!playing" class="loading">Loading…</div>
