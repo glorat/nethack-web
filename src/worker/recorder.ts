@@ -250,16 +250,10 @@ export class Recorder implements GameHost {
     return this.start.resume(text, dir.slice(RECORDING_DIR.length + 1));
   }
 
-  /**
-   * Takes over from a replay that has played `text` on this core, carrying on
-   * the session it stopped in. True if `text` stops short of what was recorded,
-   * which is then cut back to it.
-   */
-  carryOn(text: string, status: Record<string, string>): boolean {
+  /** Takes over from a replay that has played `text` on this core, carrying on the session it stopped in. */
+  carryOn(text: string, status: Record<string, string>): void {
     const dir = this.gameDir()!;
     this.placeRecording(dir);
-    const cut = readRecording(this.fs, dir) !== text;
-    if (cut) this.rewrite(dir, text);
     const chunks = chunkNames(this.fs, dir);
     const last = chunks[chunks.length - 1];
     const lastText = this.fs.readFile(`${dir}/${last}`, { encoding: "utf8" });
@@ -276,7 +270,6 @@ export class Recorder implements GameHost {
     this.append(this.stamped(`back ${new Date(this.wallClock()).toISOString()}`));
     for (const line of this.early) this.append(line);
     this.early = [];
-    return cut;
   }
 
   private placeRecording(dir: string): void {

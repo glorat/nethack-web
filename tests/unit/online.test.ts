@@ -132,13 +132,6 @@ test("a game coming back asks for the turn in its recording", async () => {
   expect((await (await opened()).seed()).seed).toBe(42000);
 });
 
-test("a recording cut back goes back to its turn", async () => {
-  const session = await opened();
-  session.recorded("1 T 42 abcd");
-  session.recorded("1 T 40 abcd\n1 k 106");
-  expect((await session.seed()).seed).toBe(40000);
-});
-
 test("a seed to inject asks for its own key and turn, and leaves that turn's count to the core's seeds", async () => {
   const session = await opened();
   session.recorded("1 T 24 abcd");

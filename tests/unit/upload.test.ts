@@ -142,18 +142,6 @@ test("a game that comes back carries on from what the server holds", async () =>
   expect(server.rebuilt()).toBe(text([...numbered(3), "1 back", "1 k 4"]));
 });
 
-test("a recording cut back starts a generation, which replaces what came after the cut", async () => {
-  let up = uploader();
-  up.add(numbered(5), true);
-  await vi.advanceTimersByTimeAsync(1000);
-  up = uploader({ generation: 1, sent: 5 });
-  up.before(text(numbered(3)));
-  up.add(["1 back"], true);
-  await vi.advanceTimersByTimeAsync(1000);
-  expect(server.writes.at(-1)).toBe(batchId(2, 4));
-  expect(server.rebuilt()).toBe(text([...numbered(3), "1 back"]));
-});
-
 test("a game that ended is sent at once, whole, and retried while the page lasts", async () => {
   const up = uploader();
   up.add(numbered(2), false);
@@ -218,14 +206,7 @@ test("the last batch is the one holding the last line, once everything has reach
   expect(up.lastBatch()).toBe(batchId(1, 3));
 });
 
-test("the last batch carries the generation of a recording cut back, and there's none once another tab has the game", async () => {
-  server.batches.set(batchId(1, 1), { lines: "1 k 1\n1 k 2\n1 k 3", sentAt: 0 });
-  const up = uploader({ generation: 1, sent: 3 });
-  up.before(text(numbered(2)));
-  up.finished(text([...numbered(2), "1 end over"]));
-  await vi.advanceTimersByTimeAsync(0);
-  expect(up.lastBatch()).toBe(batchId(2, 3));
-
+test("there's no last batch once another tab has the game", async () => {
   const other = uploader();
   server.batches.set(batchId(1, 1), { lines: "1 x", sentAt: 0 });
   other.finished(text(["1 end over"]));

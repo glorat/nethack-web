@@ -38,7 +38,7 @@ export function onlineMode(notice: (text: ServerNotice) => void): PageMode {
         : waiting
           ? "Waiting for the server"
           : unsent === "elsewhere"
-            ? "This game is being played elsewhere, so your moves here aren't being saved"
+            ? "This game is being played elsewhere, so your moves here aren't being saved. Refresh the page to get the game back."
             : unsent
               ? "Not connected: your latest moves aren't saved yet"
               : null,

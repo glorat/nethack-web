@@ -12,7 +12,7 @@ export type WriteResult = "stored" | "exists" | "failed";
 export type UploadNotice = "unsent" | "elsewhere";
 
 export interface LogPosition {
-  /** Goes up when the recording is cut back, so that lines numbered again get new IDs. */
+  /** The server's, part of each batch ID. */
   generation: number;
   /** Lines the server holds. */
   sent: number;
@@ -58,13 +58,9 @@ export class LogUploader {
     this.sent = position.sent;
   }
 
-  /** What the recording held when the game came back, which may be less than the server's if it was cut back. */
+  /** What the recording held when the game came back: the server's. */
   before(text: string): void {
     this.lines = linesOf(text);
-    if (this.lines.length < this.sent) {
-      this.generation++;
-      this.sent = this.lines.length;
-    }
     this.wait(0);
   }
 

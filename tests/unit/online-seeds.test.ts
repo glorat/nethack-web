@@ -78,16 +78,6 @@ test("a game that comes back carries on with the timetable its recording holds, 
   expect(await waited).toEqual({ seed: 126000, schedule: "151 5" });
 });
 
-test("a seed asked for a point the recording no longer holds, as after a cut-back, gives way to the point it does", async () => {
-  const seeds = serverSeeds(1, "1 reseed 7 126 5", askSeed);
-  void seeds.injectedSeed!(121, "126 5");
-  expect(seeds.injectedSeed!(98, "101 5")).toBeNull();
-  expect(asks).toEqual([126, 101]);
-  answer(101);
-  await settle();
-  expect(await seeds.injectedSeed!(101, "101 5")).toEqual({ seed: 101000, schedule: "126 5" });
-});
-
 test("the core's own seeds, as on a level change, leave the timetable alone, and the clock never goes back", async () => {
   const seeds = serverSeeds(1, "1 reseed 7 26 5", askSeed);
   void seeds.injectedSeed!(21, "26 5");

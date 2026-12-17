@@ -5,18 +5,7 @@ import { CONFIG_FILE, type CoreEvent, type Game, type GameHost, type GameSnapsho
 import type { NetHackModule } from "./memory";
 import { ALIGNS, ANSWER_TAGS, checkLine, FORMAT, GENDERS, levelsHash, turnSum, zoneSeconds } from "./recorder";
 
-export class ReplayError extends Error {
-  /** The recording's last line known good when it went differently, counting from 1; 0 if none. */
-  lastGood = 0;
-}
-
-/** How far a replay's checks have passed, by line. */
-interface Passed {
-  /** The last `=`, the only check of what's on the status line. */
-  full: number;
-  /** The last check of any kind. */
-  any: number;
-}
+export class ReplayError extends Error {}
 
 // what the status line shows of the game itself, in figures a change of wording leaves alone
 const GAME_FIELDS = ["AC", "CH", "CO", "DX", "ENE", "ENEMAX", "GOLD", "HD", "HP", "HPMAX", "IN", "STR", "TIME", "WI", "XP"];
@@ -324,7 +313,6 @@ export interface HostSnapshot {
   clock: number | null;
   status: Record<string, string>;
   closed: boolean;
-  passed: Passed;
 }
 
 /** How a session's replay stopped: at its recorded end, or where its recording ran out. */
@@ -357,7 +345,6 @@ export class ReplayHost implements GameHost {
     private readonly m: NetHackModule,
     private readonly offset: number,
     private readonly hooks: ReplayHooks,
-    private readonly passed: Passed = { full: 0, any: 0 },
     private readonly index = 0,
     private readonly start = new Map<string, Uint8Array>(),
     /** A snapshot to take up at the session's first command key, rather than play on from the start. */
@@ -368,7 +355,7 @@ export class ReplayHost implements GameHost {
 
   /** Where the replay is in the recording, for a core snapshot. */
   snapshot(): HostSnapshot {
-    return { at: this.at, clock: this.clock, status: { ...this.status }, closed: this.closed, passed: { ...this.passed } };
+    return { at: this.at, clock: this.clock, status: { ...this.status }, closed: this.closed };
   }
 
   restore(snapshot: HostSnapshot): void {
@@ -376,7 +363,6 @@ export class ReplayHost implements GameHost {
     this.clock = snapshot.clock;
     this.status = { ...snapshot.status };
     this.closed = snapshot.closed;
-    Object.assign(this.passed, snapshot.passed);
   }
 
   post(events: GameEvent[]): void {
@@ -417,9 +403,7 @@ export class ReplayHost implements GameHost {
   stopped(why: string): void {
     if (this.done) return;
     this.diverged = true;
-    const error = new ReplayError(why);
-    error.lastGood = this.passed.any;
-    this.failed?.(error);
+    this.failed?.(new ReplayError(why));
     this.stopWith("out");
   }
 
@@ -618,13 +602,11 @@ export class ReplayHost implements GameHost {
         const sum = /^[0-9a-f]{4}$/.exec(line.rest.split(" ")[1] ?? "")?.[0];
         if (turn !== Number(first)) this.fail(line, `the core is at turn ${turn}`);
         else if (sum && sum !== turnSum(this.m)) this.fail(line, `the core's sum is ${turnSum(this.m)}`);
-        else if (sum) this.passed.any = line.at;
         return true;
       }
       case "=": {
         const check = checkLine(Number(first), this.m, this.status).slice(2);
         if (!sameCheck(check, line.rest)) this.fail(line, `the core shows ${check}`);
-        else this.passed.full = this.passed.any = line.at;
         return true;
       }
       case "lv": {
@@ -650,10 +632,7 @@ export class ReplayHost implements GameHost {
   private fail(line: Line, why: string): void {
     if (this.done) return;
     this.diverged = true;
-    const error = new ReplayError(`line ${line.at} (${line.tag} ${line.rest}): ${why}`);
-    // sums pass whatever the status line shows, so one that went wrong may have passed many
-    error.lastGood = line.tag === "=" ? this.passed.full : this.passed.any;
-    this.failed?.(error);
+    this.failed?.(new ReplayError(`line ${line.at} (${line.tag} ${line.rest}): ${why}`));
     this.stopWith("out");
   }
 
@@ -732,7 +711,6 @@ export async function replay(
   const { utcOffset, sessions } = parseRecording(text);
   follow?.(sessions[sessions.length - 1]);
   let files = from?.start ?? new Map<string, Uint8Array>();
-  const passed: Passed = { full: 0, any: 0 };
   for (let i = from?.session ?? 0; i < sessions.length; i++) {
     const session = sessions[i];
     const next = sessions[i + 1];
@@ -751,7 +729,6 @@ export async function replay(
           // an earlier session is as long as it will ever be
           more: next ? undefined : hooks.more,
         },
-        passed,
         i,
         files,
         i === from?.session ? from : null,
