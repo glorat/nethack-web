@@ -272,6 +272,7 @@ export class Session {
         run: (m, game) => this.run(m as Module, game),
         show: (events) => this.liveHost!.post(events),
         turn: (turn) => this.cameBackThrough.push(turn),
+        cutBack: true,
       });
     } catch (e) {
       this.resumeFailure = e instanceof Error ? e.message : String(e);

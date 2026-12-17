@@ -237,6 +237,7 @@ async function start({ assetBase, options, config, shadowed, authority }: StartO
           send({ type: "events", events: [...events, { type: "coming_back", progress: null }] });
         },
         turn: progress.turn,
+        cutBack: mode.keptHere,
       });
     } catch (e) {
       progress.done();
@@ -281,7 +282,8 @@ async function start({ assetBase, options, config, shadowed, authority }: StartO
     try {
       await restoreSaved(text);
     } catch (e) {
-      if (!(e instanceof ReplayError) || !e.lastGood) throw e;
+      // an online game's log never goes back
+      if (!mode.keptHere || !(e instanceof ReplayError) || !e.lastGood) throw e;
       console.warn("went back to the last good point of the game", e);
       await resume(`${text.split("\n").slice(0, e.lastGood).join("\n")}\n`, "");
     }

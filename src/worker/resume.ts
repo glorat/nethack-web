@@ -158,14 +158,14 @@ export function paceTurns(turn?: (turn: number) => void): ReplayHooks["pace"] {
 }
 
 /**
- * Plays `text` through `play`, and if it goes differently, once more up to the
- * last line known good. Rejects if there's no such line or that fails too.
+ * Plays `text` through `play`, and if it goes differently and `cutBack`, once more up to the last line known good.
+ * Rejects if it can't, there's no such line, or that fails too.
  */
-export async function resumeToLastGood(text: string, play: (text: string) => Promise<void>): Promise<void> {
+export async function resumeToLastGood(text: string, play: (text: string) => Promise<void>, cutBack: boolean): Promise<void> {
   try {
     await play(text);
   } catch (e) {
-    if (!(e instanceof ReplayError) || !e.lastGood) throw e;
+    if (!cutBack || !(e instanceof ReplayError) || !e.lastGood) throw e;
     console.warn("went back to the last good point of the game", e);
     await play(`${text.split("\n").slice(0, e.lastGood).join("\n")}\n`);
   }
@@ -201,6 +201,8 @@ export interface ResumeHere {
   show(events: GameEvent[]): void;
   /** Each turn the replay begins, before the player takes over. */
   turn?(turn: number): void;
+  /** A game that goes differently may go back to its last good line; an online game's log never goes back, so it can't. */
+  cutBack: boolean;
 }
 
 /** Brings the game in `text` back unseen, going back to its last good line if it must. Rejects if it can't. */
@@ -224,5 +226,5 @@ export function resumeUnseen(text: string, here: ResumeHere): Promise<void> {
     },
     (events) => held.add(events),
     here.turn,
-  ));
+  ), here.cutBack);
 }

@@ -416,7 +416,7 @@ test("a game that can't be replayed says so, and leaves the way to a new one", a
   await expect.poll(() => gameId(page)).not.toBe(old);
 });
 
-test("a game that goes differently goes back to where it last agreed, and carries on", async ({ page }) => {
+test("a game that goes differently partway can't be brought back, as its log never goes back", async ({ page }) => {
   await online(page);
   await untilPlaying(page, `Cu${Date.now() % 100000}`);
   const game = await gameId(page);
@@ -426,12 +426,8 @@ test("a game that goes differently goes back to where it last agreed, and carrie
 
   await changeRecording(page, (text) => breakSum(text, 3));
   await page.reload();
-  await expect(page.locator(".messages")).toContainText(/gone back a little/i, { timeout: 15_000 });
-  await page.unroute(/\/europe-west1\/user$/);
-  await pass(page, 2);
-  const text = await quit(page);
-  await expect.poll(async () => rebuildRecording(await stored(page, game)), { timeout: 30_000 }).toBe(text);
-  expect((await stored(page, game)).at(-1)!.id.startsWith("0002-")).toBe(true);
+  await page.getByRole("link", { name: "Start a new game" }).waitFor({ timeout: 15_000 });
+  expect((await stored(page, game)).every((b) => b.id.startsWith("0001-"))).toBe(true);
 });
 
 test("keys typed while a game comes back are dropped, not played unseen", async ({ page }) => {
@@ -663,25 +659,6 @@ test("a game just ended shows its own score at once, then opens its page once th
   expect(batches.some((b) => / end over$/m.test(b.lines) && b.id > through.id)).toBe(true);
   // with its page's data asked for then too, so the page doesn't wait for it
   expect(scoring.filter((m) => m === "gamePage")).toHaveLength(1);
-});
-
-test("a real game that was cut back still validates, with the cut-back noted", async ({ page }) => {
-  await online(page);
-  await untilPlaying(page, `Vc${Date.now() % 100000}`);
-  const game = await gameId(page);
-  await pass(page, 5);
-  await expect.poll(async () => (await stored(page, game)).length, { timeout: 10_000 }).toBeGreaterThan(0);
-  await page.waitForTimeout(1200);
-  await changeRecording(page, (text) => breakSum(text, 3));
-  await page.reload();
-  await expect(page.locator(".messages")).toContainText(/gone back a little/i, { timeout: 15_000 });
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-  await pass(page, 2);
-  const text = await quit(page);
-  await expectUploaded(page, game, text);
-
-  const { validation } = sweepAndRead(game);
-  expect(validation).toMatchObject({ replayed: true, matches: ALL_MATCH, cutBacks: 1 });
 });
 
 test("with the server out of reach, a new game waits and says so, then starts", async ({ page }) => {
