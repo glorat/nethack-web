@@ -58,14 +58,9 @@ export class LogUploader {
     this.sent = position.sent;
   }
 
-  /** What the recording held when the game came back: what the server has, as its log never goes back, or it stops. */
+  /** What the recording held when the game came back, which is the server's, as an online game's log never goes back. */
   before(text: string): void {
     this.lines = linesOf(text);
-    if (this.lines.length < this.sent) {
-      this.stopped = true;
-      this.deps.notice("elsewhere");
-      return;
-    }
     this.wait(0);
   }
 

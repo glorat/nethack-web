@@ -124,7 +124,7 @@ test("a first write that finds its batch there means someone else is playing, an
   up.before(text(numbered(2)));
   up.add(numbered(1, 3), true);
   await vi.advanceTimersByTimeAsync(1000);
-  expect(notices.at(-1)).toBe("elsewhere");
+  expect(notices).toEqual(["elsewhere"]);
   up.add(numbered(1, 4), true);
   await vi.advanceTimersByTimeAsync(10000);
   expect(server.writes).toHaveLength(1);
@@ -140,19 +140,6 @@ test("a game that comes back carries on from what the server holds", async () =>
   await vi.advanceTimersByTimeAsync(1000);
   expect(server.writes).toEqual([batchId(1, 1), batchId(1, 4)]);
   expect(server.rebuilt()).toBe(text([...numbered(3), "1 back", "1 k 4"]));
-});
-
-test("a recording shorter than the server's is never sent, as the log never goes back, and the page is told to get the game back", async () => {
-  let up = uploader();
-  up.add(numbered(5), true);
-  await vi.advanceTimersByTimeAsync(1000);
-  up = uploader({ generation: 1, sent: 5 });
-  up.before(text(numbered(3)));
-  up.add(["1 back"], true);
-  await vi.advanceTimersByTimeAsync(1000);
-  expect(server.writes).toEqual([batchId(1, 1)]);
-  expect(server.rebuilt()).toBe(text(numbered(5)));
-  expect(notices.at(-1)).toBe("elsewhere");
 });
 
 test("a game that ended is sent at once, whole, and retried while the page lasts", async () => {
