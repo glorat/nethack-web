@@ -50,7 +50,7 @@ export function serverSeeds(firstNow: number, recording: string, askSeed: AskSee
     injectedSeed(turn, last) {
       const next = nextInjection(last);
       if (turn < next.at - next.ahead) return null;
-      const pending = asked?.at === next.at ? asked : ask(next.at);
+      const pending = asked ?? ask(next.at);
       if (turn < next.at) return null;
       asked = null;
       return pending.reply.then((reply): Injection => ({ seed: took(reply).seed, schedule: `${next.at + reply.validTurns} ${reply.askAheadTurns}` }));

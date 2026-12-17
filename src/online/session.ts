@@ -102,7 +102,7 @@ export class OnlineSession {
     return Object.fromEntries(found.flatMap(([hash, file]) => (file ? [[hash, fromBase64(file.bones)]] : [])));
   }
 
-  /** More of the recording, which says what turn it is. */
+  /** More of the recording, or the whole of it when the game comes back, which says what turn it is. */
   recorded(text: string): void {
     this.turn = lastTurnIn(text) ?? this.turn;
   }

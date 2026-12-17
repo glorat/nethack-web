@@ -77,7 +77,7 @@ An online game's bones are the server's, and never this browser's. The core's lo
 
 A game left unfinished comes back by replay. When the core finds the game's lock and asks about the old game, `src/worker/resume.ts` plays the recording on new cores out of sight, the last session on a core reading the real `/save`. When the lines run out, the recorder takes over on that same core, and the page goes straight to where the last session had got to: the map, status and latest messages, leaving out any bell along the way. IndexedDB is written from then on. A replay long enough to notice shows how far it has come, in turns, and for a game left by closing the page, that Save & Quit brings it back sooner.
 
-A replay is applied once. If it goes differently or won't replay, the player chooses: destroy the game, or continue from its last checkpoint and lose what came after. A game continued that way starts its recording again as `session unrecorded`, and is offered the same choice on every later close. This is the only use of the core's checkpoints, and only the player destroys a game.
+If the replay goes differently or won't replay, the player chooses: destroy the game, or continue from its last checkpoint and lose what came after. A game continued that way starts its recording again as `session unrecorded`, and is offered the same choice on every later close. This is the only use of the core's checkpoints, and only the player destroys a game.
 
 A page that closes or crashes during a replay leaves `/save/resuming`, so the next start asks first. It also asks when another tab is playing in the same mode or there are no locks to tell. There Destroy deletes the game and Recover applies its replay.
 

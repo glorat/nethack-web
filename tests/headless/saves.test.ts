@@ -300,6 +300,7 @@ test("a game whose replay goes differently isn't brought back, so the player is 
   saves.set(file, new TextEncoder().encode(lines.join("\n")));
   const next = await (await Session.start({ ...options, saves, resume: true })).skipText();
   expect(next.resumeFailure).toMatch(/the core's sum is/);
+  expect(next.prompt).toMatchObject({ kind: "yn", query: CANT_REPLAY });
 });
 
 test("a page closed during a replay asks first, and Recover replays it", async () => {
