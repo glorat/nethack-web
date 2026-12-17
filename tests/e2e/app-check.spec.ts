@@ -235,13 +235,11 @@ test("a watched game's chronicle gives chapters to jump to, and a link can open 
   const lines = recording.split("\n");
   const lineOfTurn = (turn: number) => lines.findIndex((l) => new RegExp(`^\\d+ T ${turn}\\b`).test(l)) + 1;
   const game = "3f9c2a7e-5b1d-4c8e-9a62-7d0e4b81c3f5";
-  await page.route("https://europe-west1-nethack-web-server.cloudfunctions.net/{user,publicApi}", (route) => {
-    const request = route.request();
-    if (request.method() === "OPTIONS") return route.fallback();
-    const { method, input } = request.postDataJSON().data;
-    if (method === "watchGame" && input.game === game) return route.fulfill({ json: { result: { recording } }, headers: cors });
-    return route.fallback();
-  });
+  await page.route(`**/v1/games/${game}/recording.txt`, (route) =>
+    route.fulfill({ contentType: "text/plain", body: `${JSON.stringify({ game, uid: "player", lines: lines.length - 1, through: "2026-12-17T00:00:00.000Z" })}\n${recording}` }),
+  );
+  // the game is over, so following it finds nothing more
+  await page.route("https://firestore.googleapis.com/**", (route) => route.abort());
   await page.route(`**/v1/games/${game}/story.json`, (route) =>
     route.fulfill({
       json: {

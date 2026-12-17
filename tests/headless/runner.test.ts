@@ -212,7 +212,7 @@ test("at 16× the turn still moves on the page as the game plays", async () => {
 const DIGS = readFileSync(resolve(__dirname, "golden/archeologist.txt"), "utf8");
 
 /** A runner at full speed that keeps what the page would show, and counts the cores it starts. */
-async function watching(text: string) {
+async function watching(text: string, live = false) {
   let shown = initialState();
   let cores = 0;
   const seen: { progress: ReplayProgress } = { progress: { turn: 0, line: 0, playing: true, seeking: false, ended: null } };
@@ -231,6 +231,8 @@ async function watching(text: string) {
       },
     },
     Infinity,
+    undefined,
+    live,
   );
   running.push(r);
   r.start();
@@ -382,3 +384,47 @@ test("Play during a step plays on past the step's turn", async () => {
   await until(() => seen.progress.turn >= from + 3);
   expect(seen.progress.playing).toBe(true);
 }, 30000);
+
+test("a live replay waits at the end of the lines so far, goes on as more come, and across a save and restore reaches the same end", async () => {
+  const full = await watching(TEXT);
+  await until(() => full.seen.progress.ended !== null, 60000);
+  const end = { turn: full.seen.progress.turn, shown: full.shown() };
+  full.r.stop();
+
+  const lines = TEXT.replace(/\n$/, "").split("\n");
+  // a key well into the first session, and the last line before it ends with a save
+  const cut = lines.findIndex((l, i) => i > 200 && / k /.test(l));
+  const saved = lines.findIndex((l) => / end save/.test(l));
+  const w = await watching(`${lines.slice(0, cut).join("\n")}\n`, true);
+  await until(() => w.r.idle && w.seen.progress.turn > 0);
+  expect(w.seen.progress.ended).toBeNull();
+  const waitedAt = w.seen.progress.turn;
+
+  // up to the save, where the player's core stopped
+  w.r.extend(lines.slice(cut, saved));
+  await until(() => w.seen.progress.ended !== null);
+  expect(w.seen.progress.ended).toEqual({ error: null });
+  expect(w.seen.progress.turn).toBe(FIRST_SESSION_END);
+  expect(w.seen.progress.turn).toBeGreaterThan(waitedAt);
+
+  // the save, and a new session restoring it, which plays the game again to here and on
+  w.r.extend(lines.slice(saved));
+  await until(() => w.seen.progress.ended !== null, 60000);
+  expect(w.seen.progress.ended).toEqual({ error: null });
+  expect({ turn: w.seen.progress.turn, shown: w.shown() }).toEqual(end);
+}, 120000);
+
+test("a live replay given a recording changed before its end plays the new one to where it was", async () => {
+  const lines = TEXT.replace(/\n$/, "").split("\n");
+  const cut = lines.findIndex((l, i) => i > 400 && / k /.test(l));
+  const w = await watching(`${lines.slice(0, cut).join("\n")}\n`, true);
+  await until(() => w.r.idle && w.seen.progress.turn > 0);
+  const turn = w.seen.progress.turn;
+  // cut back to an earlier key, as a game that came back would be
+  const back = lines.findIndex((l, i) => i > 200 && / k /.test(l));
+  w.r.replace(`${lines.slice(0, back).join("\n")}\n`);
+  await until(() => w.r.idle && !w.seen.progress.seeking);
+  expect(w.seen.progress.ended).toBeNull();
+  expect(w.seen.progress.turn).toBeLessThan(turn);
+  expect(w.seen.progress.turn).toBeGreaterThan(0);
+}, 60000);

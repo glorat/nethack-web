@@ -3,7 +3,7 @@
 import { turnBefore } from "../port/recording";
 import { applyEvents, type GameState, initialState } from "../port/state";
 import type { GameEvent, ReplayControl, ReplayMessage, ReplayProgress } from "../protocol";
-import { type BootCore, type CoreSnapshot, never, replay } from "./replayer";
+import { type BootCore, type CoreSnapshot, never, parseLine, type RecordedSession, replay } from "./replayer";
 import { Snapshots } from "./snapshot";
 
 // animations play up to 1×; faster, only what they did shows
@@ -17,6 +17,8 @@ const SEND_EVERY_MS = 30;
 // this many turns: a seek replays at most that far past one
 const SNAPSHOTS = 50;
 const SNAPSHOT_EVERY = 100;
+// said once a session, in the recording's opening lines, which a session added to holds already
+const SKIPPED = new Set(["opt", "rc", "alone"]);
 
 /** Where the page was when a snapshot was taken. */
 interface Shown {
@@ -49,14 +51,19 @@ export class ReplayRunner {
   /** What the page hasn't been sent yet, at speeds that send only now and then. */
   private held: GameEvent[] = [];
   private sent = 0;
-  private readonly snapshots: Snapshots<Shown>;
+  private snapshots: Snapshots<Shown>;
   /** A playing-through from a snapshot that hasn't been loaded yet: what its core does until then isn't the game. */
   private loading = false;
   /** A seek for a step back, which leaves the bar as it is until it arrives. */
   private steppingBack = false;
+  /** The last session of the playing-through under way, which lines added to the recording go on. */
+  private following: RecordedSession | null = null;
+  private lineCount: number;
+  /** A playing-through waiting at the end of the lines so far for more. */
+  private atEdge: (() => void)[] = [];
 
   constructor(
-    private readonly text: string,
+    private text: string,
     /**
      * Boots cores for one playing-through; a new one is asked for at each seek.
      * `current` says whether that playing-through is still wanted, for a core
@@ -66,14 +73,57 @@ export class ReplayRunner {
     private readonly page: RunnerPage,
     private turnsPerSecond: number,
     private readonly bones?: (hash: string) => Uint8Array | undefined,
+    /** The game may still be going on: at the end of its lines, wait for more rather than end. */
+    private readonly live = false,
   ) {
-    const last = Math.max(0, ...[...text.matchAll(/^\d+ T (\d+)\b/gm)].map((m) => Number(m[1])));
-    this.snapshots = new Snapshots(Math.max(SNAPSHOT_EVERY, Math.ceil(last / SNAPSHOTS)));
+    this.snapshots = this.newSnapshots();
+    this.lineCount = linesIn(text);
   }
 
-  /** Nothing more will happen until a control comes: no timer is running, and a pace is waiting for play to go on. */
+  private newSnapshots(): Snapshots<Shown> {
+    return new Snapshots(Math.max(SNAPSHOT_EVERY, Math.ceil(lastTurn(this.text) / SNAPSHOTS)));
+  }
+
+  /** Nothing more will happen until a control or more lines come: no timer is running, and the replay is waiting. */
   get idle(): boolean {
-    return this.sleeping === 0 && this.waiting.length > 0;
+    return this.sleeping === 0 && (this.waiting.length > 0 || this.atEdge.length > 0);
+  }
+
+  /** More of a game still going on, which the replay goes on with. */
+  extend(lines: string[]): void {
+    if (!lines.length) return;
+    this.text += lines.map((l) => `${l}\n`).join("");
+    // a session can't be added to a replay under way, and one that ended has no core left to go on
+    if (!this.following || this.ended || lines.some((l) => /^\d+ session /.test(l))) {
+      if (!this.ended?.error) this.restart();
+      return;
+    }
+    for (const raw of lines) {
+      const line = parseLine(raw, ++this.lineCount);
+      if (!SKIPPED.has(line.tag)) this.following.recorded.push(line);
+    }
+    const waiting = this.atEdge;
+    this.atEdge = [];
+    for (const wake of waiting) wake();
+  }
+
+  /** The game's recording changed before its end, as when it was cut back: plays it again, to where this one was. */
+  replace(text: string): void {
+    this.text = text;
+    this.restart();
+  }
+
+  private restart(): void {
+    this.lineCount = linesIn(this.text);
+    this.snapshots = this.newSnapshots();
+    const to = Math.min(this.turn, lastTurn(this.text));
+    if (to > 0) {
+      // a game that had ended and goes on again, as after a save and restore, plays on with it
+      this.playOnArrival = this.playing || this.ended !== null;
+      this.seekTo = { turn: to };
+      this.playing = false;
+    }
+    this.begin();
   }
 
   start(): void {
@@ -161,12 +211,25 @@ export class ReplayRunner {
       delay: () => this.delay(run),
       bones: this.bones,
       loaded: () => this.loaded(run, from!.extra),
+      more: this.live ? () => this.more(run) : undefined,
     };
-    replay(this.text, this.boot(() => run === this.run), hooks, undefined, from?.snapshot).then(
+    this.following = null;
+    this.lineCount = linesIn(this.text);
+    const follow = (last: RecordedSession) => {
+      if (run === this.run) this.following = last;
+    };
+    replay(this.text, this.boot(() => run === this.run), hooks, follow, from?.snapshot).then(
       () => this.end(run, null),
       (e: unknown) => this.end(run, e instanceof Error ? e.message : String(e)),
     );
     this.progress();
+  }
+
+  /** Waits at the end of the lines so far until more come. */
+  private async more(run: number): Promise<void> {
+    this.send();
+    await new Promise<void>((resolve) => this.atEdge.push(resolve));
+    if (run !== this.run) return never();
   }
 
   /** The snapshot this playing-through began from is loaded: the game is as it was then. */
@@ -296,4 +359,12 @@ export class ReplayRunner {
       progress: { turn: this.turn, line: this.line, playing: this.playing && !this.stepping, seeking: this.seekTo !== null, ended: this.ended },
     });
   }
+}
+
+function linesIn(text: string): number {
+  return text.split("\n").length - 1;
+}
+
+function lastTurn(text: string): number {
+  return Math.max(0, ...[...text.matchAll(/^\d+ T (\d+)\b/gm)].map((m) => Number(m[1])));
 }

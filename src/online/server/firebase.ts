@@ -268,7 +268,6 @@ export const leaderboard = (input: { sentAt: number }) => publicRequest<{ entrie
 export const achievements = () => userRequest<{ achievements: Achievement[] }>("achievements", {});
 
 /** Anyone may ask; the player gets their own game as soon as it ends, and others once it has been scored. */
-export const watchGame = (input: { game: string; sentAt: number }) => publicRequest<{ recording: string } | null>("watchGame", input);
 
 export const seed = (input: { game: string; turn: number; inject?: boolean; sentAt: number }) =>
   userRequest<{ seed: number; now: number; validTurns: number; askAheadTurns: number }>("seed", input);
@@ -290,3 +289,27 @@ export async function writeBatch(game: string, id: string, lines: string, sentAt
     throw e;
   }
 }
+
+/**
+ * Calls `batches` with each batch of the player's game that arrives after `after`, as it's written, until the answer
+ * is called. The full Firestore client, which can listen, is loaded only for this.
+ */
+export async function followBatches(uid: string, game: string, after: string, batches: (batches: { id: string; lines: string }[]) => void): Promise<() => void> {
+  const live = await import("firebase/firestore");
+  const firestore = live.getFirestore(app);
+  if (import.meta.env.DEV && !followingEmulator) {
+    followingEmulator = true;
+    live.connectFirestoreEmulator(firestore, "127.0.0.1", 8299);
+  }
+  const since = live.query(live.collection(firestore, `users/${uid}/games/${game}/batches`), live.where("receivedAt", ">", live.Timestamp.fromDate(new Date(after))));
+  return live.onSnapshot(
+    since,
+    (snapshot) => {
+      const added = snapshot.docChanges().filter((c) => c.type === "added");
+      if (added.length) batches(added.map((c) => ({ id: c.doc.id, lines: String(c.doc.get("lines")) })));
+    },
+    (e) => console.warn("stopped following the game", e),
+  );
+}
+
+let followingEmulator = false;
