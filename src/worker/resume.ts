@@ -10,7 +10,6 @@ import {
   parseRecording,
   type RecordedSession,
   replay,
-  ReplayError,
   type ReplayHooks,
   type ReplayHost,
   writeSaveFiles,
@@ -157,20 +156,6 @@ export function paceTurns(turn?: (turn: number) => void): ReplayHooks["pace"] {
   };
 }
 
-/**
- * Plays `text` through `play`, and if it goes differently and `cutBack`, once more up to the last line known good.
- * Rejects if it can't, there's no such line, or that fails too.
- */
-export async function resumeToLastGood(text: string, play: (text: string) => Promise<void>, cutBack: boolean): Promise<void> {
-  try {
-    await play(text);
-  } catch (e) {
-    if (!cutBack || !(e instanceof ReplayError) || !e.lastGood) throw e;
-    console.warn("went back to the last good point of the game", e);
-    await play(`${text.split("\n").slice(0, e.lastGood).join("\n")}\n`);
-  }
-}
-
 /** The host for the core that carries on: hides the replay, then shows the player where it got to. */
 export function resumedHost(
   replayed: ReplayHost,
@@ -179,9 +164,8 @@ export function resumedHost(
   flush: () => void,
 ): ResumedHost {
   return new ResumedHost(replayed, () => {
-    const cut = recorder.carryOn(text, replayed.status);
+    recorder.carryOn(text, replayed.status);
     flush();
-    if (cut) recorder.post([{ type: "message", text: "Your latest moves couldn't be brought back, so your game has gone back a little.", attr: 0 }]);
     return recorder;
   });
 }
@@ -201,14 +185,12 @@ export interface ResumeHere {
   show(events: GameEvent[]): void;
   /** Each turn the replay begins, before the player takes over. */
   turn?(turn: number): void;
-  /** Whether a game that goes differently goes back to its last good line, as an offline game does. */
-  cutBack: boolean;
 }
 
-/** Brings the game in `text` back unseen, going back to its last good line if it must. Rejects if it can't. */
-export function resumeUnseen(text: string, here: ResumeHere): Promise<void> {
+/** Brings the game in `text` back unseen. Rejects if it can't. */
+export async function resumeUnseen(text: string, here: ResumeHere): Promise<void> {
   let held = new HeldEvents();
-  return resumeToLastGood(text, async (text) => resumeGame(
+  return resumeGame(
     text,
     {
       bones: here.bones,
@@ -226,5 +208,5 @@ export function resumeUnseen(text: string, here: ResumeHere): Promise<void> {
     },
     (events) => held.add(events),
     here.turn,
-  ), here.cutBack);
+  );
 }

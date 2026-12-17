@@ -5,7 +5,7 @@ import { offlineWorker } from "../offline/worker";
 import { onlineWorker } from "../online/worker";
 import type { WorkerMode } from "./mode";
 import { ReplayRunner } from "./replay-runner";
-import { type BootCore, never, replay, ReplayError, saveFiles, writeSaveFiles } from "./replayer";
+import { type BootCore, never, replay, saveFiles, writeSaveFiles } from "./replayer";
 import { Shadow } from "./shadow";
 import { CONFIG_FILE, Game, type Input } from "./game";
 import { BonesDb } from "../offline/bones";
@@ -237,7 +237,6 @@ async function start({ assetBase, options, config, shadowed, authority }: StartO
           send({ type: "events", events: [...events, { type: "coming_back", progress: null }] });
         },
         turn: progress.turn,
-        cutBack: mode.keptHere,
       });
     } catch (e) {
       progress.done();
@@ -279,13 +278,7 @@ async function start({ assetBase, options, config, shadowed, authority }: StartO
 
   const comeBack = async (text: string) => {
     if (!/(?:^|\n)\d+ end save\n$/.test(text)) return resume(text, "");
-    try {
-      await restoreSaved(text);
-    } catch (e) {
-      if (!mode.keptHere || !(e instanceof ReplayError) || !e.lastGood) throw e;
-      console.warn("went back to the last good point of the game", e);
-      await resume(`${text.split("\n").slice(0, e.lastGood).join("\n")}\n`, "");
-    }
+    await restoreSaved(text);
   };
 
   send({ type: "events", events: [{ type: "ready" }] });

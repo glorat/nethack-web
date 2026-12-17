@@ -289,44 +289,17 @@ test("a recording missing a chunk isn't replayed", async () => {
   expect(next.prompt).toMatchObject({ kind: "yn", query: CANT_REPLAY });
 });
 
-async function cutBack(tamper: (lines: string[], at: number) => void, turns = "s".repeat(8)) {
+test("a game whose replay goes differently isn't brought back, so the player is asked what to do with it", async () => {
   const { third, options } = await leftOpen();
-  await third.send(turns);
+  await third.send("s".repeat(8));
   const saves = new Map(third.persisted);
   const [file] = [...saves.keys()].filter((k) => k.startsWith("replay/"));
   const lines = new TextDecoder().decode(saves.get(file)).split("\n");
   const at = lines.findLastIndex((l) => / T \d+ /.test(l));
-  tamper(lines, at);
+  lines[at] = lines[at].replace(/ \w{4}$/, /0000$/.test(lines[at]) ? " 0001" : " 0000");
   saves.set(file, new TextEncoder().encode(lines.join("\n")));
   const next = await (await Session.start({ ...options, saves, resume: true })).skipText();
-  return { next, file, at, lines };
-}
-
-test("a game whose replay fails a sum comes back from the last one that passed, and says so", async () => {
-  const { next, file, at, lines } = await cutBack((l, at) => {
-    l[at] = l[at].replace(/ \w{4}$/, /0000$/.test(l[at]) ? " 0001" : " 0000");
-  });
-  expect(next.resumeFailure).toBeNull();
-  expect(next.messages.some((t) => /couldn't be brought back, so your game has gone back/.test(t))).toBe(true);
-  const turn = (t: string) => Number(/ T (\d+) /.exec(t)![1]);
-  expect(Number(next.state.status.BL_TIME?.text)).toBe(turn(lines[lines.slice(0, at).findLastIndex((l) => / T \d+ /.test(l))]));
-  await next.send("s");
-  const kept = new TextDecoder().decode(next.persisted.get(file));
-  expect(kept).not.toContain(lines[at]);
-  expect(kept).toMatch(/ back /);
-  // the game cut back replays, whole
-  expect((await replayRecording(kept)).error).toBeNull();
-});
-
-test("a game whose replay fails a full check goes back past the sums, to the last full check", async () => {
-  const { next, lines } = await cutBack((l) => {
-    const at = l.findLastIndex((x) => / = /.test(x));
-    l[at] = l[at].replace(/"HP":"\d+"/, '"HP":"999"');
-  });
-  expect(next.resumeFailure).toBeNull();
-  expect(next.messages.some((t) => /couldn't be brought back, so your game has gone back/.test(t))).toBe(true);
-  const full = lines.filter((l) => / = /.test(l));
-  expect(next.state.status.BL_TIME?.text).toBe(/ = (\d+) /.exec(full.at(-2)!)![1]);
+  expect(next.resumeFailure).toMatch(/the core's sum is/);
 });
 
 test("a page closed during a replay asks first, and Recover replays it", async () => {

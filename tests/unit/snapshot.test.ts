@@ -24,7 +24,7 @@ function snapshot(at: number, bytes: number[], file = "a"): CoreSnapshot {
     files: new Map([["level", new TextEncoder().encode(file)]]),
     open: [],
     game: {} as CoreSnapshot["game"],
-    host: { at, clock: null, status: {}, closed: false, passed: { full: 0, any: 0 } },
+    host: { at, clock: null, status: {}, closed: false },
   };
 }
 
