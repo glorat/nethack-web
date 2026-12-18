@@ -54,7 +54,7 @@ Seeds to inject follow the server's timetable, which the recording holds. The fi
 
 ## Replaying
 
-`src/worker/replayer.ts` plays a recording again. Each session runs on a fresh core whose host answers from the recording and checks each `T`, `=` and `end` against the core. Every line is read once before the replay starts, so a malformed line fails the recording at once. After that only where each line starts is kept, so a replay needs little more memory than the recording's text. A restore starts from the files the replay itself saved. The replay stops at the line where the game went differently.
+`src/worker/replayer.ts` plays a recording again. Each session runs on a fresh core whose host answers from the recording and checks each `T`, `=` and `end` against the core. Every line is read once before the replay starts, or as it arrives for a recording still being written (`more`), so a malformed line fails the recording there. After that only where each line starts is kept, so a replay needs little more memory than the recording's text. A restore starts from the files the replay itself saved. The replay stops at the line where the game went differently.
 
 The server's replay ends a game at its first wait with the game over, as at the questions after a death (`endAtGameOver`). It answers the rest as cancelled and reads no more of the recording, as nothing the player answers there changes the game's result, so a game is scored from the lines up to there.
 
@@ -87,7 +87,7 @@ The web build reads the high score list only to rank a finished game, so a repla
 
 ## Watching a recording
 
-In the browser, `/offline/watch/` plays the last finished offline game, and `/online/watch/?game=…` any online game, finished or still being played: the recording as the server has it, then each batch its player writes after the last in it, as it's written, for as long as the page is open (`src/online/follow.ts`). At the end of the lines so far the replay waits for more. One that starts a new session, as after a save and restore, plays the game again to where it was. Each offline game over replaces the last one's recording, and the end screen offers a button for it. A recording that won't play, such as a corrupted one, is shown as no longer available. `src/worker/replay-runner.ts` plays it at a chosen number of turns a second, without the prompts the player answered, so the map stays in view. Faster than 1×, it sends the page what happened about every 30 ms, without the bells, so the browser keeps up with the map. It seeks out of sight: to a later point, on from where it is; to an earlier one, from the last snapshot of the core before it. It takes a snapshot every 100 turns as it plays, or further apart in a long game, so there are about 50 at most (`src/worker/snapshot.ts`). A fresh core for the snapshot's session plays to its first command key, takes up the snapshot there, and goes on (`ReplayHost.load` in `replayer.ts`). A step back is a seek to the turn before. The page stays as it was until that seek arrives.
+`/offline/watch/` plays the last finished offline game, and `/online/watch/?game=…` any online game, finished or still being played. `src/worker/replay-runner.ts` plays it without the prompts the player answered. It seeks back from a snapshot of the core taken at a command-key wait: a fresh core for the snapshot's session plays to its first command key and takes up the snapshot there (`ReplayHost.load` in `replayer.ts`).
 
 ## Shadowing a game
 
