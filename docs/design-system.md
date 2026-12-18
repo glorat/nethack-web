@@ -87,6 +87,7 @@ This covers all text we write, on the landing pages and in the game's interface.
 - **Did a doubt choose it, or did a feature list?** Something being true and ours is not a reason to say it. Start from what the reader doubts, not from what the site has.
 - **Does the page already show it?** Don't tell what a picture, a label or the layout already shows. Words go to what can't be seen.
 - **Would the reader miss it if it were cut?** If not, cut it.
+- **Can it be said in fewer words?** Cut every word that doesn't change the meaning.
 - **Is it already said on this page?** Say each fact once, in the place the reader looks for it.
 - **Is it true for every player?** It must hold on every device, browser and mode, and with the default options as well as the ones the reporting player had. A claim may stand with rare exceptions only if a player who meets one can find it explained in the help. Otherwise claim less.
 - **Is it about the player or the system?** Say what the player gets and can do, never how it works underneath.
