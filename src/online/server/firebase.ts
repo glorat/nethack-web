@@ -288,10 +288,7 @@ export async function writeBatch(game: string, id: string, lines: string, sentAt
   }
 }
 
-/**
- * Calls `batches` with the player's game's batches from line `from` on, those there now and each as it's written, until
- * the answer is called, or `failed` once if it can't go on. The full Firestore client, which can listen, is loaded only for this.
- */
+/** `followBatches` in `api.ts`. The full Firestore client, which can listen, is loaded only for this. */
 export async function followBatches(
   uid: string,
   game: string,

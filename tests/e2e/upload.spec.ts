@@ -863,7 +863,7 @@ test("a game watched before its player's first lines are saved plays once they a
   // as the server answers before any line is written
   await watcher.route(`**/v1/games/${game}/recording.txt`, async (route) => {
     const { uid } = JSON.parse((await (await route.fetch()).text()).split("\n")[0]!) as { uid: string };
-    await route.fulfill({ contentType: "text/plain", body: `${JSON.stringify({ game, uid, finished: false })}\n` });
+    await route.fulfill({ contentType: "text/plain", body: `${JSON.stringify({ game, uid })}\n` });
   });
   await watcher.goto(`/online/watch/?game=${game}`);
   await pass(page, 3);

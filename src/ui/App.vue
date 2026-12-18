@@ -95,7 +95,7 @@ function movedTo(line: number | null): void {
 
 // the address asks for a replay, in place of playing: of the last finished game here, or of an online game from the server
 const watched = PLACE.mode === "online" && PLACE.page === "watch" ? watchedGame(location.search) : null;
-/** `follow`: the uid an online game still being played has its batches under. `unwatchable`: why there's no `text`. */
+/** `follow`: the uid an online game has its batches under, to follow it by. `unwatchable`: why there's no `text`. */
 const replay = shallowRef<{ text: string | null; loading?: boolean; follow?: string; unwatchable?: "missing" | "too long" } | null>(
   props.handedOver !== undefined ? { text: props.handedOver } : PLACE.page !== "watch" ? null : PLACE.mode === "online" ? { text: null, loading: !!watched } : { text: lastGame() },
 );
@@ -109,7 +109,7 @@ if (watched && props.handedOver === undefined)
       else {
         // one just started has nothing to play until its player's first lines are written
         const text = found.text || (await firstLines(watched, found.uid));
-        replay.value = found.finished ? { text } : { text, follow: found.uid };
+        replay.value = { text, follow: found.uid };
       }
     })
     .catch((e: unknown) => {

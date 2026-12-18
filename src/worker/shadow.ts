@@ -4,8 +4,6 @@ import type { ShadowStatus } from "../protocol";
 import type { NetHackModule } from "./memory";
 import { type BootCore, parseLine, type RecordedSession, replay, saveFiles, SESSION_SETUP } from "./replayer";
 
-// said once a session, in the recording's opening lines
-
 export class Shadow {
   private beforeText = "";
   /** Lines the core mustn't have yet: it might run past the end of them before the rest come. */

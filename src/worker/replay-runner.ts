@@ -74,16 +74,12 @@ export class ReplayRunner {
     /** The game may still be going on: at the end of its lines, wait for more rather than end. */
     private readonly live = false,
   ) {
-    this.snapshots = this.newSnapshots();
+    this.snapshots = new Snapshots(this.snapshotEvery());
     this.lineCount = linesIn(text);
   }
 
   private snapshotEvery(): number {
     return Math.max(SNAPSHOT_EVERY, Math.ceil((lastTurnIn(this.text) ?? 0) / SNAPSHOTS));
-  }
-
-  private newSnapshots(): Snapshots<Shown> {
-    return new Snapshots(this.snapshotEvery());
   }
 
   /** Nothing more will happen until a control or more lines come: no timer is running, and the replay is waiting. */
@@ -121,9 +117,9 @@ export class ReplayRunner {
     for (const wake of waiting) wake();
   }
 
+  /** Plays the recording again to where this one was, from the nearest snapshot, which lines added later leave as they were. */
   private restart(): void {
     this.lineCount = linesIn(this.text);
-    this.snapshots = this.newSnapshots();
     // a seek under way goes on to where it was going
     if (this.seekTo === null) {
       const to = Math.min(this.turn, lastTurnIn(this.text) ?? 0);
@@ -134,7 +130,7 @@ export class ReplayRunner {
         this.playing = false;
       }
     }
-    this.begin();
+    this.begin((this.seekTo && this.snapshots.before(this.seekTo, (shown) => shown.line)) ?? undefined);
   }
 
   start(): void {
@@ -207,6 +203,7 @@ export class ReplayRunner {
 
   private begin(from?: { snapshot: CoreSnapshot; extra: Shown }): void {
     const run = ++this.run;
+    this.atEdge = [];
     this.turn = from?.extra.turn ?? 0;
     this.line = from?.extra.line ?? 0;
     this.stepping = false;
@@ -238,6 +235,11 @@ export class ReplayRunner {
 
   /** Waits at the end of the lines so far until more come. */
   private async more(run: number): Promise<void> {
+    // a seek past the lines so far stops where they end
+    if (this.seekTo !== null) {
+      this.arrive();
+      this.progress();
+    }
     this.send();
     await new Promise<void>((resolve) => this.atEdge.push(resolve));
     if (run !== this.run) return never();

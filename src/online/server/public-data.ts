@@ -96,8 +96,6 @@ export async function loadLive(): Promise<Live> {
 export interface ArchivedRecording {
   /** The player's uid, under which the game's batches are. */
   uid: string;
-  /** False for one over the budget, whose end isn't known. */
-  finished: boolean;
   /** Too long for the server to give, so there's no recording. */
   overBudget: boolean;
   /** Empty for a game whose player hasn't written any of it yet. */
@@ -111,9 +109,7 @@ export async function loadRecording(game: string): Promise<ArchivedRecording | n
   if (!response.ok) throw new Error(`the game's recording answered ${response.status}`);
   const all = await response.text();
   const end = all.indexOf("\n");
-  const head = JSON.parse(end < 0 ? all : all.slice(0, end)) as { uid?: unknown; finished?: unknown; overBudget?: unknown };
+  const head = JSON.parse(end < 0 ? all : all.slice(0, end)) as { uid?: unknown; overBudget?: unknown };
   if (typeof head.uid !== "string") throw new Error("the game's recording came without its player");
-  if (head.overBudget === true) return { uid: head.uid, finished: false, overBudget: true, text: "" };
-  if (typeof head.finished !== "boolean") throw new Error("the game's recording came without saying whether it has ended");
-  return { uid: head.uid, finished: head.finished, overBudget: false, text: end < 0 ? "" : all.slice(end + 1) };
+  return { uid: head.uid, overBudget: head.overBudget === true, text: end < 0 ? "" : all.slice(end + 1) };
 }

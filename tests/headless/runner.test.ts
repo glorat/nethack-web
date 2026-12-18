@@ -443,3 +443,14 @@ test("a live replay passes over an empty line, and stops at one it can't read", 
   await until(() => w.seen.progress.ended !== null);
   expect(w.seen.progress.ended!.error).toBeTruthy();
 }, 60000);
+
+test("a seek past the lines so far of a live replay stops where they end", async () => {
+  const lines = TEXT.replace(/\n$/, "").split("\n");
+  const cut = lines.findIndex((l, i) => i > 200 && / k /.test(l) && / T /.test(lines[i - 1]!));
+  const w = await watching(`${lines.slice(0, 120).join("\n")}\n`, true);
+  await until(() => w.r.idle && w.seen.progress.turn > 0);
+  w.r.extend(lines.slice(120, cut));
+  w.r.control({ action: "seek", turn: 100_000 });
+  await until(() => w.r.idle && !w.seen.progress.seeking);
+  expect(w.seen.progress.turn).toBe(Math.max(...lines.slice(0, cut).flatMap((l) => /^\d+ T (\d+)/.exec(l)?.[1] ?? []).map(Number)));
+}, 60000);
