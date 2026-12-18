@@ -243,8 +243,8 @@ export interface ReplayProgress {
   playing: boolean;
   /** Going ahead to a turn without showing the way. */
   seeking: boolean;
-  /** Where the replay stopped: at the recording's end, or where the game went differently. */
-  ended: null | { error: string | null };
+  /** Why the replay can't go on, such as where the game went differently; null while it can. */
+  error: string | null;
 }
 
 export type ReplayControl =

@@ -20,16 +20,15 @@ const emit = defineEmits<{
 const chapters = computed(() => props.chapters ?? []);
 // the last one the replay has gone past
 const current = computed(() => {
-  const { line, ended } = props.progress;
-  return chapters.value.reduce((at, c, i) => (c.line < line || (ended && !ended.error) ? i : at), -1);
+  const { line } = props.progress;
+  return chapters.value.reduce((at, c, i) => (c.line < line ? i : at), -1);
 });
-const playLabel = computed(() => (props.progress.playing ? "Pause" : props.progress.ended ? "Play Again" : "Play"));
-const playLabels = computed(() => (playLabel.value === "Play Again" ? ["Play Again"] : ["Play", "Pause"]));
+const playLabel = computed(() => (props.progress.playing ? "Pause" : "Play"));
 const stepBack = () => props.control({ action: "back" });
 const stepOn = () => props.control({ action: "step" });
 const playOrPause = () => props.control({ action: props.progress.playing ? "pause" : "play" });
 const canStepBack = computed(() => !props.progress.seeking && props.progress.turn > 1);
-const canStepOn = computed(() => !props.progress.seeking && !props.progress.ended);
+const canStepOn = computed(() => !props.progress.seeking && !props.progress.error);
 
 /** A key for the replay, unless what has focus uses it: the slider and speed menu their arrows, a button its Space. */
 const replayKey = (e: KeyboardEvent): (() => void) | null => {
@@ -82,8 +81,8 @@ const go = (chapter: ReplayChapter) => {
       <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5" /></svg>
     </button>
     <button class="replay-play" :title="`${playLabel} (Space)`" aria-keyshortcuts="Space" :disabled="progress.seeking" @click="playOrPause">
-      <!-- Play and Pause share a width; Play Again, at the recording's end, takes its own -->
-      <span v-for="l in playLabels" :key="l" :class="{ unshown: l !== playLabel }">{{ l }}</span>
+      <!-- Play and Pause share a width -->
+      <span v-for="l in ['Play', 'Pause']" :key="l" :class="{ unshown: l !== playLabel }">{{ l }}</span>
     </button>
     <button class="replay-step" aria-label="Step a turn" title="Step a turn (→)" aria-keyshortcuts="ArrowRight" :disabled="!canStepOn" @click="stepOn">
       <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5" /></svg>
@@ -118,8 +117,7 @@ const go = (chapter: ReplayChapter) => {
       of {{ lastTurn }}
     </form>
     <button v-else ref="turnButton" class="replay-turn" title="Go to a turn" @click="typeTurn">{{ progress.seeking ? "Going to turn…" : `Turn ${progress.turn} of ${lastTurn}` }}</button>
-    <span v-if="progress.ended?.error" class="replay-error">This replay is no longer available.</span>
-    <span v-if="progress.ended && !progress.ended.error" class="replay-done">End of the recording</span>
+    <span v-if="progress.error" class="replay-error">This replay is no longer available.</span>
     <span class="replay-spacer" />
     <button @click="emit('download')">Download</button>
     <button @click="emit('exit')">Exit Replay</button>

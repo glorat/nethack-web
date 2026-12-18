@@ -2,8 +2,8 @@
 // the way: on from where it is to a later point, or from the last snapshot of the core before the point.
 import { lastTurnIn, turnBefore } from "../port/recording";
 import { applyEvents, type GameState, initialState } from "../port/state";
-import type { GameEvent, ReplayControl, ReplayMessage, ReplayProgress } from "../protocol";
-import { type BootCore, type CoreSnapshot, never, Recording, replay } from "./replayer";
+import type { GameEvent, ReplayControl, ReplayMessage } from "../protocol";
+import { type BootCore, type CoreSnapshot, never, Recording, Replay } from "./replayer";
 import { Snapshots } from "./snapshot";
 
 // animations play up to 1×; faster, only what they did shows
@@ -43,7 +43,7 @@ export class ReplayRunner {
   private turn = 0;
   private line = 0;
   private state = initialState();
-  private ended: ReplayProgress["ended"] = null;
+  private error: string | null = null;
   /** Paces waiting for play to go on, woken by any control, each checking whether it's still wanted. */
   private waiting: (() => void)[] = [];
   private yielded = 0;
@@ -96,7 +96,7 @@ export class ReplayRunner {
     try {
       this.recording?.push(lines);
     } catch (e) {
-      this.end(this.run, e instanceof Error ? e.message : String(e));
+      this.fail(this.run, e instanceof Error ? e.message : String(e));
     }
   }
 
@@ -116,10 +116,6 @@ export class ReplayRunner {
     this.sendHeld();
     switch (control.action) {
       case "play":
-        if (this.ended) {
-          this.seekTo = null;
-          this.begin();
-        }
         this.playing = true;
         this.stepping = false;
         break;
@@ -129,7 +125,7 @@ export class ReplayRunner {
         this.playOnArrival = false;
         break;
       case "step":
-        if (this.ended || this.steppingBack) return;
+        if (this.error || this.steppingBack) return;
         this.playOnArrival = false;
         this.stepping = true;
         this.playing = true;
@@ -165,7 +161,7 @@ export class ReplayRunner {
     const ahead = "line" in to ? to.line > this.line : to.turn > this.turn;
     const further = from && ("line" in to ? from.extra.line > this.line : from.extra.turn > this.turn);
     // on from where it is, unless a snapshot is nearer
-    if (this.ended || this.loading || !ahead || further) this.begin(from ?? undefined);
+    if (this.error || this.loading || !ahead || further) this.begin(from ?? undefined);
   }
 
   private begin(from?: { snapshot: CoreSnapshot; extra: Shown }): void {
@@ -177,7 +173,7 @@ export class ReplayRunner {
     this.loading = !!from;
     // the page has the game's frame up already; the cores' own start-up comes as events
     this.state = from?.extra.state ?? { ...initialState(), started: true };
-    this.ended = null;
+    this.error = null;
     // a seek leaves the page as it is until it arrives
     if (this.seekTo === null) this.page.replay({ type: "replay_state", state: this.state });
     const hooks = {
@@ -188,14 +184,14 @@ export class ReplayRunner {
       loaded: () => this.loaded(run, from!.extra),
       waiting: () => this.edge(run),
     };
-    const failed = (e: unknown) => this.end(run, e instanceof Error ? e.message : String(e));
+    const failed = (e: unknown) => this.fail(run, e instanceof Error ? e.message : String(e));
     try {
       this.recording = new Recording();
       this.recording.push(linesOf(this.text));
     } catch (e) {
       return failed(e);
     }
-    replay(this.recording, this.boot(() => run === this.run), hooks, from?.snapshot).then(() => this.end(run, null), failed);
+    void new Replay(this.recording, this.boot(() => run === this.run), hooks, from?.snapshot).failed.catch(failed);
     this.progress();
   }
 
@@ -299,16 +295,17 @@ export class ReplayRunner {
   private arrive(): void {
     this.seekTo = null;
     this.steppingBack = false;
-    this.playing = this.playOnArrival && !this.ended;
+    this.playing = this.playOnArrival && !this.error;
     this.playOnArrival = false;
     this.page.replay({ type: "replay_state", state: this.state });
   }
 
-  private end(run: number, error: string | null): void {
+  /** The replay can't go on, as where the game went differently. */
+  private fail(run: number, error: string): void {
     if (run !== this.run) return;
     if (this.seekTo !== null) this.arrive();
-    if (error) console.warn("the replay stopped", error);
-    this.ended = { error };
+    console.warn("the replay stopped", error);
+    this.error = error;
     this.playing = false;
     this.stepping = false;
     this.progress();
@@ -327,7 +324,7 @@ export class ReplayRunner {
   }
 
   private progress(): void {
-    if (this.seekTo !== null || !this.playing || this.ended || this.turnsPerSecond <= ANIMATE_UP_TO) this.send();
+    if (this.seekTo !== null || !this.playing || this.error || this.turnsPerSecond <= ANIMATE_UP_TO) this.send();
   }
 
   private sendProgress(): void {
@@ -335,7 +332,7 @@ export class ReplayRunner {
     this.page.replay({
       type: "replay_progress",
       // the page shows a step as paused throughout
-      progress: { turn: this.turn, line: this.line, playing: this.playing && !this.stepping, seeking: this.seekTo !== null, ended: this.ended },
+      progress: { turn: this.turn, line: this.line, playing: this.playing && !this.stepping, seeking: this.seekTo !== null, error: this.error },
     });
   }
 }

@@ -220,7 +220,7 @@ test("a game swept during and after play can be rebuilt from its archive and rep
   await page.goto("/offline/watch/");
   const bar = page.getByRole("toolbar", { name: "Replay" });
   await bar.getByLabel("Speed").selectOption({ label: "Max" });
-  await expect(bar).toContainText("End of the recording", { timeout: 20_000 });
+  await expect(bar.locator(".replay-turn")).toHaveText(/^Turn (\d+) of \1$/, { timeout: 20_000 });
   await expect(bar).not.toContainText("no longer available");
 });
 
@@ -253,7 +253,7 @@ test("a whole game can be rebuilt from the server and replayed", async ({ page }
   await page.goto("/offline/watch/");
   const bar = page.getByRole("toolbar", { name: "Replay" });
   await bar.getByLabel("Speed").selectOption({ label: "Max" });
-  await expect(bar).toContainText("End of the recording", { timeout: 20_000 });
+  await expect(bar.locator(".replay-turn")).toHaveText(/^Turn (\d+) of \1$/, { timeout: 20_000 });
   await expect(bar).not.toContainText("no longer available");
 });
 

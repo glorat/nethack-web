@@ -112,7 +112,7 @@ if (watched && props.handedOver === undefined)
       console.warn("couldn't fetch the game to watch", e);
       replay.value = { text: null };
     });
-const replayProgress = shallowRef<ReplayProgress>({ turn: 0, line: 0, playing: true, seeking: false, ended: null });
+const replayProgress = shallowRef<ReplayProgress>({ turn: 0, line: 0, playing: true, seeking: false, error: null });
 const replaySpeed = ref(REPLAY_SPEEDS[0].turnsPerSecond);
 const replayLastTurn = computed(() => (replay.value?.text && lastTurnIn(replay.value.text)) || 0);
 /** The game's recording, once it has ended. */

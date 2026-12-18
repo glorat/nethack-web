@@ -3249,7 +3249,7 @@ test("a finished game can be replayed from its end screen or its address, reload
   expect(await readFile((await file.path())!, "utf8")).toMatch(/^\d+ nhrec 1\n\d+ session new /);
   await expect(page.locator(".overlay-note")).toBeHidden();
   await bar.getByLabel("Speed").selectOption({ label: "Max" });
-  await expect(bar).toContainText("End of the recording", { timeout: 20000 });
+  await expect(bar.locator(".replay-turn")).toHaveText(/^Turn (\d+) of \1$/, { timeout: 20000 });
   await expect(bar).not.toContainText("no longer available");
   await expect(page.locator(".messages")).toContainText(/Really quit without saving\?/);
   // a replay is watched, not played: the game over screen of the game it replays doesn't come up
@@ -3305,7 +3305,7 @@ test("a finished game can be replayed from its end screen or its address, reload
   await page.reload();
   const again = page.getByRole("toolbar", { name: "Replay" });
   await again.getByLabel("Speed").selectOption({ label: "Max" });
-  await expect(again).toContainText("End of the recording", { timeout: 20000 });
+  await expect(again.locator(".replay-turn")).toHaveText(/^Turn (\d+) of \1$/, { timeout: 20000 });
 
   // an upgrade or corruption: the game goes differently from its recording
   await page.evaluate(() => {
@@ -3326,12 +3326,12 @@ test("a replay sent back from its end to before a save and a dig down plays on t
   await page.goto("/offline/watch/");
   const bar = page.getByRole("toolbar", { name: "Replay" });
   await bar.getByLabel("Speed").selectOption({ label: "Max" });
-  await expect(bar).toContainText("End of the recording", { timeout: 20000 });
+  await expect(bar.locator(".replay-turn")).toHaveText(/^Turn (\d+) of \1$/, { timeout: 20000 });
   const end = await page.locator(".messages").innerText();
   await bar.getByLabel("Turn", { exact: true }).fill("150");
   await expect(bar).toContainText("Turn 150 of");
   await bar.getByRole("button", { name: "Play", exact: true }).click();
-  await expect(bar).toContainText("End of the recording", { timeout: 20000 });
+  await expect(bar.locator(".replay-turn")).toHaveText(/^Turn (\d+) of \1$/, { timeout: 20000 });
   await expect(bar).not.toContainText("no longer available");
   expect(await page.locator(".messages").innerText()).toBe(end);
 });
@@ -3379,7 +3379,7 @@ test("a replay at 1× shows the game, not the prompts the player answered", asyn
       if (document.querySelector('[role="dialog"], [role="alertdialog"]')) w.dialogsShown++;
     }).observe(document.body, { childList: true, subtree: true });
   });
-  await expect(bar).toContainText("End of the recording", { timeout: 20000 });
+  await expect(bar.locator(".replay-turn")).toHaveText(/^Turn (\d+) of \1$/, { timeout: 20000 });
   await expect(page.locator(".messages")).toContainText(/Really quit without saving\?/);
   expect(await page.evaluate(() => (window as unknown as { dialogsShown: number }).dialogsShown)).toBe(0);
 });
@@ -3405,7 +3405,7 @@ test("a finished game the browser won't keep still replays from its end screen, 
   await page.getByRole("dialog", { name: "The game is over" }).getByRole("button", { name: "Replay" }).click();
   const bar = page.getByRole("toolbar", { name: "Replay" });
   await bar.getByLabel("Speed").selectOption({ label: "Max" });
-  await expect(bar).toContainText("End of the recording", { timeout: 20000 });
+  await expect(bar.locator(".replay-turn")).toHaveText(/^Turn (\d+) of \1$/, { timeout: 20000 });
   await expect(page.locator(".messages")).toContainText(/Really quit without saving\?/);
 
   // nothing kept to come back to

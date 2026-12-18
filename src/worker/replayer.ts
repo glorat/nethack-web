@@ -399,7 +399,7 @@ export class ReplayHost implements GameHost {
     private readonly start = new Map<string, Uint8Array>(),
     /** A snapshot to take up at the session's first command key, rather than play on from the start. */
     private loading: CoreSnapshot | null = null,
-    /** The recording the session is in, if it may still grow. */
+    /** The recording the session is in, if more lines may be pushed to it. */
     private readonly recording?: Recording,
   ) {
     void this.failure.catch(() => {});
@@ -470,7 +470,6 @@ export class ReplayHost implements GameHost {
     let ahead = this.at;
     let line = this.session.recorded.get(ahead);
     while (line && line.tag !== "now" && MARKS.has(line.tag)) line = this.session.recorded.get(++ahead);
-    if (!line && this.open) return this.held(() => this.now());
     if (line?.tag === "now") {
       const line = this.take("now") as Line | null;
       if (line) this.clock = Number(line.rest);
@@ -542,7 +541,7 @@ export class ReplayHost implements GameHost {
         if (this.guard(() => this.mark(line), line) === null) break;
       }
       if (this.done) return never();
-      if (this.session.recorded.get(this.at) || !this.open) break;
+      if (this.session.recorded.get(this.at) || this.complete) break;
       // held at the end of the lines pushed so far, showing the turn they reach
       if (turn !== undefined && !this.loading) {
         await this.paced(turn, request);
@@ -568,9 +567,9 @@ export class ReplayHost implements GameHost {
     }
   }
 
-  /** More lines may be pushed to the recording. */
-  private get open(): boolean {
-    return !!this.recording;
+  /** The session's lines are all there: no more can come once another session follows it. */
+  private get complete(): boolean {
+    return !this.recording || !!this.recording.sessions[this.index + 1];
   }
 
   /** A request that reached the end of the lines pushed so far, asked again once more are pushed. */
@@ -648,7 +647,7 @@ export class ReplayHost implements GameHost {
       if (this.done) return null;
       const line = this.session.recorded.get(this.at);
       if (!line) {
-        if (this.open) return this.held(() => this.take(...tags));
+        if (!this.complete) return this.held(() => this.take(...tags));
         this.stopWith("out");
         return null;
       }
@@ -771,51 +770,83 @@ export type BootCore = (
 ) => Promise<void>;
 
 /**
- * Plays the whole recording, session by session. Rejects with a ReplayError
- * where the game goes differently from how it was recorded. Resolves with the
- * files a last session that ended left behind. Where an open recording's lines
- * run out, the core's request is held until more are pushed.
+ * A replay as a state machine: lines pushed to its recording move it on, a session at a time, and a request from the
+ * core that reaches the end of the lines so far is held until more are pushed. What a replay has come to is read from
+ * its state: `files`, and `failed`, which rejects with a ReplayError where the game went differently.
+ */
+export class Replay {
+  /** The files the last session left, while it has ended and no session has started since. */
+  files: Map<string, Uint8Array> | null = null;
+  readonly failed: Promise<never>;
+  private host: ReplayHost | null = null;
+
+  constructor(
+    readonly recording: Recording,
+    boot: BootCore,
+    hooks: ReplayHooks,
+    /** A snapshot to go on from, rather than from the start: its session plays from its first command key on. */
+    from?: CoreSnapshot,
+  ) {
+    this.failed = this.run(boot, hooks, from);
+    void this.failed.catch(() => {});
+  }
+
+  /** Leaves the core waiting for good. */
+  stop(): void {
+    this.host?.stop();
+  }
+
+  private async run(boot: BootCore, hooks: ReplayHooks, from?: CoreSnapshot): Promise<never> {
+    const { recording } = this;
+    const { sessions } = recording;
+    const first = from?.session ?? 0;
+    let files = from?.start ?? new Map<string, Uint8Array>();
+    for (let i = first; ; i++) {
+      while (!sessions[i]) {
+        hooks.waiting?.();
+        await recording.next();
+      }
+      const session = sessions[i];
+      if (session.kind === "unrecorded") throw new ReplayError("the game's start wasn't recorded");
+      if (session.kind === "new") files = new Map();
+      else if (i > first) {
+        if (!this.files) throw new ReplayError(`session ${i} wasn't saved, yet the next restores it`);
+        files = this.files;
+      }
+      this.files = null;
+      let core!: NetHackModule;
+      await boot(session, files, (m) => {
+        core = m;
+        this.host = new ReplayHost(session, m, recording.utcOffset, hooks, i, files, i === from?.session ? from : null, recording);
+        return this.host;
+      });
+      const host = this.host!;
+      // a failure also finishes the session, so it must win when both are settled
+      const end = await Promise.race([host.failure, host.finished]).finally(() => host.stop());
+      this.files = end === "end" ? saveFiles(core) : null;
+    }
+  }
+}
+
+/**
+ * Plays a whole recording, session by session. Rejects with a ReplayError where the game goes differently from how it
+ * was recorded. Resolves, once the replay waits for a line the recording doesn't have, with the files a last session
+ * that ended left behind.
  */
 export async function replay(
-  /** A finished recording's text, or a recording more lines may be pushed to. */
-  source: string | Recording,
+  text: string,
   boot: BootCore,
   hooks: ReplayHooks,
   /** A snapshot to go on from, rather than from the start: its session plays from its first command key on. */
   from?: CoreSnapshot,
 ): Promise<Map<string, Uint8Array> | null> {
-  // one being pushed to holds where its lines run out; a finished one ends there
-  const growing = typeof source !== "string";
-  const recording = growing ? source : parseRecording(source);
-  const { sessions } = recording;
-  if (!sessions.length && !growing) throw new ReplayError("no game in the recording");
-  const first = from?.session ?? 0;
-  let files = from?.start ?? new Map<string, Uint8Array>();
-  /** The files the last session left, if it ended. */
-  let left: Map<string, Uint8Array> | null = null;
-  for (let i = first; ; i++) {
-    // the next session, held until its lines are pushed
-    while (!sessions[i] && growing) {
-      hooks.waiting?.();
-      await recording.next();
-    }
-    const session = sessions[i];
-    if (!session) return left;
-    if (session.kind === "unrecorded") throw new ReplayError("the game's start wasn't recorded");
-    if (session.kind === "new") files = new Map();
-    else if (i > first) {
-      if (!left) throw new ReplayError(`session ${i} wasn't saved, yet the next restores it`);
-      files = left;
-    }
-    let core!: NetHackModule;
-    let host!: ReplayHost;
-    await boot(session, files, (m) => {
-      core = m;
-      host = new ReplayHost(session, m, recording.utcOffset, hooks, i, files, i === from?.session ? from : null, growing ? recording : undefined);
-      return host;
-    });
-    // a failure also finishes the session, so it must win when both are settled
-    const end = await Promise.race([host.failure, host.finished]).finally(() => host.stop());
-    left = end === "end" ? saveFiles(core) : null;
-  }
+  const recording = parseRecording(text);
+  if (!recording.sessions.length) throw new ReplayError("no game in the recording");
+  let waiting!: () => void;
+  const atEnd = new Promise<void>((resolve) => (waiting = resolve));
+  const machine = new Replay(recording, boot, { ...hooks, waiting: () => (hooks.waiting?.(), waiting()) }, from);
+  // all of it is pushed, so where it waits for more is where it ends
+  await Promise.race([machine.failed, atEnd]);
+  machine.stop();
+  return machine.files;
 }
