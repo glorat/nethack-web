@@ -302,7 +302,7 @@ export type UiMessage =
   /** Becomes a shadow: follows a game by the recording lines it's sent. */
   | { type: "shadow"; assetBase: string }
   | { type: "shadow_before"; text: string }
-  | { type: "shadow_lines"; lines: string[]; atPrompt: boolean }
+  | { type: "shadow_lines"; lines: string[] }
   /** The game's files, and these bones; answered with a "debug_files" message of the same id. */
   | { type: "debug_files"; id: number; hashes: string[] }
   | { type: "key"; code: number }

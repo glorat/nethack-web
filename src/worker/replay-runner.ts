@@ -18,8 +18,6 @@ const SEND_EVERY_MS = 30;
 const SNAPSHOTS = 50;
 const SNAPSHOT_EVERY = 100;
 
-const linesOf = (text: string) => (text ? text.replace(/\n$/, "").split("\n") : []);
-
 /** Where the page was when a snapshot was taken. */
 interface Shown {
   turn: number;
@@ -90,14 +88,16 @@ export class ReplayRunner {
   /** Lines of the recording, as they come, which the replay goes on with. */
   extend(lines: string[]): void {
     if (!lines.length) return;
-    this.text += lines.map((l) => `${l}\n`).join("");
-    this.snapshots.widen(this.snapshotEvery());
+    const text = lines.map((l) => `${l}\n`).join("");
     this.atEdge = false;
     try {
-      this.recording?.push(lines);
+      this.recording?.push(text);
     } catch (e) {
-      this.fail(this.run, e instanceof Error ? e.message : String(e));
+      // left out of the text, so a seek back still plays what came before it
+      return this.fail(this.run, e instanceof Error ? e.message : String(e));
     }
+    this.text += text;
+    this.snapshots.widen(this.snapshotEvery());
   }
 
   start(): void {
@@ -187,7 +187,7 @@ export class ReplayRunner {
     const failed = (e: unknown) => this.fail(run, e instanceof Error ? e.message : String(e));
     try {
       this.recording = new Recording();
-      this.recording.push(linesOf(this.text));
+      this.recording.push(this.text);
     } catch (e) {
       return failed(e);
     }

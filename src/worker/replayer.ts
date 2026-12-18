@@ -133,10 +133,10 @@ export class Recording {
   /** A session whose opening lines are in, but none it plays yet. */
   private opening: RecordedSession | null = null;
   /** Lines pushed so far, empty ones too, so the next gets the next number. */
-  lines = 0;
+  private lines = 0;
   private pushed: (() => void)[] = [];
 
-  constructor(private readonly index: LineIndex = { text: "", starts: new Uint32Array(0), ats: new Uint32Array(0), count: 0 }) {}
+  private readonly index: LineIndex = { text: "", starts: new Uint32Array(0), ats: new Uint32Array(0), count: 0 };
 
   /** Seconds east of UTC, fixed when the game started. */
   get utcOffset(): number {
@@ -148,13 +148,18 @@ export class Recording {
     return new Promise((resolve) => this.pushed.push(resolve));
   }
 
-  /** Lines that go on from the last; throws at one that can't be read. */
-  push(raws: string[]): void {
-    for (const raw of raws) {
+  /** Whole lines that go on from the last, each ending in a newline; throws at one that can't be read. */
+  push(text: string): void {
+    const from = this.index.text.length;
+    this.index.text += text;
+    const all = this.index.text;
+    for (let start = from; start < all.length; ) {
+      const newline = all.indexOf("\n", start);
+      const end = newline < 0 ? all.length : newline;
+      const lineStart = start;
+      start = end + 1;
       const at = ++this.lines;
-      const start = this.index.text.length;
-      this.index.text += `${raw}\n`;
-      if (raw) this.read(parseLine(raw, at), (session) => session.recorded.take(start, at));
+      if (end > lineStart) this.read(parseLine(all.slice(lineStart, end), at), (session) => session.recorded.take(lineStart, at));
     }
     // a request held at the end of the lines goes on
     const pushed = this.pushed;
@@ -169,7 +174,7 @@ export class Recording {
   }
 
   /** Takes in a line, giving `keep` the session it's played in, if it's one a session plays. */
-  read(line: Line, keep: (session: RecordedSession) => void): void {
+  private read(line: Line, keep: (session: RecordedSession) => void): void {
     const session = this.opening ?? this.sessions[this.sessions.length - 1];
     if (line.tag === "nhrec") {
       if (Number(line.rest) !== FORMAT) throw new ReplayError(`recording format ${line.rest}, not ${FORMAT}`);
@@ -196,20 +201,10 @@ export class Recording {
 
 /** A finished recording: every line read, so one that can't be read fails here, before any replay. */
 export function parseRecording(text: string): Recording {
-  let lines = 1;
-  for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) lines++;
-  const index: LineIndex = { text, starts: new Uint32Array(lines), ats: new Uint32Array(lines), count: 0 };
-  const recording = new Recording(index);
-  for (let start = 0; start < text.length; ) {
-    const newline = text.indexOf("\n", start);
-    const end = newline < 0 ? text.length : newline;
-    const lineStart = start;
-    start = end + 1;
-    const at = ++recording.lines;
-    if (end === lineStart) continue;
-    recording.read(parseLine(text.slice(lineStart, end), at), (session) => session.recorded.take(lineStart, at));
-  }
+  const recording = new Recording();
+  recording.push(text.endsWith("\n") || !text ? text : `${text}\n`);
   recording.finish();
+  if (!recording.sessions.length) throw new ReplayError("no game in the recording");
   return recording;
 }
 
@@ -487,6 +482,7 @@ export class ReplayHost implements GameHost {
     let ahead = this.at;
     let line = this.session.recorded.get(ahead);
     while (line && line.tag !== "now" && MARKS.has(line.tag)) line = this.session.recorded.get(++ahead);
+    if (!line && !this.complete) return this.held(() => this.now());
     if (line?.tag === "now") {
       const line = this.take("now") as Line | null;
       if (line) this.clock = Number(line.rest);
@@ -572,8 +568,6 @@ export class ReplayHost implements GameHost {
     } else await this.paced(turn, request);
     return (await this.take(...tags)) ?? never();
   }
-
-
 
   private async paced(turn: number | undefined, request?: GameRequest): Promise<void> {
     try {
@@ -865,7 +859,6 @@ export async function replay(
   from?: CoreSnapshot,
 ): Promise<Map<string, Uint8Array> | null> {
   const recording = parseRecording(text);
-  if (!recording.sessions.length) throw new ReplayError("no game in the recording");
   let waiting!: () => void;
   const atEnd = new Promise<void>((resolve) => (waiting = resolve));
   const machine = new Replay(recording, boot, { ...hooks, waiting: () => (hooks.waiting?.(), waiting()) }, from);

@@ -61,8 +61,9 @@ export class ResumedHost implements GameHost {
     return this.liveHost().nextInput(request);
   }
 
-  persist(exiting?: boolean): Promise<void> {
-    return (this.live ?? this.replayed).persist(exiting);
+  async persist(exiting?: boolean): Promise<void> {
+    if (!this.live && (await this.untilOut(this.replayed.persist(exiting))) !== OUT) return;
+    return this.liveHost().persist(exiting);
   }
 
   async bonesWanted(name: string): Promise<Uint8Array | null> {
@@ -82,7 +83,7 @@ export class ResumedHost implements GameHost {
   }
 
   now(): number | Promise<number> {
-    return (this.live ?? this.replayed).now();
+    return this.live ? this.live.now() : this.orLive(this.replayed.now(), (live) => live.now());
   }
 
   utcOffset(): number {
@@ -90,11 +91,17 @@ export class ResumedHost implements GameHost {
   }
 
   randomSeed(): number | Promise<number> {
-    return (this.live ?? this.replayed).randomSeed();
+    return this.live ? this.live.randomSeed() : this.orLive(this.replayed.randomSeed(), (live) => live.randomSeed());
   }
 
   uuid(): string | Promise<string> {
-    return (this.live ?? this.replayed).uuid();
+    return this.live ? this.live.uuid() : this.orLive(this.replayed.uuid(), (live) => live.uuid());
+  }
+
+  /** The replay's answer, or the player's own if the replay is held where the recording ends. */
+  private orLive<T>(replayed: T | Promise<T>, live: (host: GameHost) => T | Promise<T>): T | Promise<T> {
+    if (!(replayed instanceof Promise)) return replayed;
+    return this.untilOut(replayed).then((answer) => (answer === OUT ? live(this.liveHost()) : answer));
   }
 
   private untilOut<T>(answer: Promise<T>): Promise<T | typeof OUT> {

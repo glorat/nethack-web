@@ -62,7 +62,7 @@ export class Shadow {
     };
     try {
       this.recording = new Recording();
-      this.recording.push(text.replace(/\n$/, "").split("\n"));
+      this.recording.push(text);
     } catch (e) {
       return failed(e);
     }
@@ -96,6 +96,6 @@ export class Shadow {
   private release(lines: string[]): void {
     this.atEnd = false;
     if (lines.some((l) => /^\d+ end /.test(l))) this.sawEnd = true;
-    this.recording?.push(lines);
+    this.recording?.push(lines.map((l) => `${l}\n`).join(""));
   }
 }
