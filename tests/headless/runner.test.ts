@@ -402,15 +402,14 @@ test("a live replay waits at the end of the lines so far, goes on as more come, 
   // the turn the lines so far reach, as the game shows it
   expect(waitedAt).toBe(Math.max(...lines.slice(0, cut).flatMap((l) => /^\d+ T (\d+)/.exec(l)?.[1] ?? []).map(Number)));
 
-  // up to the save, where the player's core stopped
-  w.r.extend(lines.slice(cut, saved));
-  await until(() => w.seen.progress.ended !== null);
-  expect(w.seen.progress.ended).toEqual({ error: null });
-  expect(w.seen.progress.turn).toBe(FIRST_SESSION_END);
+  // up to the save, where the player's core stopped, and the session that restores it is still to come
+  w.r.extend(lines.slice(cut, saved + 1));
+  await until(() => w.r.idle && w.seen.progress.turn === FIRST_SESSION_END);
+  expect(w.seen.progress.ended).toBeNull();
   expect(w.seen.progress.turn).toBeGreaterThan(waitedAt);
 
-  // the save, and a new session restoring it, which plays the game again to here and on
-  w.r.extend(lines.slice(saved));
+  // the session restoring it, which goes on from the save
+  w.r.extend(lines.slice(saved + 1));
   await until(() => w.seen.progress.ended !== null, 60000);
   expect(w.seen.progress.ended).toEqual({ error: null });
   expect({ turn: w.seen.progress.turn, shown: w.shown() }).toEqual(end);
@@ -419,9 +418,9 @@ test("a live replay waits at the end of the lines so far, goes on as more come, 
 test("a seek under way when a restore comes in goes on to where it was going", async () => {
   const lines = TEXT.replace(/\n$/, "").split("\n");
   const saved = lines.findIndex((l) => / end save/.test(l));
-  const w = await watching(`${lines.slice(0, saved).join("\n")}\n`, true);
-  // where the player's core stopped, at the save
-  await until(() => w.seen.progress.ended !== null, 60000);
+  const w = await watching(`${lines.slice(0, saved + 1).join("\n")}\n`, true);
+  // at the save, waiting for the session that restores it
+  await until(() => w.r.idle && w.seen.progress.turn === FIRST_SESSION_END, 60000);
   w.r.control({ action: "seek", turn: 10 });
   w.r.extend(lines.slice(saved));
   await until(() => !w.seen.progress.seeking && w.seen.progress.turn > 0, 60000);
@@ -453,4 +452,13 @@ test("a seek past the lines so far of a live replay stops where they end", async
   w.r.control({ action: "seek", turn: 100_000 });
   await until(() => w.r.idle && !w.seen.progress.seeking);
   expect(w.seen.progress.turn).toBe(Math.max(...lines.slice(0, cut).flatMap((l) => /^\d+ T (\d+)/.exec(l)?.[1] ?? []).map(Number)));
+}, 60000);
+
+test("a live replay of a game with nothing written yet plays its first lines once they come", async () => {
+  const lines = TEXT.replace(/\n$/, "").split("\n");
+  const cut = lines.findIndex((l, i) => i > 200 && / k /.test(l) && / T /.test(lines[i - 1]!));
+  const w = await watching("", true);
+  w.r.extend(lines.slice(0, cut));
+  await until(() => w.r.idle && w.seen.progress.turn > 0);
+  expect(w.seen.progress.ended).toBeNull();
 }, 60000);

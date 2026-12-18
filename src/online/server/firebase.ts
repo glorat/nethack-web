@@ -304,14 +304,7 @@ export async function followBatches(
   }
   // by name, which says where a batch starts, so one written late is found as well as one written later
   const since = live.query(live.collection(firestore, `users/${uid}/games/${game}/batches`), live.where(live.documentId(), ">=", batchId(from)));
-  return live.onSnapshot(
-    since,
-    (snapshot) => {
-      const added = snapshot.docChanges().filter((c) => c.type === "added");
-      if (added.length) batches(added.map((c) => ({ id: c.doc.id, lines: String(c.doc.get("lines")) })));
-    },
-    failed,
-  );
+  return live.onSnapshot(since, (snapshot) => batches(snapshot.docs.map((d) => ({ id: d.id, lines: String(d.get("lines")) }))), failed);
 }
 
 let followingEmulator = false;

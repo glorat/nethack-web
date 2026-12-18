@@ -2,15 +2,14 @@
 // a game that wouldn't replay while it's being played. See docs/recording.md.
 import type { ShadowStatus } from "../protocol";
 import type { NetHackModule } from "./memory";
-import { type BootCore, parseLine, type RecordedSession, replay, saveFiles, SESSION_SETUP } from "./replayer";
+import { type BootCore, type Recording, replay, saveFiles } from "./replayer";
 
 export class Shadow {
   private beforeText = "";
   /** Lines the core mustn't have yet: it might run past the end of them before the rest come. */
   private held: string[] = [];
-  private session: RecordedSession | null = null;
+  private recording: Recording | null = null;
   private started = false;
-  private lineCount = 0;
   private sawEnd = false;
   private turn = 0;
   private core: NetHackModule | null = null;
@@ -47,7 +46,6 @@ export class Shadow {
     this.started = true;
     const text = this.beforeText + first.map((l) => `${l}\n`).join("");
     this.sawEnd = first.some((l) => /^\d+ end /.test(l));
-    this.lineCount = text.split("\n").length - 1;
     if (/^\d+ session (?:unrecorded|recover) /m.test(text)) {
       this.finished = true;
       this.status({ state: "unrecorded", turn: 0 });
@@ -75,7 +73,7 @@ export class Shadow {
         sameBuild: true,
         more: () => new Promise((resolve) => (this.wake = resolve)),
       },
-      (last) => (this.session = last),
+      (recording) => (this.recording = recording),
     ).then(
       () => {
         this.finished = true;
@@ -98,11 +96,8 @@ export class Shadow {
   }
 
   private release(lines: string[]): void {
-    for (const raw of lines) {
-      const line = parseLine(raw, ++this.lineCount);
-      if (line.tag === "end") this.sawEnd = true;
-      if (!SESSION_SETUP.has(line.tag)) this.session?.recorded.push(line);
-    }
+    if (lines.some((l) => /^\d+ end /.test(l))) this.sawEnd = true;
+    this.recording?.add(lines);
     const wake = this.wake;
     this.wake = null;
     wake?.();

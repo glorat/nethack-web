@@ -100,12 +100,6 @@ export interface RecordedSession {
   recorded: SessionLines;
 }
 
-export interface Recording {
-  /** Seconds east of UTC, fixed when the game started. */
-  utcOffset: number;
-  sessions: RecordedSession[];
-}
-
 /** A line's parts; throws if it can't be read. */
 export function parseLine(raw: string, at: number): Line {
   // [\s\S], as JSON leaves U+2028 and U+2029 in strings, which . doesn't match
@@ -114,33 +108,41 @@ export function parseLine(raw: string, at: number): Line {
   return { at, tag: m[2], rest: m[3] ?? "" };
 }
 
-/** Said once a session, in its opening lines, so never among the lines it plays. */
-export const SESSION_SETUP = new Set(["opt", "rc", "alone"]);
+/** A recording's sessions, which lines added later go on, as for a game still being written. */
+export class Recording {
+  readonly sessions: RecordedSession[] = [];
+  private zone: number | null = null;
+  /** Lines read so far, empty ones too, so a line added later gets the next number. */
+  lines = 0;
 
-/** Reads every line, so one that can't be read fails here, before any replay. */
-export function parseRecording(text: string): Recording {
-  const sessions: RecordedSession[] = [];
-  let utcOffset: number | null = null;
-  let lines = 1;
-  for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) lines++;
-  const index: LineIndex = { text, starts: new Uint32Array(lines), ats: new Uint32Array(lines), count: 0 };
-  for (let start = 0, i = 0; start < text.length; i++) {
-    const newline = text.indexOf("\n", start);
-    const end = newline < 0 ? text.length : newline;
-    const lineStart = start;
-    start = end + 1;
-    if (end === lineStart) continue;
-    const line = parseLine(text.slice(lineStart, end), i + 1);
-    const session = sessions[sessions.length - 1];
+  constructor(private readonly index: LineIndex) {}
+
+  /** Seconds east of UTC, fixed when the game started. */
+  get utcOffset(): number {
+    return this.zone ?? 0;
+  }
+
+  /** Lines that go on from the last; throws at one that can't be read. */
+  add(raws: string[]): void {
+    for (const raw of raws) {
+      const at = ++this.lines;
+      if (!raw) continue;
+      const line = parseLine(raw, at);
+      this.read(line, (session) => session.recorded.push(line));
+    }
+  }
+
+  /** Takes in a line, giving `keep` the session it's played in, if it's one a session plays. */
+  read(line: Line, keep: (session: RecordedSession) => void): void {
+    const session = this.sessions[this.sessions.length - 1];
     if (line.tag === "nhrec") {
       if (Number(line.rest) !== FORMAT) throw new ReplayError(`recording format ${line.rest}, not ${FORMAT}`);
     } else if (line.tag === "session") {
       const [kind] = line.rest.split(" ");
-      if (kind !== "new" && kind !== "restore" && kind !== "unrecorded")
-        throw new ReplayError(`unknown session: ${line.rest}`);
+      if (kind !== "new" && kind !== "restore" && kind !== "unrecorded") throw new ReplayError(`unknown session: ${line.rest}`);
       const tz = /tz=(\S+)/.exec(line.rest)?.[1];
-      if (tz && utcOffset === null) utcOffset = zoneSeconds(tz);
-      sessions.push({ kind, options: "", config: "", recorded: new SessionLines(index, index.count) });
+      if (tz && this.zone === null) this.zone = zoneSeconds(tz);
+      this.sessions.push({ kind, options: "", config: "", recorded: new SessionLines(this.index, this.index.count) });
     } else if (!session) {
       throw new ReplayError(`line ${line.at} comes before any session`);
     } else if (line.tag === "opt") {
@@ -148,11 +150,27 @@ export function parseRecording(text: string): Recording {
     } else if (line.tag === "rc") {
       session.config = JSON.parse(line.rest);
     } else if (line.tag !== "alone") {
-      session.recorded.take(lineStart, line.at);
+      keep(session);
     }
   }
-  if (!sessions.length) throw new ReplayError("no game in the recording");
-  return { utcOffset: utcOffset ?? 0, sessions };
+}
+
+/** Reads every line, so one that can't be read fails here, before any replay. */
+export function parseRecording(text: string): Recording {
+  let lines = 1;
+  for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) lines++;
+  const index: LineIndex = { text, starts: new Uint32Array(lines), ats: new Uint32Array(lines), count: 0 };
+  const recording = new Recording(index);
+  for (let start = 0; start < text.length; ) {
+    const newline = text.indexOf("\n", start);
+    const end = newline < 0 ? text.length : newline;
+    const lineStart = start;
+    start = end + 1;
+    const at = ++recording.lines;
+    if (end === lineStart) continue;
+    recording.read(parseLine(text.slice(lineStart, end), at), (session) => session.recorded.take(lineStart, at));
+  }
+  return recording;
 }
 
 const JSON_TEXT = /^("(?:[^"\\]|\\.)*")(?: (-?\d+))?$/;
@@ -352,6 +370,8 @@ export class ReplayHost implements GameHost {
     private readonly start = new Map<string, Uint8Array>(),
     /** A snapshot to take up at the session's first command key, rather than play on from the start. */
     private loading: CoreSnapshot | null = null,
+    /** Whether the session's lines are all there, so it doesn't wait for more. */
+    private readonly complete = () => false,
   ) {
     void this.failure.catch(() => {});
   }
@@ -393,6 +413,7 @@ export class ReplayHost implements GameHost {
   async persist(exiting = false): Promise<void> {
     if (!exiting || this.done) return;
     if (this.closing()) return this.stopWith("end");
+    await this.ahead();
     const line = this.take("end");
     if (!line) return;
     const how = this.m._nhweb_game_over() ? "over" : "save";
@@ -492,7 +513,7 @@ export class ReplayHost implements GameHost {
         if (this.guard(() => this.mark(line), line) === null) break;
       }
       if (this.done) return never();
-      if (this.at < this.session.recorded.length || !this.hooks.more) break;
+      if (this.at < this.session.recorded.length || !this.hooks.more || this.complete()) break;
       // the turn the lines so far reach shows while the rest is awaited
       if (turn !== undefined && !this.loading) {
         await this.paced(turn, request);
@@ -513,6 +534,17 @@ export class ReplayHost implements GameHost {
       await this.hooks.pace({ turn, request, line: this.session.recorded.get(this.at)?.at, snapshot });
     } catch (e) {
       this.stopped(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  /** For a recording still being written: waits until a line other than a mark is there to take, or the session's lines are all there. */
+  private async ahead(): Promise<void> {
+    for (;;) {
+      let i = this.at;
+      let line = this.session.recorded.get(i);
+      while (line && MARKS.has(line.tag)) line = this.session.recorded.get(++i);
+      if (line || this.done || !this.hooks.more || this.complete()) return;
+      await this.hooks.more();
     }
   }
 
@@ -709,23 +741,27 @@ export type BootCore = (
 /**
  * Plays the whole recording, session by session. Rejects with a ReplayError
  * where the game goes differently from how it was recorded. Resolves with the
- * files a last session that ended left behind.
+ * files a last session that ended left behind. With `hooks.more`, the recording
+ * is still being written: where its lines run out, before a session or within
+ * one, it waits for more, which are added to the recording `follow` is given.
  */
 export async function replay(
   text: string,
   boot: BootCore,
   hooks: ReplayHooks,
-  /** Is given the last session, for adding lines to as they come. */
-  follow?: (last: RecordedSession) => void,
+  /** Is given the recording, for adding lines to as they come. */
+  follow?: (recording: Recording) => void,
   /** A snapshot to go on from, rather than from the start: its session plays from its first command key on. */
   from?: CoreSnapshot,
 ): Promise<Map<string, Uint8Array> | null> {
-  const { utcOffset, sessions } = parseRecording(text);
-  follow?.(sessions[sessions.length - 1]);
+  const recording = parseRecording(text);
+  follow?.(recording);
+  const { sessions } = recording;
+  if (!sessions.length && !hooks.more) throw new ReplayError("no game in the recording");
   let files = from?.start ?? new Map<string, Uint8Array>();
-  for (let i = from?.session ?? 0; i < sessions.length; i++) {
+  for (let i = from?.session ?? 0; ; i++) {
+    while (!sessions[i]) await hooks.more!();
     const session = sessions[i];
-    const next = sessions[i + 1];
     if (session.kind === "unrecorded") throw new ReplayError("the game's start wasn't recorded");
     if (session.kind === "new") files = new Map();
     let core!: NetHackModule;
@@ -735,25 +771,24 @@ export async function replay(
       host = new ReplayHost(
         session,
         m,
-        utcOffset,
-        {
-          ...hooks,
-          // an earlier session is as long as it will ever be
-          more: next ? undefined : hooks.more,
-        },
+        recording.utcOffset,
+        hooks,
         i,
         files,
         i === from?.session ? from : null,
+        // a session is as long as it will ever be once another follows it
+        () => !!sessions[i + 1],
       );
       return host;
     });
     // a failure also finishes the session, so it must win when both are settled
     const end = await Promise.race([host.failure, host.finished]).finally(() => host.stop());
-    if (!next) return end === "end" ? saveFiles(core) : null;
-    if (next.kind === "restore") {
+    // a game over is the game's end; a save may be restored in a session yet to come
+    if (!sessions[i + 1] && (!hooks.more || end !== "end" || core._nhweb_game_over())) return end === "end" ? saveFiles(core) : null;
+    while (!sessions[i + 1]) await hooks.more!();
+    if (sessions[i + 1].kind === "restore") {
       if (end !== "end") throw new ReplayError(`session ${i + 1} wasn't saved, yet the next restores it`);
       files = saveFiles(core);
     }
   }
-  return null;
 }

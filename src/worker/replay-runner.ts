@@ -1,9 +1,9 @@
 // Plays a recording for the page: at a chosen speed, pausing, stepping a turn on or back, and seeking without showing
 // the way: on from where it is to a later point, or from the last snapshot of the core before the point.
-import { lastTurnIn, linesIn, turnBefore } from "../port/recording";
+import { lastTurnIn, turnBefore } from "../port/recording";
 import { applyEvents, type GameState, initialState } from "../port/state";
 import type { GameEvent, ReplayControl, ReplayMessage, ReplayProgress } from "../protocol";
-import { type BootCore, type CoreSnapshot, never, parseLine, type RecordedSession, replay, SESSION_SETUP } from "./replayer";
+import { type BootCore, type CoreSnapshot, never, type Recording, replay } from "./replayer";
 import { Snapshots } from "./snapshot";
 
 // animations play up to 1×; faster, only what they did shows
@@ -54,9 +54,8 @@ export class ReplayRunner {
   private loading = false;
   /** A seek for a step back, which leaves the bar as it is until it arrives. */
   private steppingBack = false;
-  /** The last session of the playing-through under way, which lines added to the recording go on. */
-  private following: RecordedSession | null = null;
-  private lineCount: number;
+  /** The recording of the playing-through under way, which lines added go on. */
+  private recording: Recording | null = null;
   /** A playing-through waiting at the end of the lines so far for more. */
   private atEdge: (() => void)[] = [];
 
@@ -75,7 +74,6 @@ export class ReplayRunner {
     private readonly live = false,
   ) {
     this.snapshots = new Snapshots(this.snapshotEvery());
-    this.lineCount = linesIn(text);
   }
 
   private snapshotEvery(): number {
@@ -92,45 +90,15 @@ export class ReplayRunner {
     if (!lines.length) return;
     this.text += lines.map((l) => `${l}\n`).join("");
     this.snapshots.widen(this.snapshotEvery());
-    // a session can't be added to a replay under way, and one that ended has no core left to go on
-    if (!this.following || this.ended || lines.some((l) => /^\d+ session /.test(l))) {
-      if (!this.ended?.error) this.restart();
-      return;
-    }
-    for (const raw of lines) {
-      // as reading the whole recording would: an empty line is passed over, and one that can't be read ends the replay
-      if (!raw) {
-        this.lineCount++;
-        continue;
-      }
-      let line;
-      try {
-        line = parseLine(raw, ++this.lineCount);
-      } catch (e) {
-        this.atEdge = [];
-        return this.end(this.run, e instanceof Error ? e.message : String(e));
-      }
-      if (!SESSION_SETUP.has(line.tag)) this.following.recorded.push(line);
+    try {
+      this.recording?.add(lines);
+    } catch (e) {
+      this.atEdge = [];
+      return this.end(this.run, e instanceof Error ? e.message : String(e));
     }
     const waiting = this.atEdge;
     this.atEdge = [];
     for (const wake of waiting) wake();
-  }
-
-  /** Plays the recording again to where this one was, from the nearest snapshot, which lines added later leave as they were. */
-  private restart(): void {
-    this.lineCount = linesIn(this.text);
-    // a seek under way goes on to where it was going
-    if (this.seekTo === null) {
-      const to = Math.min(this.turn, lastTurnIn(this.text) ?? 0);
-      if (to > 0) {
-        // a game that had ended and goes on again, as after a save and restore, plays on with it
-        this.playOnArrival = this.playing || this.ended !== null;
-        this.seekTo = { turn: to };
-        this.playing = false;
-      }
-    }
-    this.begin((this.seekTo && this.snapshots.before(this.seekTo, (shown) => shown.line)) ?? undefined);
   }
 
   start(): void {
@@ -221,10 +189,8 @@ export class ReplayRunner {
       loaded: () => this.loaded(run, from!.extra),
       more: this.live ? () => this.more(run) : undefined,
     };
-    this.following = null;
-    this.lineCount = linesIn(this.text);
-    const follow = (last: RecordedSession) => {
-      if (run === this.run) this.following = last;
+    const follow = (recording: Recording) => {
+      if (run === this.run) this.recording = recording;
     };
     replay(this.text, this.boot(() => run === this.run), hooks, follow, from?.snapshot).then(
       () => this.end(run, null),

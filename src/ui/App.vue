@@ -23,7 +23,7 @@ import { watchedGame } from "../online/results";
 import { type Chapter, loadChapters, startingPoint } from "../online/story";
 import { bonesForReplay, followBatches } from "../online/server/api";
 import { loadRecording } from "../online/server/public-data";
-import { Following } from "../online/follow";
+import { goingOn } from "../online/follow";
 import { beep, setBeepOn, wakeBeep } from "./beep";
 import type { AsciiFont } from "./ascii";
 import AboutDialog from "./dialogs/AboutDialog.vue";
@@ -103,14 +103,10 @@ const chapters = shallowRef<Chapter[]>([]);
 if (watched) loadChapters(watched).then((c) => (chapters.value = c), (e) => console.warn("couldn't load the game's chapters", e));
 if (watched && props.handedOver === undefined)
   loadRecording(watched)
-    .then(async (found) => {
+    .then((found) => {
       if (!found) replay.value = { text: null, unwatchable: "missing" };
       else if (found.overBudget) replay.value = { text: null, unwatchable: "too long" };
-      else {
-        // one just started has nothing to play until its player's first lines are written
-        const text = found.text || (await firstLines(watched, found.uid));
-        replay.value = { text, follow: found.uid };
-      }
+      else replay.value = { text: found.text, follow: found.uid };
     })
     .catch((e: unknown) => {
       console.warn("couldn't fetch the game to watch", e);
@@ -504,7 +500,7 @@ watch(
     if (r) {
       if (r.loading) return;
       // one from the server that can't be had says so instead
-      if (!r.text) {
+      if (r.text === null) {
         if (!watched) location.replace(LANDING_PATH);
       } else if (loaded && !playing.value) {
         playing.value = true;
@@ -546,35 +542,15 @@ let unfollow: (() => void) | null = null;
 const FOLLOW_LOST = "New moves have stopped coming in. Reload the page to catch up.";
 onBeforeUnmount(() => unfollow?.());
 
-/** The first lines a game just started gets, once its player has written them. */
-function firstLines(game: string, uid: string): Promise<string> {
-  const following = new Following("");
-  return new Promise((resolve, reject) => {
-    let stop: (() => void) | null = null;
-    let found: string | null = null;
-    void followBatches(uid, game, 1, (batches) => {
-      const lines = following.add(batches);
-      if (!lines.length || found !== null) return;
-      found = lines.map((l) => `${l}\n`).join("");
-      stop?.();
-      resolve(found);
-    }, reject).then((s) => {
-      stop = s;
-      // until the page closes, if no line ever comes
-      unfollow = s;
-      if (found !== null) s();
-    }, reject);
-  });
-}
-
 /** Keeps the replay going with the batches the player writes, for as long as the page is open. */
 async function followGame(game: string, uid: string, text: string): Promise<void> {
-  const following = new Following(text);
-  // each change's bones come before it goes on, and changes go in order
+  let end = linesIn(text);
+  // each batch of lines' bones come before the lines go on, and they go in order
   let sent = Promise.resolve();
-  unfollow = await followBatches(uid, game, linesIn(text) + 1, (batches) => {
-    const lines = following.add(batches);
+  unfollow = await followBatches(uid, game, end + 1, (batches) => {
+    const { lines, end: reached } = goingOn(batches, end);
     if (!lines.length) return;
+    end = reached;
     replay.value = { ...replay.value!, text: replay.value!.text + lines.map((l) => `${l}\n`).join("") };
     const named = bonesForReplay(lines.join("\n")).catch((e: unknown) => {
       console.warn("couldn't fetch the game's bones", e);
@@ -743,7 +719,7 @@ const textDone = (next?: KeyLike) => {
 
 <template>
   <div v-if="state.error" class="fatal">{{ state.error }}</div>
-  <div v-else-if="watched && replay && !replay.loading && !replay.text" class="fatal">
+  <div v-else-if="watched && replay && !replay.loading && replay.text === null" class="fatal">
     {{ replay.unwatchable === "missing" ? "There's no game at this link. It may have been deleted." : replay.unwatchable === "too long" ? "This game is too long to watch here." : "This game couldn't be loaded. Try again in a moment." }}
     <a :href="LANDING_PATH">Back to the home page</a>
   </div>
