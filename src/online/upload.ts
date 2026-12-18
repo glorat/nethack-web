@@ -18,7 +18,7 @@ export interface UploadDeps {
   notice(notice: UploadNotice | null): void;
 }
 
-export function batchId(firstLine: number): string {
+function batchId(firstLine: number): string {
   return `0001-${String(firstLine).padStart(10, "0")}`;
 }
 

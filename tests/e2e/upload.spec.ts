@@ -423,10 +423,14 @@ test("a game that goes differently partway can't be brought back", async ({ page
   await pass(page, 5);
   await expect.poll(async () => (await stored(page, game)).length, { timeout: 10_000 }).toBeGreaterThan(0);
   await page.waitForTimeout(1200);
+  const before = rebuildRecording(await stored(page, game));
 
   await changeRecording(page, (text) => breakSum(text, 3));
   await page.reload();
   await page.getByRole("link", { name: "Start a new game" }).waitFor({ timeout: 15_000 });
+  // nothing from the page that went differently reaches the server
+  await page.waitForTimeout(1200);
+  expect(rebuildRecording(await stored(page, game))).toBe(before);
 });
 
 test("keys typed while a game comes back are dropped, not played unseen", async ({ page }) => {
