@@ -3,7 +3,7 @@
 import { lastTurnIn, turnBefore } from "../port/recording";
 import { applyEvents, type GameState, initialState } from "../port/state";
 import type { GameEvent, ReplayControl, ReplayMessage, ReplayProgress } from "../protocol";
-import { type BootCore, type CoreSnapshot, never, type Recording, replay } from "./replayer";
+import { type BootCore, type CoreSnapshot, never, parseRecording, type Recording, replay } from "./replayer";
 import { Snapshots } from "./snapshot";
 
 // animations play up to 1×; faster, only what they did shows
@@ -92,7 +92,7 @@ export class ReplayRunner {
     this.snapshots.widen(this.snapshotEvery());
     this.atEdge = false;
     try {
-      this.recording?.add(lines);
+      this.recording?.push(lines);
     } catch (e) {
       this.end(this.run, e instanceof Error ? e.message : String(e));
     }
@@ -184,16 +184,15 @@ export class ReplayRunner {
       delay: () => this.delay(run),
       bones: this.bones,
       loaded: () => this.loaded(run, from!.extra),
-      live: this.live,
       waiting: () => this.edge(run),
     };
-    const follow = (recording: Recording) => {
-      if (run === this.run) this.recording = recording;
-    };
-    replay(this.text, this.boot(() => run === this.run), hooks, follow, from?.snapshot).then(
-      () => this.end(run, null),
-      (e: unknown) => this.end(run, e instanceof Error ? e.message : String(e)),
-    );
+    const failed = (e: unknown) => this.end(run, e instanceof Error ? e.message : String(e));
+    try {
+      this.recording = parseRecording(this.text, this.live);
+    } catch (e) {
+      return failed(e);
+    }
+    replay(this.recording, this.boot(() => run === this.run), hooks, from?.snapshot).then(() => this.end(run, null), failed);
     this.progress();
   }
 

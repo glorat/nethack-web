@@ -2,12 +2,10 @@
 // a game that wouldn't replay while it's being played. See docs/recording.md.
 import type { ShadowStatus } from "../protocol";
 import type { NetHackModule } from "./memory";
-import { type BootCore, type Recording, replay, saveFiles } from "./replayer";
+import { type BootCore, parseRecording, type Recording, replay, saveFiles } from "./replayer";
 
 export class Shadow {
   private beforeText = "";
-  /** Lines the core mustn't have yet: it might run past the end of them before the rest come. */
-  private held: string[] = [];
   private recording: Recording | null = null;
   private started = false;
   private sawEnd = false;
@@ -34,13 +32,9 @@ export class Shadow {
     this.beforeText = text.replace(/^(\d+ lv) \S+$/gm, "$1 -");
   }
 
-  add(lines: string[], atPrompt: boolean): void {
-    this.held.push(...lines);
-    if (!atPrompt) return;
-    const released = this.held;
-    this.held = [];
-    if (!this.started) this.start(released);
-    else this.release(released);
+  add(lines: string[]): void {
+    if (!this.started) this.start(lines);
+    else this.release(lines);
   }
 
   private start(first: string[]): void {
@@ -57,8 +51,22 @@ export class Shadow {
         this.core = m;
         return host(m);
       });
+    const failed = (e: unknown) => {
+      this.finished = true;
+      this.status({
+        state: "mismatch",
+        turn: this.turn,
+        message: e instanceof Error ? e.message : String(e),
+        files: this.core ? Object.fromEntries([...saveFiles(this.core)].filter(([f]) => !/^(record|logfile|xlogfile)$/.test(f))) : undefined,
+      });
+    };
+    try {
+      this.recording = parseRecording(text, true);
+    } catch (e) {
+      return failed(e);
+    }
     replay(
-      text,
+      this.recording,
       boot,
       {
         post: () => {},
@@ -72,41 +80,21 @@ export class Shadow {
         delay: () => Promise.resolve(),
         bones: this.bones,
         sameBuild: true,
-        live: true,
-        waiting: () => (this.atEnd = true),
+        waiting: () => {
+          this.atEnd = true;
+          // the page writes nothing after its game's end, so a replay held there has played it all
+          if (this.sawEnd && !this.finished) {
+            this.finished = true;
+            this.status({ state: "ended", turn: this.turn });
+          }
+        },
       },
-      (recording) => {
-        this.recording = recording;
-        if (this.sawEnd) recording.close();
-      },
-    ).then(
-      () => {
-        this.finished = true;
-        this.status(
-          this.sawEnd
-            ? { state: "ended", turn: this.turn }
-            : { state: "mismatch", turn: this.turn, message: "the core stopped where the recording went on" },
-        );
-      },
-      (e: unknown) => {
-        this.finished = true;
-        this.status({
-          state: "mismatch",
-          turn: this.turn,
-          message: e instanceof Error ? e.message : String(e),
-          files: this.core ? Object.fromEntries([...saveFiles(this.core)].filter(([f]) => !/^(record|logfile|xlogfile)$/.test(f))) : undefined,
-        });
-      },
-    );
+    ).catch(failed);
   }
 
   private release(lines: string[]): void {
     this.atEnd = false;
-    this.recording?.add(lines);
-    // the page writes nothing after its game's end
-    if (lines.some((l) => /^\d+ end /.test(l))) {
-      this.sawEnd = true;
-      this.recording?.close();
-    }
+    if (lines.some((l) => /^\d+ end /.test(l))) this.sawEnd = true;
+    this.recording?.push(lines);
   }
 }

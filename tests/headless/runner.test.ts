@@ -212,7 +212,7 @@ test("at 16× the turn still moves on the page as the game plays", async () => {
 const DIGS = readFileSync(resolve(__dirname, "golden/archeologist.txt"), "utf8");
 
 /** A runner at full speed that keeps what the page would show, and counts the cores it starts. */
-async function watching(text: string, live = false) {
+async function watching(text: string, live = false, turnsPerSecond = Infinity) {
   let shown = initialState();
   let cores = 0;
   const seen: { progress: ReplayProgress } = { progress: { turn: 0, line: 0, playing: true, seeking: false, ended: null } };
@@ -230,7 +230,7 @@ async function watching(text: string, live = false) {
         else shown = m.state;
       },
     },
-    Infinity,
+    turnsPerSecond,
     undefined,
     live,
   );
@@ -454,14 +454,36 @@ test("a seek past the lines so far of a live replay stops where they end", async
   expect(w.seen.progress.turn).toBe(Math.max(...lines.slice(0, cut).flatMap((l) => /^\d+ T (\d+)/.exec(l)?.[1] ?? []).map(Number)));
 }, 60000);
 
-test("a live replay of a game with nothing written yet plays its first lines once they come", async () => {
+test("a live replay of a game with nothing written yet plays its first batch, to the player's first command", async () => {
+  const lines = TEXT.replace(/\n$/, "").split("\n");
+  const w = await watching("", true);
+  // as the uploader sends it: everything up to where the core first waits for a command
+  w.r.extend(lines.slice(0, lines.findIndex((l) => / k /.test(l))));
+  await until(() => w.r.idle && w.seen.progress.turn > 0);
+  expect(w.seen.progress.turn).toBe(1);
+}, 60000);
+
+test("lines that come while a live replay shows the turn it reached are played", async () => {
   const lines = TEXT.replace(/\n$/, "").split("\n");
   const cut = lines.findIndex((l, i) => i > 200 && / k /.test(l) && / T /.test(lines[i - 1]!));
-  const w = await watching("", true);
-  w.r.extend(lines.slice(0, cut));
-  await until(() => w.r.idle && w.seen.progress.turn > 0);
+  const reached = Number(/ T (\d+)/.exec(lines[cut - 1]!)![1]);
+  const w = await watching(`${lines.slice(0, cut).join("\n")}\n`, true, 1);
+  // a turn a second: it shows the turn, then waits a second before going on
+  await until(() => w.seen.progress.turn === reached, 60000);
+  const next = lines.findIndex((l, i) => i > cut && / T /.test(l));
+  w.r.extend(lines.slice(cut, next + 1));
+  await until(() => w.seen.progress.turn === reached + 1, 10000);
+}, 90000);
+
+test("a live replay boots a session only once its opening lines are there", async () => {
+  const lines = TEXT.replace(/\n$/, "").split("\n");
+  const restore = lines.findIndex((l) => / session restore /.test(l));
+  const w = await watching(`${lines.slice(0, restore + 1).join("\n")}\n`, true);
+  await until(() => w.r.idle && w.seen.progress.turn === FIRST_SESSION_END, 60000);
+  w.r.extend(lines.slice(restore + 1));
+  await until(() => w.r.idle && w.seen.progress.turn > FIRST_SESSION_END, 60000);
   expect(w.seen.progress.ended).toBeNull();
-}, 60000);
+}, 120000);
 
 test("a live replay whose lines run out in the middle of a command waits there for the rest", async () => {
   const lines = TEXT.replace(/\n$/, "").split("\n");
