@@ -299,8 +299,8 @@
   .mode-badge { font: 19px/1 var(--display); color: var(--mark-offline); text-transform: uppercase; letter-spacing: 0.08em; }
   .mode-badge.online { color: var(--online); }
   .landing-bar-end > * { white-space: nowrap; }
-  .landing-bar .mode-switch, .bar-link, .landing .account { padding: 0; background: none; border: none; color: var(--text); font: inherit; text-decoration: none; cursor: pointer; }
-  .landing-bar .mode-switch:hover, .bar-link:hover, .landing .account:hover { color: var(--bright); }
+  .landing-bar .mode-switch, .landing-bar .bar-link, .landing .account { padding: 0; background: none; border: none; color: var(--text); font: inherit; text-decoration: none; cursor: pointer; }
+  .landing-bar .mode-switch:hover, .landing-bar .bar-link:hover, .landing .account:hover { color: var(--bright); }
   .mode-switch { color: var(--link); white-space: nowrap; }
   .landing-note .mode-switch { margin-left: 8px; }
   .account-menu > .account { anchor-name: --account; }
