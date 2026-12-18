@@ -242,7 +242,7 @@ test("a recording that goes differently says the last line it was known good to,
   await g.send("s".repeat(20));
   await quit(g);
   const lines = g.recording!.replace(/\n$/, "").split("\n");
-  // the tenth turn's sum spoiled, so the ninth's is the last that passes
+  // the tenth turn's sum spoiled, so the last check before it is the last that passes
   const turns = lines.flatMap((l, i) => (/^\d+ T \d+ \w{4}$/.test(l) ? [i] : []));
   const spoiled = turns[9]!;
   lines[spoiled] = lines[spoiled]!.replace(/\w{4}$/, "ffff");
@@ -250,4 +250,42 @@ test("a recording that goes differently says the last line it was known good to,
   const replayed = await replayRecording(`${lines.join("\n")}\n`);
   expect(replayed.error?.message).toMatch(new RegExp(`^line ${spoiled + 1} `));
   expect(replayed.error?.lastGood).toBe(checks.at(-1));
+});
+
+/** Line numbers, counting from 1, of the lines before `before` (an index) that `pattern` matches. */
+const checksBefore = (lines: string[], before: number, pattern: RegExp) => lines.flatMap((l, i) => (i < before && pattern.test(l) ? [i + 1] : []));
+const ANY_CHECK = /^\d+ (?:T \d+ \w{4}$|= )/;
+
+test("a status line that goes differently was last known good at the status line checked before it, whatever sums passed since", async () => {
+  const g = await (await Session.start({ pageSeed: 7, options: "time" })).skipText();
+  for (let i = 0; i < 12; i++) await g.send("20s");
+  await quit(g);
+  const lines = g.recording!.replace(/\n$/, "").split("\n");
+  const spoiled = lines.findLastIndex((l) => /^\d+ = /.test(l));
+  const changed = [...lines];
+  changed[spoiled] = changed[spoiled]!.replace(/"HP":"\d+"/, '"HP":"999"');
+  const replayed = await replayRecording(`${changed.join("\n")}\n`);
+  expect(replayed.error?.message).toMatch(new RegExp(`^line ${spoiled + 1} `));
+  const status = checksBefore(lines, spoiled, /^\d+ = /).at(-1)!;
+  // sums passed after it, which the status line's going differently says nothing for
+  expect(checksBefore(lines, spoiled, ANY_CHECK).at(-1)).toBeGreaterThan(status);
+  expect(replayed.error?.lastGood).toBe(status);
+});
+
+test("a game that goes differently after a save and restore was last known good where the session before left off", async () => {
+  const first = await (await Session.start({ pageSeed: 7, options: "time" })).skipText();
+  await first.send("s".repeat(10));
+  await first.send("S");
+  const second = await (await Session.start({ saves: first.saves(), pageSeed: 7, options: "time" })).skipText();
+  await second.send("s".repeat(10));
+  await quit(second);
+  const lines = second.recording!.replace(/\n$/, "").split("\n");
+  const restore = lines.findIndex((l) => / session restore /.test(l));
+  const spoiled = lines.findIndex((l, i) => i > restore && /^\d+ T \d+ \w{4}$/.test(l));
+  const changed = [...lines];
+  changed[spoiled] = changed[spoiled]!.replace(/\w{4}$/, "ffff");
+  const replayed = await replayRecording(`${changed.join("\n")}\n`);
+  const lastGood = checksBefore(lines, spoiled, ANY_CHECK).at(-1)!;
+  expect(lastGood).toBeLessThan(restore + 1);
+  expect(replayed.error?.lastGood).toBe(lastGood);
 });
