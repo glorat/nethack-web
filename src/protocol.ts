@@ -301,8 +301,6 @@ export type UiMessage =
   | { type: "replay"; assetBase: string; text: string; turnsPerSecond: number; bones?: Record<string, Uint8Array>; live?: boolean }
   /** More lines of a live replay's game, with any bones they name. */
   | { type: "replay_lines"; lines: string[]; bones?: Record<string, Uint8Array> }
-  /** A live replay's game, its recording changed before its end. */
-  | { type: "replay_text"; text: string; bones?: Record<string, Uint8Array> }
   | { type: "replay_control"; control: ReplayControl }
   /** Becomes a shadow: follows a game by the recording lines it's sent. */
   | { type: "shadow"; assetBase: string }

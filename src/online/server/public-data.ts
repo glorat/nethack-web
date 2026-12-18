@@ -92,7 +92,7 @@ export async function loadLive(): Promise<Live> {
   return found as Live;
 }
 
-/** A game's recording as far as the server has archived it, for watching it, live or finished. */
+/** A game's recording as the server has it, for watching it, live or finished. */
 export interface ArchivedRecording {
   /** The player's uid, under which the game's batches are. */
   uid: string;
@@ -101,7 +101,7 @@ export interface ArchivedRecording {
   text: string;
 }
 
-/** Null if the server has none, as for a game it hasn't archived any of yet. */
+/** Null if the server has none, as for a game whose player hasn't written any of it yet. */
 export async function loadRecording(game: string): Promise<ArchivedRecording | null> {
   const response = await fetch(`${import.meta.env.BASE_URL}v1/games/${encodeURIComponent(game)}/recording.txt`);
   if (response.status === 404) return null;

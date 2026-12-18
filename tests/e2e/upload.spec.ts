@@ -855,6 +855,23 @@ test("a game the server won't give to watch says so", async ({ page }) => {
   await expect(page.getByText("This game can't be watched.")).toBeVisible({ timeout: 20_000 });
 });
 
+test("a game still being played can be watched by anyone, its moves coming in as they're made", async ({ page, browser, baseURL }) => {
+  await online(page);
+  await untilPlaying(page, `Li${Date.now() % 100000}`);
+  const game = await gameId(page);
+  await pass(page, 3);
+  await expect.poll(async () => (await stored(page, game)).length, { timeout: 20_000 }).toBeGreaterThan(0);
+
+  const watcher = await (await browser.newContext({ baseURL })).newPage();
+  await watcher.goto(`/online/watch/?game=${game}`);
+  const turn = watcher.locator(".replay-turn");
+  const caughtUp = async () => Number(/^Turn (\d+) of \1$/.exec(await turn.innerText())?.[1] ?? 0);
+  await expect.poll(caughtUp, { timeout: 30_000 }).toBeGreaterThan(0);
+  const before = await caughtUp();
+  await pass(page, 10);
+  await expect.poll(caughtUp, { timeout: 30_000 }).toBeGreaterThanOrEqual(before + 10);
+});
+
 /** Opens the sign-in dialog from the landing bar, on the tab asked for. */
 async function openSignIn(page: Page, tab: "New Account" | "Sign In") {
   await page.locator(".landing-bar .account").click();

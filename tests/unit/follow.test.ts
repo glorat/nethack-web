@@ -5,41 +5,37 @@ const RECORDING = "1 nhrec 1\n1 k a\n1 k b\n";
 
 test("a batch starting where the recording ends adds its lines", () => {
   const f = new Following(RECORDING);
-  expect(f.add([{ id: "0001-0000000004", lines: "1 k c\n1 k d" }])).toEqual({ lines: ["1 k c", "1 k d"] });
-  expect(f.text).toBe("1 nhrec 1\n1 k a\n1 k b\n1 k c\n1 k d\n");
+  expect(f.add([{ id: "0001-0000000004", lines: "1 k c\n1 k d" }])).toEqual(["1 k c", "1 k d"]);
+  expect(f.add([{ id: "0001-0000000006", lines: "1 k e" }])).toEqual(["1 k e"]);
 });
 
-test("a batch the recording already holds changes nothing", () => {
+test("a batch starting before the recording's end adds nothing, even lines past it, as the server leaves it out", () => {
   const f = new Following(RECORDING);
-  expect(f.add([{ id: "0001-0000000002", lines: "1 k a\n1 k b" }])).toBeNull();
-  expect(f.text).toBe(RECORDING);
+  expect(f.add([{ id: "0001-0000000002", lines: "1 k a\n1 k b" }])).toEqual([]);
+  expect(f.add([{ id: "0001-0000000003", lines: "1 k b\n1 k c" }])).toEqual([]);
+  expect(f.add([{ id: "0001-0000000004", lines: "1 k c" }])).toEqual(["1 k c"]);
 });
 
-test("a batch that reaches past the end adds only what's new", () => {
+test("batches arriving out of order go in by where they start, the later waiting for the earlier", () => {
   const f = new Following(RECORDING);
-  expect(f.add([{ id: "0001-0000000003", lines: "1 k b\n1 k c" }])).toEqual({ lines: ["1 k c"] });
+  expect(f.add([{ id: "0001-0000000006", lines: "1 k e" }])).toEqual([]);
+  expect(f.add([{ id: "0001-0000000005", lines: "1 k d" }])).toEqual([]);
+  expect(f.add([{ id: "0001-0000000004", lines: "1 k c" }])).toEqual(["1 k c", "1 k d", "1 k e"]);
 });
 
-test("batches arriving out of order go in by ID, the later waiting for the earlier", () => {
+test("of two batches starting at the same line, the first to arrive counts", () => {
   const f = new Following(RECORDING);
-  expect(f.add([{ id: "0001-0000000005", lines: "1 k d" }])).toBeNull();
-  expect(f.add([{ id: "0001-0000000004", lines: "1 k c" }])).toEqual({ lines: ["1 k c", "1 k d"] });
+  expect(f.add([{ id: "0001-0000000005", lines: "1 k d" }])).toEqual([]);
+  expect(f.add([{ id: "0002-0000000005", lines: "2 k x" }])).toEqual([]);
+  expect(f.add([{ id: "0001-0000000004", lines: "1 k c" }])).toEqual(["1 k c", "1 k d"]);
 });
 
-test("a cut back's new generation replaces the recording from its first line, and the replay starts again", () => {
+test("a game resumed as a new generation goes on from where it was", () => {
   const f = new Following(RECORDING);
-  expect(f.add([{ id: "0002-0000000002", lines: "2 k x" }])).toEqual({ text: "1 nhrec 1\n2 k x\n" });
-  // the old generation's batches, late, change nothing
-  expect(f.add([{ id: "0001-0000000004", lines: "1 k c" }])).toBeNull();
-  expect(f.add([{ id: "0002-0000000003", lines: "2 k y" }])).toEqual({ lines: ["2 k y"] });
-});
-
-test("a newer generation that ends up the same as what's here changes nothing", () => {
-  const f = new Following(RECORDING);
-  expect(f.add([{ id: "0002-0000000003", lines: "1 k b" }])).toBeNull();
+  expect(f.add([{ id: "0002-0000000004", lines: "2 k c" }])).toEqual(["2 k c"]);
 });
 
 test("an empty recording takes its first batch whole", () => {
   const f = new Following("");
-  expect(f.add([{ id: "0001-0000000001", lines: "1 nhrec 1\n1 k a" }])).toEqual({ lines: ["1 nhrec 1", "1 k a"] });
+  expect(f.add([{ id: "0001-0000000001", lines: "1 nhrec 1\n1 k a" }])).toEqual(["1 nhrec 1", "1 k a"]);
 });

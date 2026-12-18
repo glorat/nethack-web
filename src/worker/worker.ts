@@ -30,7 +30,7 @@ let module: NetHackModule | null = null;
 let game: Game | null = null;
 let recorder: Recorder | null = null;
 let runner: ReplayRunner | null = null;
-const early: (ReplayControl | Extract<UiMessage, { type: "replay_lines" | "replay_text" }>)[] = [];
+const early: (ReplayControl | Extract<UiMessage, { type: "replay_lines" }>)[] = [];
 /** The bones a replay was given, and those sent with lines since. */
 let givenBones: Record<string, Uint8Array> | undefined;
 let shadow: Shadow | null = null;
@@ -375,15 +375,14 @@ async function startReplay(assetBase: string, text: string, turnsPerSecond: numb
   for (const message of early.splice(0)) toReplay(message);
 }
 
-function toReplay(message: ReplayControl | Extract<UiMessage, { type: "replay_lines" | "replay_text" }>): void {
+function toReplay(message: ReplayControl | Extract<UiMessage, { type: "replay_lines" }>): void {
   if (!runner) {
     early.push(message);
     return;
   }
   if (!("type" in message)) return runner.control(message);
   if (message.bones) givenBones = { ...givenBones, ...message.bones };
-  if (message.type === "replay_lines") runner.extend(message.lines);
-  else runner.replace(message.text);
+  runner.extend(message.lines);
 }
 
 /** A core of its own, reading this browser's bones, that follows the game by its recording. */
@@ -435,7 +434,6 @@ self.onmessage = (ev: MessageEvent<UiMessage>) => {
       toReplay(msg.control);
       break;
     case "replay_lines":
-    case "replay_text":
       toReplay(msg);
       break;
     case "shadow":

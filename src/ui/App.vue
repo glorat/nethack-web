@@ -545,17 +545,15 @@ async function followGame(game: string, { uid, through }: { uid: string; through
   // each change's bones come before it goes on, and changes go in order
   let sent = Promise.resolve();
   unfollow = await followBatches(uid, game, through, (batches) => {
-    const change = following.add(batches);
-    if (!change) return;
-    replay.value = { ...replay.value!, text: following.text };
-    const named = bonesForReplay("lines" in change ? change.lines.join("\n") : change.text).catch((e: unknown) => {
+    const lines = following.add(batches);
+    if (!lines.length) return;
+    replay.value = { ...replay.value!, text: replay.value!.text + lines.map((l) => `${l}\n`).join("") };
+    const named = bonesForReplay(lines.join("\n")).catch((e: unknown) => {
       console.warn("couldn't fetch the game's bones", e);
       return {};
     });
     sent = sent.then(async () => {
-      const bones = await named;
-      if ("lines" in change) client.replayLines(change.lines, bones);
-      else client.replayText(change.text, bones);
+      client.replayLines(lines, await named);
     });
   }, (e) => {
     console.warn("stopped following the game", e);

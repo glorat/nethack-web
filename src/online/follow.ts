@@ -1,5 +1,6 @@
-// A game's recording as a watcher has it, kept up to date by the batches its player writes: each batch, by its ID,
-// replaces the recording from its first line on, as the server rebuilds it.
+// A game's recording as a watcher has it, kept up to date by the batches its player writes. As the server reads the
+// log, a batch counts only if it starts where the recording ends: one that starts earlier is left out, and one that
+// starts later waits for the batches before it.
 
 /** A batch as Firestore holds it: its ID, `{generation}-{first line}`, and its lines. */
 export interface Batch {
@@ -7,45 +8,29 @@ export interface Batch {
   lines: string;
 }
 
-/** What the replay needs after some batches: lines to go on with, or a recording changed before its end to start again. */
-export type FollowChange = { lines: string[] } | { text: string } | null;
-
 export class Following {
-  private lines: string[];
-  /** The generation of the last batch taken; an older one is from before a cut back, and changes nothing. */
-  private generation = 0;
-  /** Batches that start past the recording's end, until the ones before them come. */
-  private waiting = new Map<string, Batch>();
+  private length: number;
+  /** Batches that start past the recording's end, by where they start, until the ones before them come. */
+  private waiting = new Map<number, Batch>();
 
   constructor(recording: string) {
-    this.lines = recording === "" ? [] : recording.replace(/\n$/, "").split("\n");
+    this.length = recording === "" ? 0 : recording.replace(/\n$/, "").split("\n").length;
   }
 
-  get text(): string {
-    return this.lines.length ? `${this.lines.join("\n")}\n` : "";
-  }
-
-  add(batches: Batch[]): FollowChange {
-    for (const b of batches) this.waiting.set(b.id, b);
-    const before = this.lines;
-    for (const id of [...this.waiting.keys()].sort()) {
-      const [generation, first] = id.split("-").map(Number);
-      const start = Math.max(0, first - 1);
-      if (generation < this.generation) {
-        this.waiting.delete(id);
-        continue;
-      }
-      if (start > this.lines.length) break;
-      const batch = this.waiting.get(id)!;
-      this.waiting.delete(id);
-      const lines = batch.lines.split("\n");
-      // a batch of the same generation that ends within what's here already has its lines here
-      if (generation > this.generation || start + lines.length > this.lines.length) this.lines = [...this.lines.slice(0, start), ...lines];
-      this.generation = generation;
+  /** The lines the batches add to the recording, in order; none if they add nothing yet. */
+  add(batches: Batch[]): string[] {
+    for (const b of batches) {
+      const start = Math.max(0, Number(b.id.split("-")[1]) - 1);
+      if (start >= this.length && !this.waiting.has(start)) this.waiting.set(start, b);
     }
-    if (this.lines === before) return null;
-    const kept = before.findIndex((line, i) => this.lines[i] !== line);
-    if (kept >= 0) return { text: this.text };
-    return this.lines.length > before.length ? { lines: this.lines.slice(before.length) } : null;
+    const added: string[] = [];
+    for (let next = this.waiting.get(this.length); next; next = this.waiting.get(this.length)) {
+      this.waiting.delete(this.length);
+      const lines = next.lines.split("\n");
+      added.push(...lines);
+      this.length += lines.length;
+    }
+    for (const start of this.waiting.keys()) if (start < this.length) this.waiting.delete(start);
+    return added;
   }
 }

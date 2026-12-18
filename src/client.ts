@@ -76,11 +76,6 @@ export class GameClient {
     this.send({ type: "replay_lines", lines, ...(bones ? { bones } : {}) });
   }
 
-  /** A live replay's game, its recording changed before its end. */
-  replayText(text: string, bones?: Record<string, Uint8Array>): void {
-    this.send({ type: "replay_text", text, ...(bones ? { bones } : {}) });
-  }
-
   replayControl(control: ReplayControl): void {
     this.send({ type: "replay_control", control });
   }

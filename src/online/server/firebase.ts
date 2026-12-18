@@ -267,8 +267,6 @@ export const leaderboard = (input: { sentAt: number }) => publicRequest<{ entrie
 
 export const achievements = () => userRequest<{ achievements: Achievement[] }>("achievements", {});
 
-/** Anyone may ask; the player gets their own game as soon as it ends, and others once it has been scored. */
-
 export const seed = (input: { game: string; turn: number; inject?: boolean; sentAt: number }) =>
   userRequest<{ seed: number; now: number; validTurns: number; askAheadTurns: number }>("seed", input);
 

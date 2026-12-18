@@ -107,12 +107,6 @@ export class ReplayRunner {
     for (const wake of waiting) wake();
   }
 
-  /** The game's recording changed before its end, as when it was cut back: plays it again, to where this one was. */
-  replace(text: string): void {
-    this.text = text;
-    this.restart();
-  }
-
   private restart(): void {
     this.lineCount = linesIn(this.text);
     this.snapshots = this.newSnapshots();
