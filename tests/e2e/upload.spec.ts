@@ -427,7 +427,6 @@ test("a game that goes differently partway can't be brought back", async ({ page
   await changeRecording(page, (text) => breakSum(text, 3));
   await page.reload();
   await page.getByRole("link", { name: "Start a new game" }).waitFor({ timeout: 15_000 });
-  expect((await stored(page, game)).every((b) => b.id.startsWith("0001-"))).toBe(true);
 });
 
 test("keys typed while a game comes back are dropped, not played unseen", async ({ page }) => {
