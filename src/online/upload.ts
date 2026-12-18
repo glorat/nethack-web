@@ -11,13 +11,6 @@ export type WriteResult = "stored" | "exists" | "failed";
 /** What the player should know: lines aren't getting through for now, or another tab has taken the game on. */
 export type UploadNotice = "unsent" | "elsewhere";
 
-export interface LogPosition {
-  /** The server's, part of each batch ID. */
-  generation: number;
-  /** Lines the server holds. */
-  sent: number;
-}
-
 export interface UploadDeps {
   /** "exists" for a batch already there, which keeps what it first held. */
   write(game: string, id: string, lines: string, sentAt: number): Promise<WriteResult>;
@@ -25,8 +18,8 @@ export interface UploadDeps {
   notice(notice: UploadNotice | null): void;
 }
 
-export function batchId(generation: number, firstLine: number): string {
-  return `${String(generation).padStart(4, "0")}-${String(firstLine).padStart(10, "0")}`;
+export function batchId(firstLine: number): string {
+  return `0001-${String(firstLine).padStart(10, "0")}`;
 }
 
 function linesOf(text: string): string[] {
@@ -37,7 +30,6 @@ export class LogUploader {
   private lines: string[] = [];
   /** Lines since the core last stopped to wait: a recording must end at a wait, for a replay to hand over there. */
   private held: string[] = [];
-  private generation: number;
   private sent: number;
   /** Lines in the batch on its way, which go again exactly as they were if its answer doesn't come. */
   private inflight = 0;
@@ -52,10 +44,10 @@ export class LogUploader {
   constructor(
     private readonly deps: UploadDeps,
     private readonly game: string,
-    position: LogPosition,
+    /** Lines the server holds. */
+    sent: number,
   ) {
-    this.generation = position.generation;
-    this.sent = position.sent;
+    this.sent = sent;
   }
 
   /** What the recording held when the game came back: the server's. */
@@ -135,7 +127,7 @@ export class LogUploader {
     this.inflight = count;
     this.busy = true;
     const text = this.lines.slice(this.sent, this.sent + count).join("\n");
-    const result = await this.deps.write(this.game, batchId(this.generation, this.sent + 1), text, this.deps.now());
+    const result = await this.deps.write(this.game, batchId(this.sent + 1), text, this.deps.now());
     this.busy = false;
     if (result === "failed") {
       this.retrying = true;
@@ -151,7 +143,7 @@ export class LogUploader {
       return;
     }
     this.retrying = false;
-    this.last = batchId(this.generation, this.sent + 1);
+    this.last = batchId(this.sent + 1);
     this.sent += count;
     this.inflight = 0;
     this.deps.notice(null);

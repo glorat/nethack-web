@@ -3,7 +3,7 @@ import { appCheckRefused, onlineAddress, type OnlineDeps, type OnlineGame, Onlin
 import { lastTurnIn, linesIn, replayable, turnBefore } from "../../src/port/recording";
 
 const START = { name: "Agnes", utcOffset: 3600, options: "name:Agnes", config: "rc", build: { version: "5.0.0", core: "abc" } };
-const inFlight = (recording: string, game = "old"): OnlineGame => ({ game, utcOffset: 0, options: "o", config: "c", recording, generation: 2, now: 4000 });
+const inFlight = (recording: string, game = "old"): OnlineGame => ({ game, utcOffset: 0, options: "o", config: "c", recording, now: 4000 });
 
 let starts: number;
 let resumes: { game?: string; name: string }[];
@@ -83,7 +83,7 @@ afterEach(() => {
 
 test("with no game in flight, a new one starts from nothing", async () => {
   const game = await new OnlineSession(deps()).open(START, {});
-  expect(game).toMatchObject({ game: "game-1", recording: "", generation: 1 });
+  expect(game).toMatchObject({ game: "game-1", recording: "" });
 });
 
 test("a game in flight comes back with its recording, rather than another starting", async () => {

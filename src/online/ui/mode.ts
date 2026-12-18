@@ -88,7 +88,7 @@ export function onlineMode(notice: (text: ServerNotice) => void): PageMode {
         return null;
       }
       gameId = opened.game;
-      uploader = createUploader(opened.game, { generation: opened.generation, sent: linesIn(opened.recording) }, (n) => {
+      uploader = createUploader(opened.game, linesIn(opened.recording), (n) => {
         unsent = n;
         show();
       });

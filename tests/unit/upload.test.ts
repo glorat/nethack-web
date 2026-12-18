@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { batchId, type LogPosition, LogUploader, MAX_BATCH, type UploadNotice, type WriteResult } from "../../src/online/upload";
+import { batchId, LogUploader, MAX_BATCH, type UploadNotice, type WriteResult } from "../../src/online/upload";
 import { rebuildRecording } from "../rebuild-recording";
 
 const GAME = "game-1";
@@ -26,8 +26,8 @@ class Server {
 
 let server: Server;
 let notices: (UploadNotice | null)[];
-const uploader = (position: LogPosition = { generation: 1, sent: 0 }) =>
-  new LogUploader({ now: () => 1000, notice: (n) => notices.push(n), write: (_game, id, lines, sentAt) => server.write(id, lines, sentAt) }, GAME, position);
+const uploader = (sent = 0) =>
+  new LogUploader({ now: () => 1000, notice: (n) => notices.push(n), write: (_game, id, lines, sentAt) => server.write(id, lines, sentAt) }, GAME, sent);
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -48,9 +48,9 @@ test("lines are sent in one batch a second after the first of them", async () =>
   await vi.advanceTimersByTimeAsync(499);
   expect(server.writes).toEqual([]);
   await vi.advanceTimersByTimeAsync(1);
-  expect(server.writes).toEqual([batchId(1, 1)]);
+  expect(server.writes).toEqual([batchId(1)]);
   expect(server.rebuilt()).toBe(text(numbered(3)));
-  expect(server.batches.get(batchId(1, 1))!.sentAt).toBe(1000);
+  expect(server.batches.get(batchId(1))!.sentAt).toBe(1000);
 });
 
 test("lines from a game that's over go at once, not a second later", async () => {
@@ -58,7 +58,7 @@ test("lines from a game that's over go at once, not a second later", async () =>
   up.add(numbered(2), true);
   up.add(numbered(1, 3), true, true);
   await vi.advanceTimersByTimeAsync(0);
-  expect(server.writes).toEqual([batchId(1, 1)]);
+  expect(server.writes).toEqual([batchId(1)]);
   expect(server.rebuilt()).toBe(text(numbered(3)));
 });
 
@@ -102,7 +102,7 @@ test("a failed write says so, is tried again exactly, and later lines wait for a
   up.add(numbered(1, 3), true);
   await vi.advanceTimersByTimeAsync(5000);
   expect(notices.at(-1)).toBeNull();
-  expect(server.batches.get(batchId(1, 1))!.lines).toBe(numbered(2).join("\n"));
+  expect(server.batches.get(batchId(1))!.lines).toBe(numbered(2).join("\n"));
   expect(server.rebuilt()).toBe(text(numbered(3)));
 });
 
@@ -119,8 +119,8 @@ test("a batch stored whose answer was lost counts as sent when tried again", asy
 });
 
 test("a first write that finds its batch there means someone else is playing, and stops", async () => {
-  server.batches.set(batchId(1, 3), { lines: "1 k other", sentAt: 1 });
-  const up = uploader({ generation: 1, sent: 2 });
+  server.batches.set(batchId(3), { lines: "1 k other", sentAt: 1 });
+  const up = uploader(2);
   up.before(text(numbered(2)));
   up.add(numbered(1, 3), true);
   await vi.advanceTimersByTimeAsync(1000);
@@ -134,11 +134,11 @@ test("a game that comes back carries on from what the server holds", async () =>
   let up = uploader();
   up.add(numbered(3), true);
   await vi.advanceTimersByTimeAsync(1000);
-  up = uploader({ generation: 1, sent: 3 });
+  up = uploader(3);
   up.before(text(numbered(3)));
   up.add(["1 back", ...numbered(1, 4)], true);
   await vi.advanceTimersByTimeAsync(1000);
-  expect(server.writes).toEqual([batchId(1, 1), batchId(1, 4)]);
+  expect(server.writes).toEqual([batchId(1), batchId(4)]);
   expect(server.rebuilt()).toBe(text([...numbered(3), "1 back", "1 k 4"]));
 });
 
@@ -158,7 +158,7 @@ test("a long backlog is split to fit a batch, and goes straight on", async () =>
   const up = uploader();
   up.add([line, line, line], true);
   await vi.advanceTimersByTimeAsync(1000);
-  expect(server.writes).toEqual([batchId(1, 1), batchId(1, 3)]);
+  expect(server.writes).toEqual([batchId(1), batchId(3)]);
   expect(server.rebuilt()).toBe(text([line, line, line]));
 });
 
@@ -183,7 +183,7 @@ test("a session's last lines go at once, and settling waits for them", async () 
 });
 
 test("settling doesn't wait for an upload that has stopped", async () => {
-  server.batches.set(batchId(1, 1), { lines: "other", sentAt: 1 });
+  server.batches.set(batchId(1), { lines: "other", sentAt: 1 });
   const up = uploader();
   let settled = false;
   up.add(["1 end save"], true);
@@ -197,18 +197,18 @@ test("the last batch is the one holding the last line, once everything has reach
   expect(up.lastBatch()).toBeNull();
   up.add(numbered(2), true);
   await vi.advanceTimersByTimeAsync(1000);
-  expect(up.lastBatch()).toBe(batchId(1, 1));
+  expect(up.lastBatch()).toBe(batchId(1));
   server.next = ["down"];
   up.finished(text([...numbered(2), "1 end over"]));
   await vi.advanceTimersByTimeAsync(0);
   expect(up.lastBatch()).toBeNull();
   await vi.advanceTimersByTimeAsync(5000);
-  expect(up.lastBatch()).toBe(batchId(1, 3));
+  expect(up.lastBatch()).toBe(batchId(3));
 });
 
 test("there's no last batch once another tab has the game", async () => {
   const other = uploader();
-  server.batches.set(batchId(1, 1), { lines: "1 x", sentAt: 0 });
+  server.batches.set(batchId(1), { lines: "1 x", sentAt: 0 });
   other.finished(text(["1 end over"]));
   await vi.advanceTimersByTimeAsync(0);
   expect(other.lastBatch()).toBeNull();
