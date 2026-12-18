@@ -69,6 +69,7 @@ The game uses the system font, as Cocoa does, and keeps its own monospace for ke
 
 - Two columns: Play and the player's own frames on the left, and the room with its messages and status lines on the right. Online, the high scores go under the room; the home shows a few of each list, and its page holds the rest.
 - Online, the bar links to the high scores, the games in progress and the firsts on every page.
+- The bar links to the Discord beside About, in both modes.
 - What says how active the site is shows only when there's something to show: "4 playing now", never "no one's playing". A page the player opened to see a list says plainly when it's empty.
 - An iPad in landscape keeps both columns.
 - Below 900px the columns stack in this order: Play, the room, then the rest.

@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import { computed, markRaw, provide, reactive, ref, watch, watchEffect } from "vue";
+import { DISCORD_URL } from "../port/community";
 import { type GameMode, homeAddress, type Page } from "../port/modes";
 import { periodOf } from "../port/high-scores";
 import { headOf } from "../port/site-pages";
@@ -70,6 +71,7 @@ watchEffect(() => {
         <AccountBar v-if="online && !account.refused" :profile="account.shown" :signing-in="account.finishing" @sign-in="account.signIn" @sign-out="account.signOut" />
         <a v-if="page !== 'home'" class="bar-link" :href="homeAddress(mode)">Play</a>
         <ModeSwitch :to="other" :label="online ? 'Go Offline' : 'Go Online'" :keyed="(el) => (otherLink = el)" />
+        <a class="bar-link" :href="DISCORD_URL" target="_blank" rel="noopener">Discord</a>
         <button ref="aboutButton" class="bar-link" @click="about = true"><Keyed label="About" /></button>
       </span>
     </header>
