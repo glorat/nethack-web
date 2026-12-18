@@ -77,14 +77,14 @@ export const loadAchievements = async (): Promise<Achievement[]> => (await (awai
 /** The bones a recording loaded, by hash, as far as the server has them, for watching it; asking waits as a game's does. */
 export const bonesForReplay = (recording: string): Promise<Record<string, Uint8Array>> => createOnlineSession(() => {}).bonesFor(recording);
 
-/** Calls `batches` with each batch of the game written after `after`, as it's written, until the answer is called, or `failed` once if it can't go on. */
+/** Calls `batches` with the game's batches from line `from` on, those there now and each as it's written, until the answer is called, or `failed` once if it can't go on. */
 export const followBatches = async (
   uid: string,
   game: string,
-  after: string,
+  from: number,
   batches: (batches: { id: string; lines: string }[]) => void,
   failed: (e: unknown) => void,
-): Promise<() => void> => (await server()).followBatches(uid, game, after, batches, failed);
+): Promise<() => void> => (await server()).followBatches(uid, game, from, batches, failed);
 
 /** Whether the player is signed in, their handle, and their latest request for one. */
 export const loadProfile = async (): Promise<Profile> => (await server()).profile();

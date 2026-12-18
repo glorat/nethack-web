@@ -24,7 +24,7 @@ import { appCheckRefused, type OnlineDeps, refusedAddress } from "../session";
 import type { Profile } from "../account";
 import type { Achievement } from "../achievements";
 import type { FinishedGame, GameResult, LeaderboardEntry } from "../results";
-import type { WriteResult } from "../upload";
+import { batchId, type WriteResult } from "../upload";
 
 // Not a secret: a web app's Firebase config is public, and security rules decide what it may do.
 const app = initializeApp({
@@ -289,13 +289,13 @@ export async function writeBatch(game: string, id: string, lines: string, sentAt
 }
 
 /**
- * Calls `batches` with each batch of the player's game that arrives after `after`, as it's written, until the answer
- * is called, or `failed` once if it can't go on. The full Firestore client, which can listen, is loaded only for this.
+ * Calls `batches` with the player's game's batches from line `from` on, those there now and each as it's written, until
+ * the answer is called, or `failed` once if it can't go on. The full Firestore client, which can listen, is loaded only for this.
  */
 export async function followBatches(
   uid: string,
   game: string,
-  after: string,
+  from: number,
   batches: (batches: { id: string; lines: string }[]) => void,
   failed: (e: unknown) => void,
 ): Promise<() => void> {
@@ -305,7 +305,8 @@ export async function followBatches(
     followingEmulator = true;
     live.connectFirestoreEmulator(firestore, "127.0.0.1", 8299);
   }
-  const since = live.query(live.collection(firestore, `users/${uid}/games/${game}/batches`), live.where("receivedAt", ">", live.Timestamp.fromDate(new Date(after))));
+  // by name, which says where a batch starts, so one written late is found as well as one written later
+  const since = live.query(live.collection(firestore, `users/${uid}/games/${game}/batches`), live.where(live.documentId(), ">=", batchId(from)));
   return live.onSnapshot(
     since,
     (snapshot) => {

@@ -849,10 +849,25 @@ test("a finished online game is listed on the landing page, scored as it ended, 
   await expect(page.locator(".stats-title")).toContainText(name);
 });
 
-test("a game the server won't give to watch says so", async ({ page }) => {
+test("a game that isn't there says so", async ({ page }) => {
   await online(page);
   await page.goto(`/online/watch/?game=${crypto.randomUUID()}`);
-  await expect(page.getByText("This game can't be watched.")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("There's no game at this link.")).toBeVisible({ timeout: 20_000 });
+});
+
+test("a game watched before its player's first lines are saved plays once they are", async ({ page, browser, baseURL }) => {
+  await online(page);
+  await untilPlaying(page, `Ne${Date.now() % 100000}`);
+  const game = await gameId(page);
+  const watcher = await (await browser.newContext({ baseURL })).newPage();
+  // as the server answers before any line is written
+  await watcher.route(`**/v1/games/${game}/recording.txt`, async (route) => {
+    const { uid } = JSON.parse((await (await route.fetch()).text()).split("\n")[0]!) as { uid: string };
+    await route.fulfill({ contentType: "text/plain", body: `${JSON.stringify({ game, uid, lines: 0, finished: false })}\n` });
+  });
+  await watcher.goto(`/online/watch/?game=${game}`);
+  await pass(page, 3);
+  await expect(watcher.locator(".replay-turn")).toHaveText(/^Turn [1-9]\d* of /, { timeout: 30_000 });
 });
 
 test("a game still being played can be watched by anyone, its moves coming in as they're made", async ({ page, browser, baseURL }) => {
