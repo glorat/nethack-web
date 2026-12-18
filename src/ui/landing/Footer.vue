@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DISCORD_URL } from "../../port/community";
 import { newsAddress } from "../../port/modes";
 
 defineProps<{ online: boolean }>();
@@ -13,8 +14,9 @@ const base = import.meta.env.BASE_URL;
       <a href="https://www.nethack.org/" target="_blank" rel="noopener">nethack.org</a>.
     </p>
     <p>
-      Report problems on <a href="https://github.com/glorat/nethack-web/issues" target="_blank" rel="noopener">this site's issue tracker</a>, not to the DevTeam.
-      <a href="https://github.com/glorat/nethack-web" target="_blank" rel="noopener">Source code</a>,
+      Suggestions, problems, or just to chat: our <a :href="DISCORD_URL" target="_blank" rel="noopener">Discord</a>, not the DevTeam.
+      <a href="https://github.com/glorat/nethack-web/issues" target="_blank" rel="noopener">Issue tracker</a>,
+      <a href="https://github.com/glorat/nethack-web" target="_blank" rel="noopener">source code</a>,
       <a :href="`${base}license.txt`" target="_blank" rel="noopener">NetHack General Public License</a>, and
       <a :href="`${base}third-party-licenses.txt`" target="_blank" rel="noopener">other open source software</a>.
     </p>

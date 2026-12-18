@@ -1,3 +1,4 @@
+import { DISCORD_URL } from "../../port/community";
 import { WIKI_URL } from "../../port/describe";
 import { biggerTextSize, DEFAULT_TEXT_SIZE, smallerTextSize } from "../../port/textsize";
 import { COMMAND_MENUS, type CommandItem, GAME_MENU, HELP_MENU, WIZARD_MENU } from "../commands";
@@ -92,6 +93,7 @@ export function gameMenus(page: MenuPage): BarMenu[] {
         ...HELP_MENU.map(command),
         null,
         { title: "NetHack Wiki", run: () => window.open(WIKI_URL, "_blank", "noopener") },
+        { title: "Discord", run: () => window.open(DISCORD_URL, "_blank", "noopener") },
         null,
         // only while the game waits for a command or has ended, so no question comes up over it
         { title: "About NetHack", disabled: (!page.commanding && !page.gameOver) || page.ownDialog, run: page.about },
