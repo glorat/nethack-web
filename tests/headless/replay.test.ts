@@ -236,3 +236,18 @@ test("the core reading the clock more or less often than it did doesn't stop a r
   const more = lines.flatMap((l) => (/ now /.test(l) ? [l, l] : [l]));
   expect((await replayRecording(more.join("\n"))).error).toBeNull();
 });
+
+test("a recording that goes differently says the last line it was known good to, the last check before that passed", async () => {
+  const g = await (await Session.start({ pageSeed: 7, options: "time" })).skipText();
+  await g.send("s".repeat(20));
+  await quit(g);
+  const lines = g.recording!.replace(/\n$/, "").split("\n");
+  // the tenth turn's sum spoiled, so the ninth's is the last that passes
+  const turns = lines.flatMap((l, i) => (/^\d+ T \d+ \w{4}$/.test(l) ? [i] : []));
+  const spoiled = turns[9]!;
+  lines[spoiled] = lines[spoiled]!.replace(/\w{4}$/, "ffff");
+  const checks = lines.flatMap((l, i) => (i < spoiled && /^\d+ (?:T \d+ \w{4}$|= )/.test(l) ? [i + 1] : []));
+  const replayed = await replayRecording(`${lines.join("\n")}\n`);
+  expect(replayed.error?.message).toMatch(new RegExp(`^line ${spoiled + 1} `));
+  expect(replayed.error?.lastGood).toBe(checks.at(-1));
+});
