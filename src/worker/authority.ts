@@ -6,7 +6,7 @@ export interface Authority {
   /** No other tab is playing in this mode, so a game left unfinished can't be one still going on there. */
   readonly alone: boolean;
   /** Seconds since 1970, for every time the core reads. */
-  now(): number;
+  now(): number | Promise<number>;
   /** Seconds east of UTC, for the game's local time. */
   utcOffset(): number;
   /** An unguessable 32-bit seed, asked for at the start and at each level change. */
@@ -18,7 +18,7 @@ export interface Authority {
    */
   injectedSeed?(turn: number, last: string | null): Injection | null | Promise<Injection | null>;
   /** A new game's id, kept in its save and in any bones it leaves. */
-  uuid(): string;
+  uuid(): string | Promise<string>;
   /** The bones the core may load for a level it's making, if any; `name` says which level. */
   bonesWanted(name: string): Promise<Uint8Array | null>;
   /** Bones the core has left for a level, for the host to keep or not. */

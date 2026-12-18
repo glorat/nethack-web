@@ -359,9 +359,14 @@ export class Game {
         return this.host.utcOffset();
       case "shim_random_seed":
         return this.host.randomSeed();
-      case "shim_nhuuid":
-        this.m.stringToUTF8(this.host.uuid(), a[0], a[1]);
-        return 0;
+      case "shim_nhuuid": {
+        const write = (uuid: string) => {
+          this.m.stringToUTF8(uuid, a[0], a[1]);
+          return 0;
+        };
+        const uuid = this.host.uuid();
+        return typeof uuid === "string" ? write(uuid) : uuid.then(write);
+      }
       case "shim_bones_wanted": {
         // it would use up bones meant for a real game, even in declining them
         if (this.m._nhweb_wizard()) return 0;

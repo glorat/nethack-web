@@ -57,7 +57,7 @@ export class ReplayRunner {
   /** The recording of the playing-through under way, which lines added go on. */
   private recording: Recording | null = null;
   /** A playing-through waiting at the end of the lines so far for more. */
-  private atEdge: (() => void)[] = [];
+  private atEdge = false;
 
   constructor(
     private text: string,
@@ -82,7 +82,7 @@ export class ReplayRunner {
 
   /** Nothing more will happen until a control or more lines come: no timer is running, and the replay is waiting. */
   get idle(): boolean {
-    return this.sleeping === 0 && (this.waiting.length > 0 || this.atEdge.length > 0);
+    return this.sleeping === 0 && (this.waiting.length > 0 || this.atEdge);
   }
 
   /** More of a game still going on, which the replay goes on with. */
@@ -90,15 +90,12 @@ export class ReplayRunner {
     if (!lines.length) return;
     this.text += lines.map((l) => `${l}\n`).join("");
     this.snapshots.widen(this.snapshotEvery());
+    this.atEdge = false;
     try {
       this.recording?.add(lines);
     } catch (e) {
-      this.atEdge = [];
-      return this.end(this.run, e instanceof Error ? e.message : String(e));
+      this.end(this.run, e instanceof Error ? e.message : String(e));
     }
-    const waiting = this.atEdge;
-    this.atEdge = [];
-    for (const wake of waiting) wake();
   }
 
   start(): void {
@@ -171,7 +168,7 @@ export class ReplayRunner {
 
   private begin(from?: { snapshot: CoreSnapshot; extra: Shown }): void {
     const run = ++this.run;
-    this.atEdge = [];
+    this.atEdge = false;
     this.turn = from?.extra.turn ?? 0;
     this.line = from?.extra.line ?? 0;
     this.stepping = false;
@@ -187,7 +184,8 @@ export class ReplayRunner {
       delay: () => this.delay(run),
       bones: this.bones,
       loaded: () => this.loaded(run, from!.extra),
-      more: this.live ? () => this.more(run) : undefined,
+      live: this.live,
+      waiting: () => this.edge(run),
     };
     const follow = (recording: Recording) => {
       if (run === this.run) this.recording = recording;
@@ -199,16 +197,16 @@ export class ReplayRunner {
     this.progress();
   }
 
-  /** Waits at the end of the lines so far until more come. */
-  private async more(run: number): Promise<void> {
+  /** The replay is at the end of the lines so far, waiting for more. */
+  private edge(run: number): void {
+    if (run !== this.run) return;
+    this.atEdge = true;
     // a seek past the lines so far stops where they end
     if (this.seekTo !== null) {
       this.arrive();
       this.progress();
     }
     this.send();
-    await new Promise<void>((resolve) => this.atEdge.push(resolve));
-    if (run !== this.run) return never();
   }
 
   /** The snapshot this playing-through began from is loaded: the game is as it was then. */

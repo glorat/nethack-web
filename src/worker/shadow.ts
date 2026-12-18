@@ -13,7 +13,8 @@ export class Shadow {
   private sawEnd = false;
   private turn = 0;
   private core: NetHackModule | null = null;
-  private wake: (() => void) | null = null;
+  /** Waiting at the end of the lines it was let have. */
+  private atEnd = false;
   private finished = false;
 
   constructor(
@@ -24,7 +25,7 @@ export class Shadow {
 
   /** It has done all it can with the lines it was let have, and is at their end or has stopped. */
   get idle(): boolean {
-    return !this.started || this.finished || this.wake !== null;
+    return !this.started || this.finished || this.atEnd;
   }
 
   /** What the recording already held, before the lines to come. */
@@ -71,9 +72,13 @@ export class Shadow {
         delay: () => Promise.resolve(),
         bones: this.bones,
         sameBuild: true,
-        more: () => new Promise((resolve) => (this.wake = resolve)),
+        live: true,
+        waiting: () => (this.atEnd = true),
       },
-      (recording) => (this.recording = recording),
+      (recording) => {
+        this.recording = recording;
+        if (this.sawEnd) recording.close();
+      },
     ).then(
       () => {
         this.finished = true;
@@ -96,10 +101,12 @@ export class Shadow {
   }
 
   private release(lines: string[]): void {
-    if (lines.some((l) => /^\d+ end /.test(l))) this.sawEnd = true;
+    this.atEnd = false;
     this.recording?.add(lines);
-    const wake = this.wake;
-    this.wake = null;
-    wake?.();
+    // the page writes nothing after its game's end
+    if (lines.some((l) => /^\d+ end /.test(l))) {
+      this.sawEnd = true;
+      this.recording?.close();
+    }
   }
 }

@@ -408,10 +408,10 @@ test("a live replay waits at the end of the lines so far, goes on as more come, 
   expect(w.seen.progress.ended).toBeNull();
   expect(w.seen.progress.turn).toBeGreaterThan(waitedAt);
 
-  // the session restoring it, which goes on from the save
+  // the session restoring it, which goes on from the save to the game's end, and waits there for whatever may come
   w.r.extend(lines.slice(saved + 1));
-  await until(() => w.seen.progress.ended !== null, 60000);
-  expect(w.seen.progress.ended).toEqual({ error: null });
+  await until(() => w.r.idle && w.seen.progress.turn === end.turn, 60000);
+  expect(w.seen.progress.ended).toBeNull();
   expect({ turn: w.seen.progress.turn, shown: w.shown() }).toEqual(end);
 }, 120000);
 
@@ -422,7 +422,7 @@ test("a seek under way when a restore comes in goes on to where it was going", a
   // at the save, waiting for the session that restores it
   await until(() => w.r.idle && w.seen.progress.turn === FIRST_SESSION_END, 60000);
   w.r.control({ action: "seek", turn: 10 });
-  w.r.extend(lines.slice(saved));
+  w.r.extend(lines.slice(saved + 1));
   await until(() => !w.seen.progress.seeking && w.seen.progress.turn > 0, 60000);
   expect(w.seen.progress.turn).toBe(10);
   expect(w.seen.progress.playing).toBe(false);
@@ -460,5 +460,18 @@ test("a live replay of a game with nothing written yet plays its first lines onc
   const w = await watching("", true);
   w.r.extend(lines.slice(0, cut));
   await until(() => w.r.idle && w.seen.progress.turn > 0);
+  expect(w.seen.progress.ended).toBeNull();
+}, 60000);
+
+test("a live replay whose lines run out in the middle of a command waits there for the rest", async () => {
+  const lines = TEXT.replace(/\n$/, "").split("\n");
+  // a seed the core reads partway through a command, as after a level change
+  const cut = lines.findIndex((l, i) => i > 200 && / seed /.test(l) && !/ (?:seed|now) /.test(lines[i - 1]!));
+  const w = await watching(`${lines.slice(0, cut).join("\n")}\n`, true);
+  await until(() => w.r.idle);
+  expect(w.seen.progress.ended).toBeNull();
+  const next = lines.findIndex((l, i) => i > cut && / T /.test(l));
+  w.r.extend(lines.slice(cut, next + 1));
+  await until(() => w.r.idle && w.seen.progress.turn === Number(/ T (\d+)/.exec(lines[next]!)![1]));
   expect(w.seen.progress.ended).toBeNull();
 }, 60000);

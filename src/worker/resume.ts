@@ -81,7 +81,7 @@ export class ResumedHost implements GameHost {
     return this.live ? new Promise((resolve) => setTimeout(resolve, DELAY_MS)) : this.replayed.delayOutput();
   }
 
-  now(): number {
+  now(): number | Promise<number> {
     return (this.live ?? this.replayed).now();
   }
 
@@ -93,7 +93,7 @@ export class ResumedHost implements GameHost {
     return (this.live ?? this.replayed).randomSeed();
   }
 
-  uuid(): string {
+  uuid(): string | Promise<string> {
     return (this.live ?? this.replayed).uuid();
   }
 
