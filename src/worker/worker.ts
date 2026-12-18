@@ -31,7 +31,7 @@ let game: Game | null = null;
 let recorder: Recorder | null = null;
 let runner: ReplayRunner | null = null;
 const early: (ReplayControl | Extract<UiMessage, { type: "replay_lines" }>)[] = [];
-/** The bones a replay was given, and those sent with lines since. */
+/** An online game's bones, the server's, sent with the replay's lines; none for a game whose bones are this browser's. */
 let givenBones: Record<string, Uint8Array> | undefined;
 let shadow: Shadow | null = null;
 
@@ -345,8 +345,7 @@ function replayBoot(createModule: CreateModule, assetBase: string, current: () =
   };
 }
 
-async function startReplay(assetBase: string, text: string, turnsPerSecond: number, given: Record<string, Uint8Array> | undefined, live: boolean): Promise<void> {
-  givenBones = given && { ...given };
+async function startReplay(assetBase: string, turnsPerSecond: number): Promise<void> {
   const createModule = await loadCore(assetBase);
   // only for reading the bones this browser keeps; it never runs
   module = await createModule({
@@ -363,13 +362,11 @@ async function startReplay(assetBase: string, text: string, turnsPerSecond: numb
   const db = new BonesDb(module.FS);
   send({ type: "events", events: [{ type: "ready" }] });
   runner = new ReplayRunner(
-    text,
     (current) => replayBoot(createModule, assetBase, current),
     { events: (events) => send({ type: "events", events }), replay: (message) => send(message) },
     turnsPerSecond,
     // an online game's are the server's, never this browser's
     (hash) => (givenBones ? givenBones[hash] : db.get(hash)),
-    live,
   );
   runner.start();
   for (const message of early.splice(0)) toReplay(message);
@@ -425,7 +422,7 @@ self.onmessage = (ev: MessageEvent<UiMessage>) => {
       );
       break;
     case "replay":
-      startReplay(msg.assetBase, msg.text, msg.turnsPerSecond, msg.bones, msg.live === true).catch((e) =>
+      startReplay(msg.assetBase, msg.turnsPerSecond).catch((e) =>
         send({ type: "events", events: [{ type: "error", text: String(e?.stack ?? e) }] }),
       );
       break;

@@ -13,6 +13,9 @@ const FIRST_SESSION_END = Math.max(
   ...[...TEXT.slice(0, TEXT.indexOf(" end save")).matchAll(/^\d+ T (\d+)\b/gm)].map((m) => Number(m[1])),
 );
 
+/** The last turn a recording reaches, where a replay of it holds once it's played it all. */
+const lastTurnOf = (text: string) => Math.max(...[...text.matchAll(/^\d+ T (\d+)\b/gm)].map((m) => Number(m[1])));
+
 // a runner left going would boot cores that take over the shim's shared helpers from the next test's
 const running: ReplayRunner[] = [];
 afterEach(() => {
@@ -44,7 +47,7 @@ async function runner(turnsPerSecond: number, onEvents: (events: GameEvent[]) =>
   const seen: { progress: ReplayProgress } = {
     progress: { turn: 0, line: 0, playing: true, seeking: false, ended: null },
   };
-  const r = new ReplayRunner(TEXT, through(await headlessBoot()), {
+  const r = new ReplayRunner(through(await headlessBoot()), {
     events: onEvents,
     replay: (m) => {
       if (m.type === "replay_progress") seen.progress = m.progress;
@@ -52,6 +55,7 @@ async function runner(turnsPerSecond: number, onEvents: (events: GameEvent[]) =>
   }, turnsPerSecond);
   running.push(r);
   r.start();
+  r.extend(TEXT.replace(/\n$/, "").split("\n"));
   return { r, seen };
 }
 
@@ -162,12 +166,12 @@ test("at speed, the page gets the game in a few sends, and ends up showing the s
 
   let shown = initialState();
   let sends = 0;
-  const { seen } = await runner(Infinity, (events) => {
+  const { r, seen } = await runner(Infinity, (events) => {
     sends++;
     shown = applyEvents(shown, events);
   });
-  await until(() => seen.progress.ended !== null);
-  expect(seen.progress.ended).toEqual({ error: null });
+  await until(() => r.idle && seen.progress.turn === lastTurnOf(TEXT));
+  expect(seen.progress.ended).toBeNull();
   expect(sends).toBeLessThan(everyEvent / 10);
   expect(shown.map).toEqual(expected.map);
   expect(shown.status).toEqual(expected.status);
@@ -212,13 +216,12 @@ test("at 16× the turn still moves on the page as the game plays", async () => {
 const DIGS = readFileSync(resolve(__dirname, "golden/archeologist.txt"), "utf8");
 
 /** A runner at full speed that keeps what the page would show, and counts the cores it starts. */
-async function watching(text: string, live = false, turnsPerSecond = Infinity) {
+async function watching(text: string, turnsPerSecond = Infinity) {
   let shown = initialState();
   let cores = 0;
   const seen: { progress: ReplayProgress } = { progress: { turn: 0, line: 0, playing: true, seeking: false, ended: null } };
   const boots = await headlessBoot();
   const r = new ReplayRunner(
-    text,
     (current) => (session, files, makeHost) => {
       cores++;
       return boots(current)(session, files, makeHost);
@@ -231,11 +234,10 @@ async function watching(text: string, live = false, turnsPerSecond = Infinity) {
       },
     },
     turnsPerSecond,
-    undefined,
-    live,
   );
   running.push(r);
   r.start();
+  if (text) r.extend(text.replace(/\n$/, "").split("\n"));
   return { r, seen, shown: () => view(shown), cores: () => cores };
 }
 
@@ -260,8 +262,7 @@ test("a seek back goes on from a snapshot, and shows the game as a seek from the
     fresh.r.stop();
   }
   const w = await watching(DIGS);
-  await until(() => w.seen.progress.ended !== null);
-  expect(w.seen.progress.ended).toEqual({ error: null });
+  await until(() => w.r.idle && w.seen.progress.turn === lastTurnOf(DIGS));
   for (const [i, turn] of turns.entries()) {
     const cores = w.cores();
     await seekTo(w, turn);
@@ -273,12 +274,12 @@ test("a seek back goes on from a snapshot, and shows the game as a seek from the
 
 test("after a seek back, the replay plays on to the same end", async () => {
   const w = await watching(DIGS);
-  await until(() => w.seen.progress.ended !== null);
+  await until(() => w.r.idle && w.seen.progress.turn === lastTurnOf(DIGS));
   const end = w.shown();
   await seekTo(w, 205);
   w.r.control({ action: "play" });
-  await until(() => w.seen.progress.ended !== null);
-  expect(w.seen.progress.ended).toEqual({ error: null });
+  await until(() => w.r.idle && !w.seen.progress.seeking && w.seen.progress.turn === lastTurnOf(DIGS));
+  expect(w.seen.progress.ended).toBeNull();
   expect(w.shown()).toEqual(end);
 }, 60000);
 
@@ -313,9 +314,10 @@ test("a step back goes to the turn before, as a seek there from the start shows 
 
 test("a step back leaves the page as it is until the turn before shows", async () => {
   const messages: ReplayMessage[] = [];
-  const r = new ReplayRunner(DIGS, await headlessBoot(), { events: () => {}, replay: (m) => messages.push(m) }, Infinity);
+  const r = new ReplayRunner(await headlessBoot(), { events: () => {}, replay: (m) => messages.push(m) }, Infinity);
   running.push(r);
   r.start();
+  r.extend(DIGS.replace(/\n$/, "").split("\n"));
   const progress = () => messages.findLast((m) => m.type === "replay_progress")?.progress;
   r.control({ action: "seek", turn: 206 });
   await until(() => progress()?.seeking === false && progress()!.turn >= 206);
@@ -330,7 +332,7 @@ test("a step back leaves the page as it is until the turn before shows", async (
 
 test("a step back from the recording's end leaves the end, and nothing steps back from the first turn", async () => {
   const w = await watching(DIGS);
-  await until(() => w.seen.progress.ended !== null);
+  await until(() => w.r.idle && w.seen.progress.turn === lastTurnOf(DIGS));
   const last = w.seen.progress.turn;
   w.r.control({ action: "back" });
   await until(() => !w.seen.progress.seeking && w.seen.progress.turn < last);
@@ -362,10 +364,11 @@ test("at 1×, a step shows the replay paused throughout, and the next step goes 
 
 test("a seek leaves the page as it is until it arrives", async () => {
   const messages: ReplayMessage[] = [];
-  const r = new ReplayRunner(DIGS, await headlessBoot(), { events: () => {}, replay: (m) => messages.push(m) }, Infinity);
+  const r = new ReplayRunner(await headlessBoot(), { events: () => {}, replay: (m) => messages.push(m) }, Infinity);
   running.push(r);
   r.start();
-  await until(() => messages.some((m) => m.type === "replay_progress" && m.progress.ended));
+  r.extend(DIGS.replace(/\n$/, "").split("\n"));
+  await until(() => r.idle && messages.findLast((m) => m.type === "replay_progress")?.progress.turn === lastTurnOf(DIGS));
   messages.length = 0;
   r.control({ action: "seek", turn: 150 });
   await until(() => messages.some((m) => m.type === "replay_progress" && !m.progress.seeking) && r.idle);
@@ -387,7 +390,7 @@ test("Play during a step plays on past the step's turn", async () => {
 
 test("a live replay waits at the end of the lines so far, goes on as more come, and across a save and restore reaches the same end", async () => {
   const full = await watching(TEXT);
-  await until(() => full.seen.progress.ended !== null, 60000);
+  await until(() => full.r.idle && full.seen.progress.turn === lastTurnOf(TEXT), 60000);
   const end = { turn: full.seen.progress.turn, shown: full.shown() };
   full.r.stop();
 
@@ -395,7 +398,7 @@ test("a live replay waits at the end of the lines so far, goes on as more come, 
   // a key well into the first session, just after a new turn, and the last line before it ends with a save
   const cut = lines.findIndex((l, i) => i > 200 && / k /.test(l) && / T /.test(lines[i - 1]!));
   const saved = lines.findIndex((l) => / end save/.test(l));
-  const w = await watching(`${lines.slice(0, cut).join("\n")}\n`, true);
+  const w = await watching(`${lines.slice(0, cut).join("\n")}\n`);
   await until(() => w.r.idle && w.seen.progress.turn > 0);
   expect(w.seen.progress.ended).toBeNull();
   const waitedAt = w.seen.progress.turn;
@@ -418,7 +421,7 @@ test("a live replay waits at the end of the lines so far, goes on as more come, 
 test("a seek under way when a restore comes in goes on to where it was going", async () => {
   const lines = TEXT.replace(/\n$/, "").split("\n");
   const saved = lines.findIndex((l) => / end save/.test(l));
-  const w = await watching(`${lines.slice(0, saved + 1).join("\n")}\n`, true);
+  const w = await watching(`${lines.slice(0, saved + 1).join("\n")}\n`);
   // at the save, waiting for the session that restores it
   await until(() => w.r.idle && w.seen.progress.turn === FIRST_SESSION_END, 60000);
   w.r.control({ action: "seek", turn: 10 });
@@ -431,7 +434,7 @@ test("a seek under way when a restore comes in goes on to where it was going", a
 test("a live replay passes over an empty line, and stops at one it can't read", async () => {
   const lines = TEXT.replace(/\n$/, "").split("\n");
   const cut = lines.findIndex((l, i) => i > 200 && / k /.test(l) && / T /.test(lines[i - 1]!));
-  const w = await watching(`${lines.slice(0, cut).join("\n")}\n`, true);
+  const w = await watching(`${lines.slice(0, cut).join("\n")}\n`);
   await until(() => w.r.idle && w.seen.progress.turn > 0);
   const at = w.seen.progress.turn;
   const next = lines.findIndex((l, i) => i > cut && / T /.test(l));
@@ -446,7 +449,7 @@ test("a live replay passes over an empty line, and stops at one it can't read", 
 test("a seek past the lines so far of a live replay stops where they end", async () => {
   const lines = TEXT.replace(/\n$/, "").split("\n");
   const cut = lines.findIndex((l, i) => i > 200 && / k /.test(l) && / T /.test(lines[i - 1]!));
-  const w = await watching(`${lines.slice(0, 120).join("\n")}\n`, true);
+  const w = await watching(`${lines.slice(0, 120).join("\n")}\n`);
   await until(() => w.r.idle && w.seen.progress.turn > 0);
   w.r.extend(lines.slice(120, cut));
   w.r.control({ action: "seek", turn: 100_000 });
@@ -456,7 +459,7 @@ test("a seek past the lines so far of a live replay stops where they end", async
 
 test("a live replay of a game with nothing written yet plays its first batch, to the player's first command", async () => {
   const lines = TEXT.replace(/\n$/, "").split("\n");
-  const w = await watching("", true);
+  const w = await watching("");
   // as the uploader sends it: everything up to where the core first waits for a command
   w.r.extend(lines.slice(0, lines.findIndex((l) => / k /.test(l))));
   await until(() => w.r.idle && w.seen.progress.turn > 0);
@@ -467,7 +470,7 @@ test("lines that come while a live replay shows the turn it reached are played",
   const lines = TEXT.replace(/\n$/, "").split("\n");
   const cut = lines.findIndex((l, i) => i > 200 && / k /.test(l) && / T /.test(lines[i - 1]!));
   const reached = Number(/ T (\d+)/.exec(lines[cut - 1]!)![1]);
-  const w = await watching(`${lines.slice(0, cut).join("\n")}\n`, true, 1);
+  const w = await watching(`${lines.slice(0, cut).join("\n")}\n`, 1);
   // a turn a second: it shows the turn, then waits a second before going on
   await until(() => w.seen.progress.turn === reached, 60000);
   const next = lines.findIndex((l, i) => i > cut && / T /.test(l));
@@ -478,7 +481,7 @@ test("lines that come while a live replay shows the turn it reached are played",
 test("a live replay boots a session only once its opening lines are there", async () => {
   const lines = TEXT.replace(/\n$/, "").split("\n");
   const restore = lines.findIndex((l) => / session restore /.test(l));
-  const w = await watching(`${lines.slice(0, restore + 1).join("\n")}\n`, true);
+  const w = await watching(`${lines.slice(0, restore + 1).join("\n")}\n`);
   await until(() => w.r.idle && w.seen.progress.turn === FIRST_SESSION_END, 60000);
   w.r.extend(lines.slice(restore + 1));
   await until(() => w.r.idle && w.seen.progress.turn > FIRST_SESSION_END, 60000);
@@ -489,7 +492,7 @@ test("a live replay whose lines run out in the middle of a command waits there f
   const lines = TEXT.replace(/\n$/, "").split("\n");
   // a seed the core reads partway through a command, as after a level change
   const cut = lines.findIndex((l, i) => i > 200 && / seed /.test(l) && !/ (?:seed|now) /.test(lines[i - 1]!));
-  const w = await watching(`${lines.slice(0, cut).join("\n")}\n`, true);
+  const w = await watching(`${lines.slice(0, cut).join("\n")}\n`);
   await until(() => w.r.idle);
   expect(w.seen.progress.ended).toBeNull();
   const next = lines.findIndex((l, i) => i > cut && / T /.test(l));

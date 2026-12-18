@@ -515,7 +515,8 @@ watch(
             : Promise.resolve(undefined);
         const follow = r.follow;
         void bones.then((given) => {
-          client.replay(new URL(import.meta.env.BASE_URL, location.href).href, text, replaySpeed.value, given, follow !== undefined);
+          client.replay(new URL(import.meta.env.BASE_URL, location.href).href, replaySpeed.value);
+          if (text) client.replayLines(text.replace(/\n$/, "").split("\n"), given);
           if (watched && follow !== undefined)
             followGame(watched, follow, text).catch((e: unknown) => {
               console.warn("couldn't follow the game", e);

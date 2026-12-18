@@ -2,7 +2,7 @@
 // a game that wouldn't replay while it's being played. See docs/recording.md.
 import type { ShadowStatus } from "../protocol";
 import type { NetHackModule } from "./memory";
-import { type BootCore, parseRecording, type Recording, replay, saveFiles } from "./replayer";
+import { type BootCore, Recording, replay, saveFiles } from "./replayer";
 
 export class Shadow {
   private beforeText = "";
@@ -61,7 +61,8 @@ export class Shadow {
       });
     };
     try {
-      this.recording = parseRecording(text, true);
+      this.recording = new Recording();
+      this.recording.push(text.replace(/\n$/, "").split("\n"));
     } catch (e) {
       return failed(e);
     }

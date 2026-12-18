@@ -3,7 +3,7 @@
 import { lastTurnIn, turnBefore } from "../port/recording";
 import { applyEvents, type GameState, initialState } from "../port/state";
 import type { GameEvent, ReplayControl, ReplayMessage, ReplayProgress } from "../protocol";
-import { type BootCore, type CoreSnapshot, never, parseRecording, type Recording, replay } from "./replayer";
+import { type BootCore, type CoreSnapshot, never, Recording, replay } from "./replayer";
 import { Snapshots } from "./snapshot";
 
 // animations play up to 1×; faster, only what they did shows
@@ -17,6 +17,8 @@ const SEND_EVERY_MS = 30;
 // this many turns: a seek replays at most that far past one
 const SNAPSHOTS = 50;
 const SNAPSHOT_EVERY = 100;
+
+const linesOf = (text: string) => (text ? text.replace(/\n$/, "").split("\n") : []);
 
 /** Where the page was when a snapshot was taken. */
 interface Shown {
@@ -59,8 +61,10 @@ export class ReplayRunner {
   /** A playing-through waiting at the end of the lines so far for more. */
   private atEdge = false;
 
+  /** The lines pushed so far, for each playing-through to start from. */
+  private text = "";
+
   constructor(
-    private text: string,
     /**
      * Boots cores for one playing-through; a new one is asked for at each seek.
      * `current` says whether that playing-through is still wanted, for a core
@@ -70,8 +74,6 @@ export class ReplayRunner {
     private readonly page: RunnerPage,
     private turnsPerSecond: number,
     private readonly bones?: (hash: string) => Uint8Array | undefined,
-    /** The game may still be going on: at the end of its lines, wait for more rather than end. */
-    private readonly live = false,
   ) {
     this.snapshots = new Snapshots(this.snapshotEvery());
   }
@@ -85,7 +87,7 @@ export class ReplayRunner {
     return this.sleeping === 0 && (this.waiting.length > 0 || this.atEdge);
   }
 
-  /** More of a game still going on, which the replay goes on with. */
+  /** Lines of the recording, as they come, which the replay goes on with. */
   extend(lines: string[]): void {
     if (!lines.length) return;
     this.text += lines.map((l) => `${l}\n`).join("");
@@ -188,7 +190,8 @@ export class ReplayRunner {
     };
     const failed = (e: unknown) => this.end(run, e instanceof Error ? e.message : String(e));
     try {
-      this.recording = parseRecording(this.text, this.live);
+      this.recording = new Recording();
+      this.recording.push(linesOf(this.text));
     } catch (e) {
       return failed(e);
     }

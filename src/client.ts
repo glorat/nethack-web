@@ -67,11 +67,11 @@ export class GameClient {
   }
 
   /** Plays a recorded game instead of a new one. */
-  replay(assetBase: string, text: string, turnsPerSecond: number, bones?: Record<string, Uint8Array>, live = false): void {
-    this.send({ type: "replay", assetBase, text, turnsPerSecond, ...(bones ? { bones } : {}), ...(live ? { live } : {}) });
+  replay(assetBase: string, turnsPerSecond: number): void {
+    this.send({ type: "replay", assetBase, turnsPerSecond });
   }
 
-  /** More lines of a live replay's game. */
+  /** Lines of the recording a replay plays, as they come. */
   replayLines(lines: string[], bones?: Record<string, Uint8Array>): void {
     this.send({ type: "replay_lines", lines, ...(bones ? { bones } : {}) });
   }

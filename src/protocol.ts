@@ -294,12 +294,9 @@ export interface StartOptions {
 
 export type UiMessage =
   | { type: "start"; start: StartOptions }
-  /**
-   * Plays a recording instead of a game, with the bones it loaded from elsewhere than this browser, by hash; `live`
-   * for a game that may still be going on, which waits at the end of its lines for more.
-   */
-  | { type: "replay"; assetBase: string; text: string; turnsPerSecond: number; bones?: Record<string, Uint8Array>; live?: boolean }
-  /** More lines of a live replay's game, with any bones they name. */
+  /** Plays a recording instead of a game, from the lines `replay_lines` sends it. */
+  | { type: "replay"; assetBase: string; turnsPerSecond: number }
+  /** Lines of the recording, as they come, with the bones they name when those are the server's rather than this browser's, by hash. */
   | { type: "replay_lines"; lines: string[]; bones?: Record<string, Uint8Array> }
   | { type: "replay_control"; control: ReplayControl }
   /** Becomes a shadow: follows a game by the recording lines it's sent. */
