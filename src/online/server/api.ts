@@ -1,4 +1,4 @@
-import { LogUploader, type LogPosition, type UploadDeps, type WriteResult } from "../upload";
+import { LogUploader, type UploadDeps, type WriteResult } from "../upload";
 import type { Profile } from "../account";
 import type { Achievement } from "../achievements";
 import { forgetOwnCopies } from "../last-copy";
@@ -8,7 +8,7 @@ import { type GameSummary, loadGames, type OnlineDeps, OnlineSession } from "../
 /** Only ever loaded for an online game, so offline play never touches it. */
 const server = () => import("./firebase");
 
-export function createUploader(game: string, position: LogPosition, notice: UploadDeps["notice"]): LogUploader {
+export function createUploader(game: string, sent: number, notice: UploadDeps["notice"]): LogUploader {
   let introduced = false;
   return new LogUploader(
     {
@@ -30,7 +30,7 @@ export function createUploader(game: string, position: LogPosition, notice: Uplo
       },
     },
     game,
-    position,
+    sent,
   );
 }
 

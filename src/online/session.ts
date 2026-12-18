@@ -28,9 +28,8 @@ export interface OnlineGame {
   utcOffset: number;
   options: string;
   config: string;
-  /** The recording so far, and where to carry on writing it. */
+  /** The recording so far, which writing carries on from. */
   recording: string;
-  generation: number;
   /** The server's time, for the clock until the next seed. */
   now: number;
 }
@@ -68,7 +67,7 @@ export class OnlineSession {
   async open(start: GameStart, want: { game?: string; fresh?: boolean }): Promise<OnlineGame> {
     const { name, build } = start;
     const found = want.fresh ? null : await this.untilAnswered(() => this.deps.resumeGame({ ...(want.game ? { game: want.game } : {}), name, build, sentAt: this.deps.now() }));
-    const game = found ?? { ...(await this.untilAnswered(() => this.deps.startGame({ ...start, sentAt: this.deps.now() }))), recording: "", generation: 1 };
+    const game = found ?? { ...(await this.untilAnswered(() => this.deps.startGame({ ...start, sentAt: this.deps.now() }))), recording: "" };
     this.game = game.game;
     this.turn = lastTurnIn(game.recording) ?? 0;
     return game;
