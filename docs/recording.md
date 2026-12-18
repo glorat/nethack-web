@@ -54,7 +54,7 @@ Seeds to inject follow the server's timetable, which the recording holds. The fi
 
 ## Replaying
 
-`src/worker/replayer.ts` plays a recording again. Each session runs on a fresh core whose host answers from the recording and checks each `T`, `=` and `end` against the core. Every line is read once before the replay starts, so a malformed line fails the recording at once. After that only where each line starts is kept, so a replay needs little more memory than the recording's text. A restore starts from the files the replay itself saved. The replay stops at the line where the game went differently.
+`src/worker/replayer.ts` plays a recording again. Each session runs on a fresh core whose host answers from the recording and checks each `T`, `=` and `end` against the core. Every line is read once before the replay starts, so a malformed line fails the recording at once. After that only where each line starts is kept, so a replay needs little more memory than the recording's text. A restore starts from the files the replay itself saved. The replay stops at the line where the game went differently, and says the last line known good, which the server stores with the game: for a `=` that went differently, the `=` before it, as sums pass whatever the status line shows; for anything else, the last `T` sum or `=` that passed, in any session.
 
 The server's replay ends a game at its first wait with the game over, as at the questions after a death (`endAtGameOver`). It answers the rest as cancelled and reads no more of the recording, as nothing the player answers there changes the game's result, so a game is scored from the lines up to there.
 
