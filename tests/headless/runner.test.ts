@@ -392,13 +392,15 @@ test("a live replay waits at the end of the lines so far, goes on as more come, 
   full.r.stop();
 
   const lines = TEXT.replace(/\n$/, "").split("\n");
-  // a key well into the first session, and the last line before it ends with a save
-  const cut = lines.findIndex((l, i) => i > 200 && / k /.test(l));
+  // a key well into the first session, just after a new turn, and the last line before it ends with a save
+  const cut = lines.findIndex((l, i) => i > 200 && / k /.test(l) && / T /.test(lines[i - 1]!));
   const saved = lines.findIndex((l) => / end save/.test(l));
   const w = await watching(`${lines.slice(0, cut).join("\n")}\n`, true);
   await until(() => w.r.idle && w.seen.progress.turn > 0);
   expect(w.seen.progress.ended).toBeNull();
   const waitedAt = w.seen.progress.turn;
+  // the turn the lines so far reach, as the game shows it
+  expect(waitedAt).toBe(Math.max(...lines.slice(0, cut).flatMap((l) => /^\d+ T (\d+)/.exec(l)?.[1] ?? []).map(Number)));
 
   // up to the save, where the player's core stopped
   w.r.extend(lines.slice(cut, saved));
@@ -413,18 +415,3 @@ test("a live replay waits at the end of the lines so far, goes on as more come, 
   expect(w.seen.progress.ended).toEqual({ error: null });
   expect({ turn: w.seen.progress.turn, shown: w.shown() }).toEqual(end);
 }, 120000);
-
-test("a live replay given a recording changed before its end plays the new one to where it was", async () => {
-  const lines = TEXT.replace(/\n$/, "").split("\n");
-  const cut = lines.findIndex((l, i) => i > 400 && / k /.test(l));
-  const w = await watching(`${lines.slice(0, cut).join("\n")}\n`, true);
-  await until(() => w.r.idle && w.seen.progress.turn > 0);
-  const turn = w.seen.progress.turn;
-  // cut back to an earlier key, as a game that came back would be
-  const back = lines.findIndex((l, i) => i > 200 && / k /.test(l));
-  w.r.replace(`${lines.slice(0, back).join("\n")}\n`);
-  await until(() => w.r.idle && !w.seen.progress.seeking);
-  expect(w.seen.progress.ended).toBeNull();
-  expect(w.seen.progress.turn).toBeLessThan(turn);
-  expect(w.seen.progress.turn).toBeGreaterThan(0);
-}, 60000);

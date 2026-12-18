@@ -490,18 +490,27 @@ export class ReplayHost implements GameHost {
       }
       if (this.done) return never();
       if (this.at < this.session.recorded.length || !this.hooks.more) break;
+      // the turn the lines so far reach shows while the rest is awaited
+      if (turn !== undefined && !this.loading) {
+        await this.paced(turn, request);
+        turn = undefined;
+        if (this.done) return never();
+      }
       await this.hooks.more();
     }
     if (this.loading) {
       if (!request && (await this.load(this.loading))) return never();
-    } else
-      try {
-        const snapshot = request ? undefined : () => this.takeSnapshot();
-        await this.hooks.pace({ turn, request, line: this.session.recorded.get(this.at)?.at, snapshot });
-      } catch (e) {
-        this.stopped(e instanceof Error ? e.message : String(e));
-      }
+    } else await this.paced(turn, request);
     return this.take(...tags) ?? never();
+  }
+
+  private async paced(turn: number | undefined, request?: GameRequest): Promise<void> {
+    try {
+      const snapshot = request ? undefined : () => this.takeSnapshot();
+      await this.hooks.pace({ turn, request, line: this.session.recorded.get(this.at)?.at, snapshot });
+    } catch (e) {
+      this.stopped(e instanceof Error ? e.message : String(e));
+    }
   }
 
   /** A snapshot of the core waiting for a command key; null at any other wait. */
