@@ -560,6 +560,8 @@ function firstLines(game: string, uid: string): Promise<string> {
       resolve(found);
     }, reject).then((s) => {
       stop = s;
+      // until the page closes, if no line ever comes
+      unfollow = s;
       if (found !== null) s();
     }, reject);
   });

@@ -48,3 +48,13 @@ test("a snapshot is wanted only as far from those kept as the spacing", () => {
   expect(kept.wants(14)).toBe(false);
   expect(kept.wants(15)).toBe(true);
 });
+
+test("widening the spacing drops those now too near the one kept before, and wants none nearer", () => {
+  const kept = new Snapshots<{ turn: number; line: number }>(10);
+  for (const turn of [0, 10, 20, 30, 40]) kept.add(snapshot(turn + 1, [turn]), { turn, line: turn + 1 });
+  kept.widen(20);
+  const line = (e: { line: number }) => e.line;
+  expect([1, 11, 21, 31, 41].map((to) => kept.before({ turn: to }, line)?.extra.turn)).toEqual([0, 0, 20, 20, 40]);
+  expect(kept.wants(55)).toBe(false);
+  expect(kept.wants(60)).toBe(true);
+});

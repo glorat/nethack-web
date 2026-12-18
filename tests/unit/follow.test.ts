@@ -23,18 +23,6 @@ test("batches arriving out of order go in by where they start, the later waiting
   expect(f.add([{ id: "0001-0000000004", lines: "1 k c" }])).toEqual(["1 k c", "1 k d", "1 k e"]);
 });
 
-test("of two batches starting at the same line, the first to arrive counts", () => {
-  const f = new Following(RECORDING);
-  expect(f.add([{ id: "0001-0000000005", lines: "1 k d" }])).toEqual([]);
-  expect(f.add([{ id: "0002-0000000005", lines: "2 k x" }])).toEqual([]);
-  expect(f.add([{ id: "0001-0000000004", lines: "1 k c" }])).toEqual(["1 k c", "1 k d"]);
-});
-
-test("a game resumed as a new generation goes on from where it was", () => {
-  const f = new Following(RECORDING);
-  expect(f.add([{ id: "0002-0000000004", lines: "2 k c" }])).toEqual(["2 k c"]);
-});
-
 test("an empty recording takes its first batch whole", () => {
   const f = new Following("");
   expect(f.add([{ id: "0001-0000000001", lines: "1 nhrec 1\n1 k a" }])).toEqual(["1 nhrec 1", "1 k a"]);

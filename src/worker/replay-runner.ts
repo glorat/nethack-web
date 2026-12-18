@@ -1,9 +1,9 @@
 // Plays a recording for the page: at a chosen speed, pausing, stepping a turn on or back, and seeking without showing
 // the way: on from where it is to a later point, or from the last snapshot of the core before the point.
-import { turnBefore } from "../port/recording";
+import { lastTurnIn, linesIn, turnBefore } from "../port/recording";
 import { applyEvents, type GameState, initialState } from "../port/state";
 import type { GameEvent, ReplayControl, ReplayMessage, ReplayProgress } from "../protocol";
-import { type BootCore, type CoreSnapshot, never, parseLine, type RecordedSession, replay } from "./replayer";
+import { type BootCore, type CoreSnapshot, never, parseLine, type RecordedSession, replay, SESSION_SETUP } from "./replayer";
 import { Snapshots } from "./snapshot";
 
 // animations play up to 1×; faster, only what they did shows
@@ -17,8 +17,6 @@ const SEND_EVERY_MS = 30;
 // this many turns: a seek replays at most that far past one
 const SNAPSHOTS = 50;
 const SNAPSHOT_EVERY = 100;
-// said once a session, in the recording's opening lines, which a session added to holds already
-const SKIPPED = new Set(["opt", "rc", "alone"]);
 
 /** Where the page was when a snapshot was taken. */
 interface Shown {
@@ -80,8 +78,12 @@ export class ReplayRunner {
     this.lineCount = linesIn(text);
   }
 
+  private snapshotEvery(): number {
+    return Math.max(SNAPSHOT_EVERY, Math.ceil((lastTurnIn(this.text) ?? 0) / SNAPSHOTS));
+  }
+
   private newSnapshots(): Snapshots<Shown> {
-    return new Snapshots(Math.max(SNAPSHOT_EVERY, Math.ceil(lastTurn(this.text) / SNAPSHOTS)));
+    return new Snapshots(this.snapshotEvery());
   }
 
   /** Nothing more will happen until a control or more lines come: no timer is running, and the replay is waiting. */
@@ -93,14 +95,26 @@ export class ReplayRunner {
   extend(lines: string[]): void {
     if (!lines.length) return;
     this.text += lines.map((l) => `${l}\n`).join("");
+    this.snapshots.widen(this.snapshotEvery());
     // a session can't be added to a replay under way, and one that ended has no core left to go on
     if (!this.following || this.ended || lines.some((l) => /^\d+ session /.test(l))) {
       if (!this.ended?.error) this.restart();
       return;
     }
     for (const raw of lines) {
-      const line = parseLine(raw, ++this.lineCount);
-      if (!SKIPPED.has(line.tag)) this.following.recorded.push(line);
+      // as reading the whole recording would: an empty line is passed over, and one that can't be read ends the replay
+      if (!raw) {
+        this.lineCount++;
+        continue;
+      }
+      let line;
+      try {
+        line = parseLine(raw, ++this.lineCount);
+      } catch (e) {
+        this.atEdge = [];
+        return this.end(this.run, e instanceof Error ? e.message : String(e));
+      }
+      if (!SESSION_SETUP.has(line.tag)) this.following.recorded.push(line);
     }
     const waiting = this.atEdge;
     this.atEdge = [];
@@ -110,12 +124,15 @@ export class ReplayRunner {
   private restart(): void {
     this.lineCount = linesIn(this.text);
     this.snapshots = this.newSnapshots();
-    const to = Math.min(this.turn, lastTurn(this.text));
-    if (to > 0) {
-      // a game that had ended and goes on again, as after a save and restore, plays on with it
-      this.playOnArrival = this.playing || this.ended !== null;
-      this.seekTo = { turn: to };
-      this.playing = false;
+    // a seek under way goes on to where it was going
+    if (this.seekTo === null) {
+      const to = Math.min(this.turn, lastTurnIn(this.text) ?? 0);
+      if (to > 0) {
+        // a game that had ended and goes on again, as after a save and restore, plays on with it
+        this.playOnArrival = this.playing || this.ended !== null;
+        this.seekTo = { turn: to };
+        this.playing = false;
+      }
     }
     this.begin();
   }
@@ -353,12 +370,4 @@ export class ReplayRunner {
       progress: { turn: this.turn, line: this.line, playing: this.playing && !this.stepping, seeking: this.seekTo !== null, ended: this.ended },
     });
   }
-}
-
-function linesIn(text: string): number {
-  return text.split("\n").length - 1;
-}
-
-function lastTurn(text: string): number {
-  return Math.max(0, ...[...text.matchAll(/^\d+ T (\d+)\b/gm)].map((m) => Number(m[1])));
 }

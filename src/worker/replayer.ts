@@ -115,6 +115,9 @@ export function parseLine(raw: string, at: number): Line {
 }
 
 /** Reads every line, so one that can't be read fails here, before any replay. */
+/** Said once a session, in its opening lines, so never among the lines it plays. */
+export const SESSION_SETUP = new Set(["opt", "rc", "alone"]);
+
 export function parseRecording(text: string): Recording {
   const sessions: RecordedSession[] = [];
   let utcOffset: number | null = null;

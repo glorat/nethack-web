@@ -2,10 +2,9 @@
 // a game that wouldn't replay while it's being played. See docs/recording.md.
 import type { ShadowStatus } from "../protocol";
 import type { NetHackModule } from "./memory";
-import { type BootCore, parseLine, type RecordedSession, replay, saveFiles } from "./replayer";
+import { type BootCore, parseLine, type RecordedSession, replay, saveFiles, SESSION_SETUP } from "./replayer";
 
 // said once a session, in the recording's opening lines
-const SKIPPED = new Set(["opt", "rc", "alone"]);
 
 export class Shadow {
   private beforeText = "";
@@ -104,7 +103,7 @@ export class Shadow {
     for (const raw of lines) {
       const line = parseLine(raw, ++this.lineCount);
       if (line.tag === "end") this.sawEnd = true;
-      if (!SKIPPED.has(line.tag)) this.session?.recorded.push(line);
+      if (!SESSION_SETUP.has(line.tag)) this.session?.recorded.push(line);
     }
     const wake = this.wake;
     this.wake = null;

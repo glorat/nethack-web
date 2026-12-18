@@ -236,7 +236,7 @@ test("a watched game's chronicle gives chapters to jump to, and a link can open 
   const lineOfTurn = (turn: number) => lines.findIndex((l) => new RegExp(`^\\d+ T ${turn}\\b`).test(l)) + 1;
   const game = "3f9c2a7e-5b1d-4c8e-9a62-7d0e4b81c3f5";
   await page.route(`**/v1/games/${game}/recording.txt`, (route) =>
-    route.fulfill({ contentType: "text/plain", body: `${JSON.stringify({ game, uid: "player", lines: lines.length - 1, finished: true })}\n${recording}` }),
+    route.fulfill({ contentType: "text/plain", body: `${JSON.stringify({ game, uid: "player", finished: true })}\n${recording}` }),
   );
   await page.route(`**/v1/games/${game}/story.json`, (route) =>
     route.fulfill({
@@ -282,7 +282,7 @@ test("a watched game that can't be followed says new moves have stopped coming i
   const recording = `${all.slice(0, all.findIndex((l, i) => i > 200 && / k /.test(l))).join("\n")}\n`;
   const game = "3f9c2a7e-5b1d-4c8e-9a62-7d0e4b81c3f6";
   await page.route(`**/v1/games/${game}/recording.txt`, (route) =>
-    route.fulfill({ contentType: "text/plain", body: `${JSON.stringify({ game, uid: "player", lines: recording.split("\n").length - 1, finished: false })}\n${recording}` }),
+    route.fulfill({ contentType: "text/plain", body: `${JSON.stringify({ game, uid: "player", finished: false })}\n${recording}` }),
   );
   // the full Firestore client, which only following loads, can't be had
   await page.route("**/assets/index.esm-*.js", (route) => route.abort());

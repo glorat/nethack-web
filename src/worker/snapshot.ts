@@ -23,7 +23,16 @@ export class Snapshots<T extends { turn: number }> {
   private kept: Kept<T>[] = [];
 
   /** Snapshots at least `every` turns apart. */
-  constructor(private readonly every: number) {}
+  constructor(private every: number) {}
+
+  /** Keeps snapshots at least `every` turns apart from now on, dropping those now too near the one before. */
+  widen(every: number): void {
+    if (every <= this.every) return;
+    this.every = every;
+    const kept: Kept<T>[] = [];
+    for (const k of this.kept) if (!kept.length || k.extra.turn - kept[kept.length - 1]!.extra.turn >= every) kept.push(k);
+    this.kept = kept;
+  }
 
   /** Whether a snapshot at this turn is wanted: none kept is nearer than `every` turns. */
   wants(turn: number): boolean {

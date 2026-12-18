@@ -415,3 +415,31 @@ test("a live replay waits at the end of the lines so far, goes on as more come, 
   expect(w.seen.progress.ended).toEqual({ error: null });
   expect({ turn: w.seen.progress.turn, shown: w.shown() }).toEqual(end);
 }, 120000);
+
+test("a seek under way when a restore comes in goes on to where it was going", async () => {
+  const lines = TEXT.replace(/\n$/, "").split("\n");
+  const saved = lines.findIndex((l) => / end save/.test(l));
+  const w = await watching(`${lines.slice(0, saved).join("\n")}\n`, true);
+  // where the player's core stopped, at the save
+  await until(() => w.seen.progress.ended !== null, 60000);
+  w.r.control({ action: "seek", turn: 10 });
+  w.r.extend(lines.slice(saved));
+  await until(() => !w.seen.progress.seeking && w.seen.progress.turn > 0, 60000);
+  expect(w.seen.progress.turn).toBe(10);
+  expect(w.seen.progress.playing).toBe(false);
+}, 120000);
+
+test("a live replay passes over an empty line, and stops at one it can't read", async () => {
+  const lines = TEXT.replace(/\n$/, "").split("\n");
+  const cut = lines.findIndex((l, i) => i > 200 && / k /.test(l) && / T /.test(lines[i - 1]!));
+  const w = await watching(`${lines.slice(0, cut).join("\n")}\n`, true);
+  await until(() => w.r.idle && w.seen.progress.turn > 0);
+  const at = w.seen.progress.turn;
+  const next = lines.findIndex((l, i) => i > cut && / T /.test(l));
+  w.r.extend(["", ...lines.slice(cut, next + 1)]);
+  await until(() => w.r.idle && w.seen.progress.turn > at);
+  expect(w.seen.progress.ended).toBeNull();
+  w.r.extend(["not a line"]);
+  await until(() => w.seen.progress.ended !== null);
+  expect(w.seen.progress.ended!.error).toBeTruthy();
+}, 60000);
