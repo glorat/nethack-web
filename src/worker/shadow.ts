@@ -7,6 +7,8 @@ import { type BootCore, Recording, Replay, saveFiles } from "./replayer";
 export class Shadow {
   private beforeText = "";
   private recording: Recording | null = null;
+  /** Lines the core mustn't have yet: a replay only waits for more where the core waits for input. */
+  private held: string[] = [];
   private started = false;
   private sawEnd = false;
   private turn = 0;
@@ -32,9 +34,13 @@ export class Shadow {
     this.beforeText = text.replace(/^(\d+ lv) \S+$/gm, "$1 -");
   }
 
-  add(lines: string[]): void {
-    if (!this.started) this.start(lines);
-    else this.release(lines);
+  add(lines: string[], atPrompt: boolean): void {
+    this.held.push(...lines);
+    if (!atPrompt) return;
+    const released = this.held;
+    this.held = [];
+    if (!this.started) this.start(released);
+    else this.release(released);
   }
 
   private start(first: string[]): void {

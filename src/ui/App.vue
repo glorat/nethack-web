@@ -320,7 +320,7 @@ const client = new GameClient({
       }
       if (e.type === "recorded" && shadow) {
         if (e.lines.length) shadowRecording += `${e.lines.join("\n")}\n`;
-        shadow.lines(e.lines);
+        shadow.lines(e.lines, e.atPrompt);
       }
     }
   },

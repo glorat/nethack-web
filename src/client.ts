@@ -140,8 +140,8 @@ export class ShadowClient {
     this.worker.postMessage({ type: "shadow_before", text } satisfies UiMessage);
   }
 
-  lines(lines: string[]): void {
-    this.worker.postMessage({ type: "shadow_lines", lines } satisfies UiMessage);
+  lines(lines: string[], atPrompt: boolean): void {
+    this.worker.postMessage({ type: "shadow_lines", lines, atPrompt } satisfies UiMessage);
   }
 
   stop(): void {

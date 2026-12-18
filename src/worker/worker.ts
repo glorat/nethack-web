@@ -410,7 +410,7 @@ const shadowWaiting: Extract<UiMessage, { type: "shadow_before" | "shadow_lines"
 function followShadow(message: Extract<UiMessage, { type: "shadow_before" | "shadow_lines" }>): void {
   if (!shadow) shadowWaiting.push(message);
   else if (message.type === "shadow_before") shadow.before(message.text);
-  else shadow.add(message.lines);
+  else shadow.add(message.lines, message.atPrompt);
 }
 
 self.onmessage = (ev: MessageEvent<UiMessage>) => {

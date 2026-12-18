@@ -488,15 +488,3 @@ test("a live replay boots a session only once its opening lines are there", asyn
   expect(w.seen.progress.error).toBeNull();
 }, 120000);
 
-test("a live replay whose lines run out in the middle of a command waits there for the rest", async () => {
-  const lines = TEXT.replace(/\n$/, "").split("\n");
-  // a seed the core reads partway through a command, as after a level change
-  const cut = lines.findIndex((l, i) => i > 200 && / seed /.test(l) && !/ (?:seed|now) /.test(lines[i - 1]!));
-  const w = await watching(`${lines.slice(0, cut).join("\n")}\n`);
-  await until(() => w.r.idle);
-  expect(w.seen.progress.error).toBeNull();
-  const next = lines.findIndex((l, i) => i > cut && / T /.test(l));
-  w.r.extend(lines.slice(cut, next + 1));
-  await until(() => w.r.idle && w.seen.progress.turn === Number(/ T (\d+)/.exec(lines[next]!)![1]));
-  expect(w.seen.progress.error).toBeNull();
-}, 60000);

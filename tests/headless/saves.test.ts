@@ -368,19 +368,3 @@ test("a game with no recording of its start asks, and one saved without one stil
   expect(restored.messages.some((t) => /welcome back/i.test(t))).toBe(true);
 });
 
-test("a game whose recording stops partway through a command comes back, carrying on from there in play", async () => {
-  const { third, options } = await leftOpen();
-  const saves = new Map(third.persisted);
-  const chunks = [...saves.keys()].filter((k) => k.startsWith("replay/")).sort();
-  const text = chunks.map((k) => new TextDecoder().decode(saves.get(k))).join("");
-  const lines = text.replace(/\n$/, "").split("\n");
-  // the restored session's first seed, which the core reads on its way to its first command
-  const restore = lines.findLastIndex((l) => / session restore /.test(l));
-  const cut = lines.findIndex((l, i) => i > restore && / seed /.test(l));
-  for (const k of chunks) saves.delete(k);
-  saves.set(chunks[0]!, new TextEncoder().encode(`${lines.slice(0, cut).join("\n")}\n`));
-  const next = await (await Session.start({ ...options, saves, resume: true })).skipText();
-  expect(next.resumeFailure).toBeNull();
-  await next.send("s");
-  expect(next.prompt).toBeNull();
-}, 60000);

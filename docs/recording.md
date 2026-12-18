@@ -7,7 +7,7 @@ A recording holds everything a game took from the page: what the player typed, c
 - **During the game:** under `/save/replay/<game>/`, in numbered chunks (`000001`, `000002`, …) of about 64 KB, so IndexedDB rewrites only the last chunk.
 - **As it's written:** each new line goes to the page as a `recorded` event, for sending on. `atPrompt` marks the core stopping to wait, when everything it did since the last wait is there. `over` marks a wait with the game over, as at the questions after a death, and an online game sends those lines at once rather than a second later, so closing the page then doesn't lose the death.
 - **When the game ends:** the whole text goes to the page as a `recording` event, and the chunks are deleted. The end screen's Replay plays it on the same page. An online game, once the server has scored it, opens its own page (`/g/<id>`) instead, unless that replay has started. An offline game also keeps it in localStorage (`nethack.lastGame`) when it fits.
-- **Online:** the server holds the only copy, sent one batch at a time, each ending where the core waits.
+- **Online:** the server holds the only copy, sent one batch at a time, each ending where the core waits, even where a long backlog is split to fit, so a replay of the batches so far never stops partway through a command.
 
 ## Lines
 
@@ -54,7 +54,7 @@ Seeds to inject follow the server's timetable, which the recording holds. The fi
 
 ## Replaying
 
-`src/worker/replayer.ts` plays a recording again. Each session runs on a fresh core whose host answers from the recording and checks each `T`, `=` and `end` against the core. Every line is read once before the replay starts, or as it arrives for a recording still being written (`Recording.add`), which waits wherever its lines run out, so a malformed line fails the recording there. After that only where each line starts is kept, so a replay needs little more memory than the recording's text. A restore starts from the files the replay itself saved. The replay stops at the line where the game went differently.
+`src/worker/replayer.ts` plays a recording again. Each session runs on a fresh core whose host answers from the recording and checks each `T`, `=` and `end` against the core. Every line is read once, as it's pushed to the replay (`Replay`): all of a finished recording before it starts, or a game's lines as they arrive. As each batch ends where the core waits, lines only run out where the core waits for input, and that request is held until more come; `replay()` plays a finished recording and resolves there. A malformed line fails the recording where it's read. After that only where each line starts is kept, so a replay needs little more memory than the recording's text. A restore starts from the files the replay itself saved. The replay stops at the line where the game went differently.
 
 The server's replay ends a game at its first wait with the game over, as at the questions after a death (`endAtGameOver`). It answers the rest as cancelled and reads no more of the recording, as nothing the player answers there changes the game's result, so a game is scored from the lines up to there.
 

@@ -219,13 +219,10 @@ export class Recorder implements GameHost {
     return this.inner.persist(exiting);
   }
 
-  now(): number | Promise<number> {
-    const write = (now: number) => {
-      this.write(`now ${now}`);
-      return now;
-    };
+  now(): number {
     const now = this.inner.now();
-    return typeof now === "number" ? write(now) : now.then(write);
+    this.write(`now ${now}`);
+    return now;
   }
 
   randomSeed(): number | Promise<number> {
@@ -237,13 +234,10 @@ export class Recorder implements GameHost {
     return typeof seed === "number" ? write(seed) : seed.then(write);
   }
 
-  uuid(): string | Promise<string> {
-    const write = (uuid: string) => {
-      this.write(`uuid ${uuid}`);
-      return uuid;
-    };
+  uuid(): string {
     const uuid = this.inner.uuid();
-    return typeof uuid === "string" ? write(uuid) : uuid.then(write);
+    this.write(`uuid ${uuid}`);
+    return uuid;
   }
 
   /** Offers the unfinished recording of the game the core has found left behind, if it can be replayed. */

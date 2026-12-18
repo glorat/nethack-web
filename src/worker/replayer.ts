@@ -22,9 +22,6 @@ export function sameCheck(a: string, b: string): boolean {
   return GAME_FIELDS.every((f) => xs[f] === undefined || ys[f] === undefined || gameValue(f, xs[f]) === gameValue(f, ys[f]));
 }
 
-/** `f` of a value, or of what it resolves to. */
-const then = <T, R>(value: T | Promise<T>, f: (value: T) => R): R | Promise<R> => (value instanceof Promise ? value.then(f) : f(value));
-
 /** A promise that never settles; a fresh one each time, as one shared would keep every core waiting on it alive. */
 export const never = <T>() => new Promise<T>(() => {});
 const ESC = 27;
@@ -437,7 +434,7 @@ export class ReplayHost implements GameHost {
   async persist(exiting = false): Promise<void> {
     if (!exiting || this.done) return;
     if (this.closing()) return this.stopWith("end");
-    const line = await this.take("end");
+    const line = this.take("end");
     if (!line) return;
     const how = this.m._nhweb_game_over() ? "over" : "save";
     if (line.rest !== how) return this.fail(line, `the game ended by ${how}`);
@@ -460,27 +457,26 @@ export class ReplayHost implements GameHost {
   }
 
   /** The next recorded time; as the core's reads of the clock aren't the game, one with none left to take gets the last. */
-  now(): number | Promise<number> {
+  now(): number {
     if (this.closed) return this.clock ?? Number(this.session.recorded.first("now")?.rest ?? 0);
     let ahead = this.at;
     let line = this.session.recorded.get(ahead);
     while (line && line.tag !== "now" && MARKS.has(line.tag)) line = this.session.recorded.get(++ahead);
-    if (!line && !this.complete) return this.held(() => this.now());
     if (line?.tag === "now") {
-      const line = this.take("now") as Line | null;
+      const line = this.take("now");
       if (line) this.clock = Number(line.rest);
     }
     return this.clock ?? Number(this.session.recorded.first("now")?.rest ?? 0);
   }
 
-  randomSeed(): number | Promise<number> {
+  randomSeed(): number {
     if (this.closed) return 0;
-    return then(this.take("seed"), (line) => Number(line?.rest ?? 0));
+    return Number(this.take("seed")?.rest ?? 0);
   }
 
-  uuid(): string | Promise<string> {
+  uuid(): string {
     if (this.closed) return "";
-    return then(this.take("uuid"), (line) => line?.rest ?? "");
+    return this.take("uuid")?.rest ?? "";
   }
 
   utcOffset(): number {
@@ -489,7 +485,7 @@ export class ReplayHost implements GameHost {
 
   async bonesWanted(name: string): Promise<Uint8Array | null> {
     if (this.closed) return null;
-    const line = await this.take("bones");
+    const line = this.take("bones");
     if (!line) return never();
     const [recorded, hash] = line.rest.split(" ");
     if (recorded !== name) {
@@ -544,12 +540,15 @@ export class ReplayHost implements GameHost {
         turn = undefined;
         if (this.done) return never();
       }
-      if (!this.session.recorded.get(this.at)) await this.held(() => {});
+      if (!this.session.recorded.get(this.at)) {
+        this.hooks.waiting?.();
+        await this.recording!.next();
+      }
     }
     if (this.loading) {
       if (!request && (await this.load(this.loading))) return never();
     } else await this.paced(turn, request);
-    return (await this.take(...tags)) ?? never();
+    return this.take(...tags) ?? never();
   }
 
   private async paced(turn: number | undefined, request?: GameRequest): Promise<void> {
@@ -564,12 +563,6 @@ export class ReplayHost implements GameHost {
   /** The session's lines are all there: no more can come once another session follows it. */
   private get complete(): boolean {
     return !this.recording || !!this.recording.sessions[this.index + 1];
-  }
-
-  /** A request that reached the end of the lines pushed so far, asked again once more are pushed. */
-  private held<T>(again: () => T | Promise<T>): Promise<T> {
-    this.hooks.waiting?.();
-    return this.recording!.next().then(again);
   }
 
   /** A snapshot of the core waiting for a command key; null at any other wait. */
@@ -636,12 +629,11 @@ export class ReplayHost implements GameHost {
   }
 
   /** The next line, which must have one of `tags`, after the marks that come before it. */
-  private take(...tags: string[]): Line | null | Promise<Line | null> {
+  private take(...tags: string[]): Line | null {
     for (;;) {
       if (this.done) return null;
       const line = this.session.recorded.get(this.at);
       if (!line) {
-        if (!this.complete) return this.held(() => this.take(...tags));
         this.stopWith("out");
         return null;
       }
@@ -773,6 +765,7 @@ export class Replay {
   files: Map<string, Uint8Array> | null = null;
   readonly failed: Promise<never>;
   private host: ReplayHost | null = null;
+  private waiters: (() => void)[] = [];
 
   constructor(
     readonly recording: Recording,
@@ -781,8 +774,17 @@ export class Replay {
     /** A snapshot to go on from, rather than from the start: its session plays from its first command key on. */
     from?: CoreSnapshot,
   ) {
-    this.failed = this.run(boot, hooks, from);
+    const waiting = () => {
+      hooks.waiting?.();
+      for (const wake of this.waiters.splice(0)) wake();
+    };
+    this.failed = this.run(boot, { ...hooks, waiting }, from);
     void this.failed.catch(() => {});
+  }
+
+  /** Resolves the next time the replay waits for lines it hasn't been pushed. */
+  waiting(): Promise<void> {
+    return new Promise((resolve) => this.waiters.push(resolve));
   }
 
   /** Leaves the core waiting for good. */
@@ -834,12 +836,9 @@ export async function replay(
   /** A snapshot to go on from, rather than from the start: its session plays from its first command key on. */
   from?: CoreSnapshot,
 ): Promise<Map<string, Uint8Array> | null> {
-  const recording = parseRecording(text);
-  let waiting!: () => void;
-  const atEnd = new Promise<void>((resolve) => (waiting = resolve));
-  const machine = new Replay(recording, boot, { ...hooks, waiting: () => (hooks.waiting?.(), waiting()) }, from);
+  const machine = new Replay(parseRecording(text), boot, hooks, from);
   // all of it is pushed, so where it waits for more is where it ends
-  await Promise.race([machine.failed, atEnd]);
+  await Promise.race([machine.failed, machine.waiting()]);
   machine.stop();
   return machine.files;
 }

@@ -162,6 +162,21 @@ test("a long backlog is split to fit a batch, and goes straight on", async () =>
   expect(server.rebuilt()).toBe(text([line, line, line]));
 });
 
+test("a long backlog is split only where the core waited, never before a line it reads partway through a command", async () => {
+  const answer = `1 l "${"x".repeat(150 * 1024)}"`;
+  // sized so the key, the answer and this fill a batch to within a line of the seed after them
+  const check = `1 = ${"x".repeat(MAX_BATCH - 4 - 19 - 150 * 1024)}`;
+  const lines = ["1 k 106", answer, check, "1 seed 7", "1 k 107"];
+  expect(["1 k 106", answer, check].join("\n").length).toBeLessThanOrEqual(MAX_BATCH);
+  expect(["1 k 106", answer, check, "1 seed 7"].join("\n").length).toBeGreaterThan(MAX_BATCH);
+  const up = uploader();
+  up.add(lines, true);
+  await vi.advanceTimersByTimeAsync(1000);
+  // the seed is read partway through the command after the answer, so the batch ends where the core waited for it
+  expect(server.writes).toEqual(["0001-0000000001", "0001-0000000002", "0001-0000000005"]);
+  expect(server.rebuilt()).toBe(text(lines));
+});
+
 test("a line too long for any batch stops the upload rather than being refused for good", async () => {
   const up = uploader();
   up.add(["x".repeat(MAX_BATCH + 1)], true);

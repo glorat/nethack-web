@@ -2,7 +2,7 @@ import { expect, test, vi } from "vitest";
 import { keepLastGame } from "../../src/offline/last-game";
 import { answerLine, checkLine } from "../../src/worker/recorder";
 import type { NetHackModule } from "../../src/worker/memory";
-import { parseAnswer, parseRecording, Recording, ReplayHost } from "../../src/worker/replayer";
+import { parseAnswer, parseRecording, ReplayHost } from "../../src/worker/replayer";
 
 const head = '1 nhrec 1\n2 session new 2026-01-26T12:00:00.000Z tz=+11:00\n3 opt "name:A"\n4 rc ""\n';
 
@@ -85,17 +85,6 @@ test("a game that can't replay doesn't replace the last game that can", () => {
   expect(keepLastGame("1 nhrec 1\n1 session new 2026-01-26T12:00:00.000Z tz=+11:00\n")).toBe(true);
   expect(set).toHaveBeenCalledOnce();
   vi.unstubAllGlobals();
-});
-
-test("a clock read where the lines pushed so far run out waits for its line", async () => {
-  const recording = new Recording();
-  recording.push(`${head}5 now 5\n`);
-  const host = new ReplayHost(recording.sessions[0]!, {} as NetHackModule, 0, { post() {}, pace: () => Promise.resolve() }, 0, undefined, null, recording);
-  expect(host.now()).toBe(5);
-  const held = host.now();
-  expect(held).toBeInstanceOf(Promise);
-  recording.push("6 now 6\n");
-  expect(await held).toBe(6);
 });
 
 test("the clock answers with each recorded time in turn, then the last", () => {
