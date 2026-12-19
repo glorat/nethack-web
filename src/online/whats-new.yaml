@@ -2,33 +2,33 @@
 
 - date: "2026-12-19"
   changes:
-    - The home page shows recently finished games.
+    - The home page now shows recent games.
     - You can now watch any game in progress.
 
 - date: "2026-12-18"
   changes:
-    - Join our Discord to suggest improvements, report problems, chat and share games.
+    - You can now join the nethack.app Discord.
 
 - date: "2026-12-12"
   changes:
-    - Right-click a monster to see its base level, speed, AC and magic resistance, as the wiki lists them.
+    - Right-clicking a monster now shows its base level, speed, AC and magic resistance.
 
 - date: "2026-12-10"
   changes:
-    - You can step back through a replay a turn at a time, as easily as forward, or go straight to a turn by its number.
+    - You can now step back through a replay a turn at a time, or jump to any turn by its number.
 
 - date: "2026-12-09"
   changes:
-    - Going back in a replay no longer leaves you waiting on "Going to turn…", even near the end of a long game.
+    - Going back in a replay no longer gets stuck on "Going to turn…".
 
 - date: "2026-12-08"
   changes:
-    - One click switches between tiles and ASCII again, with the @ button in the map's corner.
-    - With a full pack, menus no longer show your items under different letters from your inventory panel, so typing a letter picks the item you meant.
+    - The @ button in the map's corner switches between tiles and ASCII again.
+    - With a full pack, typing an item letter in a menu no longer picks the wrong item.
 
 - date: "2026-12-07"
   changes:
-    - Online games have bones. You might meet another player's ghost, and they might meet yours.
+    - You may now find the bones of players who died before you.
     - You can see who's playing right now on the home page.
 
 - date: "2026-12-05"
@@ -41,8 +41,8 @@
   changes:
     - The game has sound. Choose NetHack Modern's sounds, NetHack's own, or none in Settings.
     - Settings opens beside the map, so you can change things without leaving your game.
-    - Your hero and monsters walk between squares, step by step through a run or travel. You can turn this off in Settings.
-    - You'll see a banner when you level up, and each new dungeon level's name as you arrive.
+    - Your hero and monsters now walk from square to square, through runs and travel too. You can turn this off in Settings.
+    - You'll now see a banner when you level up, and each dungeon level's name when you arrive.
     - Words like Hungry, Burdened and +20 XP float up from your hero as they happen. You can switch them off in Settings.
     - With tiles, you can see on your hero when you're stunned, confused, asleep or have glowing hands.
 
@@ -50,6 +50,6 @@
   changes:
     - A minimap appears when the level is bigger than the screen. Click or drag it to scroll.
     - Zoom to Fit shows the whole level at once.
-    - You can install the site as an app, if your browser supports it.
+    - If your browser allows it, you can now install the site as an app.
     - Replays no longer cover the map with the player's menus.
     - The damage you take floats up from your hero. Monsters you hurt show "hit", and misses show where they happen.
