@@ -3039,6 +3039,18 @@ test("Option or Alt with a letter gives a meta command, such as loot", async ({ 
   await expect(page.getByRole("dialog")).toContainText(/Loot in what direction/);
 });
 
+test("an AltGr character typed ahead of a direction prompt answers it as itself", async ({ page }) => {
+  // off macOS, where AltGr types characters
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "platform", { get: () => "Win32" }));
+  await startGame(page, `AltGr${Date.now() % 100000}`);
+  // as Windows sends AltGr with [ on a German layout, typed with the kick before its prompt opens
+  await page.evaluate(() => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "d", code: "KeyD", ctrlKey: true, cancelable: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "[", code: "Digit8", ctrlKey: true, altKey: true, modifierAltGraph: true, cancelable: true }));
+  });
+  await expect(page.locator(".messages")).toContainText(/In what direction\? \[/);
+});
+
 test("an extended command only one name starts with completes as it's typed, and Escape clears before it cancels", async ({ page }) => {
   await startGame(page, `Ext${Date.now() % 100000}`);
   await page.keyboard.press("#");

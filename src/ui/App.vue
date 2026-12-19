@@ -453,7 +453,7 @@ watch(pending, (p) =>
     if (p?.request.kind === "yn" && ["ynr", "yrn"].includes(p.request.choices)) typeAhead = [];
     while (p && pending.value === p && answered !== p.id && typeAhead.length) {
       const k = typeAhead.shift()!;
-      window.dispatchEvent(new KeyboardEvent("keydown", { ...k, cancelable: true }));
+      window.dispatchEvent(new KeyboardEvent("keydown", { ...k, modifierAltGraph: k.altGraph, cancelable: true }));
     }
   }),
 );
