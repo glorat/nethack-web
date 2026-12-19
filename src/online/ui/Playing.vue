@@ -3,6 +3,7 @@
 import { computed } from "vue";
 import { playerAddress, scoresAddress } from "../../port/modes";
 import { countsLine, lastSeen, LIVE_STATES, type LiveState, started, stateOf } from "../live";
+import { gameWatchAddress } from "../results";
 import type { Live } from "../server/public-data";
 import { useLive } from "./queries";
 import { useSlow } from "./slow";
@@ -33,12 +34,13 @@ const groups = computed(() => (found.value && found.value !== "failed" ? LIVE_ST
         <section v-for="g in groups" :key="g.state" class="frame" :aria-labelledby="`live-${g.state}`">
           <h2 class="frame-label" :id="`live-${g.state}`">{{ g.label }}</h2>
           <p class="live-note">{{ g.note }}</p>
-          <div class="live-head" aria-hidden="true"><small>Player</small><small>Started</small><small>Last seen</small></div>
+          <div class="live-head" aria-hidden="true"><small>Player</small><small>Started</small><small>Last seen</small><span></span></div>
           <ol class="device-scores live-games">
-            <li v-for="(game, i) in g.games" :key="i">
+            <li v-for="game in g.games" :key="game.game">
               <span><a v-if="game.handle" :href="playerAddress(game.handle)">{{ game.handle }}</a><template v-else>Anonymous</template></span>
               <span><span class="visually-hidden">Started </span>{{ started(game, found) }}</span>
               <small><span class="visually-hidden">Last seen </span>{{ lastSeen(game, found) }}</small>
+              <a class="watch" :href="gameWatchAddress(game.game)" :aria-label="`Watch ${game.handle ?? 'Anonymous'}'s game, started ${started(game, found)}`">Watch</a>
             </li>
           </ol>
         </section>
@@ -53,12 +55,12 @@ const groups = computed(() => (found.value && found.value !== "failed" ? LIVE_ST
 .live-note { margin: 0; color: var(--muted); font-size: 12.5px; }
 .frame .live-note { margin-bottom: 6px; }
 .live-counts { margin: 0; color: var(--bright); }
-.live-games li, .live-head { display: grid; grid-template-columns: minmax(0, 1fr) 9em 10em; gap: 8px; }
+.live-games li, .live-head { display: grid; grid-template-columns: minmax(0, 1fr) 9em 10em 3.5em; gap: 8px; }
 .live-head { color: var(--muted); font-size: 12px; }
-.live-games small, .live-head small:last-child { text-align: right; }
+.live-games small, .live-head small:nth-child(3), .live-games .watch { text-align: right; }
 @media (max-width: 480px) {
-  .live-games li, .live-head { grid-template-columns: minmax(0, 1fr) 8em; row-gap: 0; }
-  .live-games small { grid-column: 1 / -1; text-align: left; }
-  .live-head small:last-child { display: none; }
+  .live-games li, .live-head { grid-template-columns: minmax(0, 1fr) 8em 3.5em; row-gap: 0; }
+  .live-games small { grid-column: 1 / -1; grid-row: 2; text-align: left; }
+  .live-head small:nth-child(3) { display: none; }
 }
 </style>

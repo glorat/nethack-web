@@ -4,7 +4,7 @@ import type { Live, LiveGame } from "../../src/online/server/public-data";
 
 const MIN = 60 * 1000;
 const at = Date.UTC(2026, 11, 6, 12);
-const game = (seenAgo: number, handle: string | null = null): LiveGame => ({ handle, startedAt: at - 3 * 60 * MIN, lastSeenAt: at - seenAgo });
+const game = (seenAgo: number, handle: string | null = null): LiveGame => ({ game: crypto.randomUUID(), handle, startedAt: at - 3 * 60 * MIN, lastSeenAt: at - seenAgo });
 const live = (games: LiveGame[]): Live => ({ at, resolutionMs: 6 * MIN, games });
 const seen = (...ago: number[]) => live(ago.map((a) => game(a)));
 

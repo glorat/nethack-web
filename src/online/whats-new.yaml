@@ -3,6 +3,7 @@
 - date: "2026-12-19"
   changes:
     - The home page shows recently finished games.
+    - You can now watch any game in progress.
     - On Windows, @ and the other characters you type with AltGr reach the game.
 
 - date: "2026-12-18"

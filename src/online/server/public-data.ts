@@ -76,6 +76,7 @@ export async function loadPlayer(handle: string): Promise<PlayerRecord | null> {
 
 /** A game in progress, as `/v1/live.json` gives it. */
 export interface LiveGame {
+  game: string;
   /** Null for a player without a handle. */
   handle: string | null;
   startedAt: number;
@@ -96,7 +97,7 @@ export async function loadLive(): Promise<Live> {
   const response = await fetch(`${import.meta.env.BASE_URL}v1/live.json`);
   if (!response.ok) throw new Error(`the games in progress answered ${response.status}`);
   const found = (await response.json()) as Partial<Live>;
-  const fits = (g: LiveGame) => (g?.handle === null || typeof g?.handle === "string") && typeof g.startedAt === "number" && typeof g.lastSeenAt === "number";
+  const fits = (g: LiveGame) => typeof g?.game === "string" && (g.handle === null || typeof g.handle === "string") && typeof g.startedAt === "number" && typeof g.lastSeenAt === "number";
   if (
     typeof found.at !== "number" ||
     typeof found.resolutionMs !== "number" ||

@@ -6,7 +6,8 @@ test.use({ serviceWorkers: "block" });
 
 const MIN = 60 * 1000;
 const at = Date.UTC(2026, 11, 6, 12);
-const game = (handle: string | null, seenAgo: number, startedAgo: number) => ({ handle, startedAt: at - startedAgo, lastSeenAt: at - seenAgo });
+let made = 0;
+const game = (handle: string | null, seenAgo: number, startedAgo: number) => ({ game: `00000000-0000-4000-9000-${String(++made).padStart(12, "0")}`, handle, startedAt: at - startedAgo, lastSeenAt: at - seenAgo });
 const LIVE = {
   at,
   resolutionMs: 6 * MIN,
@@ -55,12 +56,15 @@ test("while someone's playing, the high scores say how many, and lead to the gam
   await expect(group("Playing")).toHaveCount(2);
   await expect(group("Idle")).toHaveCount(2);
   await expect(group("Away")).toHaveCount(2);
-  await expect(group("Playing").nth(0).getByRole("link", { name: "Rorschach" })).toHaveAttribute("href", "/online/players/Rorschach/");
+  await expect(group("Playing").nth(0).getByRole("link", { name: "Rorschach", exact: true })).toHaveAttribute("href", "/online/players/Rorschach/");
   await expect(group("Playing").nth(0)).toContainText("a few min ago");
   await expect(group("Playing").nth(1)).toContainText("Anonymous");
   await expect(group("Playing").nth(1)).toContainText("8 min ago");
   await expect(group("Playing").nth(0)).toContainText("1 h ago");
   await expect(group("Away").nth(1)).toContainText("a day ago");
+
+  await expect(group("Playing").nth(1).getByRole("link", { name: "Watch Anonymous's game, started 25 min ago" })).toHaveAttribute("href", `/online/watch/?game=${LIVE.games[1].game}`);
+  await expect(group("Away").nth(0).getByRole("link", { name: /^Watch Xyzzy's game/ })).toHaveAttribute("href", `/online/watch/?game=${LIVE.games[4].game}`);
 });
 
 test("with no one playing, the home says nothing of it, and only the page that was asked for says so", async ({ page }) => {
