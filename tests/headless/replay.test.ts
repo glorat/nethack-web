@@ -91,11 +91,11 @@ test("an answer that can't be read is reported at its own line", async () => {
   expect(replayed.error?.message).toMatch(new RegExp(`^line ${g.recording!.split("\n").indexOf(line) + 1} \\(y zz\\)`));
 });
 
-const WIDE = "the core's clock holds no time before 1970 or after 19 January 2038";
+const WIDE = "the core's clock holds no time before 1970 or after 03:14:07 UTC on 19 January 2038";
 
 test.each([
   ["a click with no such button", / k \d+$/, "c 1 1 3", "there's no mouse button 3"],
-  ["a time after 19 January 2038", / now \d+$/, "now 2147483648", WIDE],
+  ["a time after 03:14:07 UTC on 19 January 2038", / now \d+$/, "now 2147483648", WIDE],
   ["a time before 1970", / now \d+$/, "now -1", WIDE],
 ])("%s stops the replay at its own line", async (_, replaced, forged, why) => {
   const g = await (await Session.start({ pageSeed: 7 })).skipText();
@@ -133,7 +133,7 @@ test("a time the core reads before any is recorded is checked, wherever it is", 
   expect((await replayRecording(lines.join("\n"))).error?.message).toBe(`line ${end + 2} (now 2147483648): ${WIDE}`);
 });
 
-test("a key of 0, which the core ignores, replays as no key at all", async () => {
+test("a key of 0 at a command, which the core answers with the bell, replays", async () => {
   const g = await (await Session.start({ pageSeed: 7 })).skipText();
   await g.send("s");
   await quit(g);
@@ -143,9 +143,9 @@ test("a key of 0, which the core ignores, replays as no key at all", async () =>
   expect((await replayRecording(lines.join("\n"))).error).toBeNull();
 });
 
-test("a key of 0 at a position prompt picks where the cursor is, and replays", async () => {
+test("a key of 0 at a position prompt picks the square the prompt last moved to, and replays", async () => {
   const g = await (await Session.start({ pageSeed: 7 })).skipText();
-  // ; to look, then < to move the cursor by symbol, which leaves the core's getpos with a stale button
+  // ; to look, then < to jump to a staircase, which leaves the core's getpos with a stale button
   await g.send(";<.");
   while (g.prompt && g.prompt.kind !== "poskey") await g.dismiss();
   await quit(g);
@@ -155,6 +155,25 @@ test("a key of 0 at a position prompt picks where the cursor is, and replays", a
   const replayed = await replayRecording(lines.join("\n"));
   expect(replayed.error).toBeNull();
   expect(messages(replayed.state)).toEqual(messages(g.state));
+});
+
+test.each([
+  ["1.5", "1"],
+  ["4294967297", "1"],
+  ["2.5", "2"],
+  ["4294967298", "2"],
+])("a click with button %s is the core's button %s, a whole number cut to 32 bits", async (button, like) => {
+  const g = await (await Session.start({ pageSeed: 7 })).skipText();
+  await g.send("s");
+  await quit(g);
+  const clicked = async (b: string) => {
+    const lines = g.recording!.split("\n");
+    const at = lines.findIndex((l) => / k \d+$/.test(l));
+    const [, x, y] = /@(\d+),(\d+)/.exec(lines.find((l) => / = /.test(l))!)!;
+    lines.splice(at, 0, `${lines[at].split(" ")[0]} c ${x} ${y} ${b}`);
+    return (await replayRecording(lines.join("\n"))).error?.message.replace(/\(c [^)]*\)/, "") ?? null;
+  };
+  expect(await clicked(button)).toBe(await clicked(like));
 });
 
 test("an answer lost from the middle of a recording is caught", async () => {
