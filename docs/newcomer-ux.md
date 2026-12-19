@@ -1,6 +1,6 @@
 # Newcomer UX
 
-For anyone changing how the game helps a new player command the hero and follow what's happening: how it does, and why. The front end doesn't change the game's rules, give advice on playing well, or show what the game doesn't keep in view itself.
+For anyone changing how the game helps a new player command the hero and follow what's happening: how it does, and the reasons that still hold. The front end doesn't change the game's rules, give advice on playing well, or show what the game doesn't keep in view itself.
 
 - **Status badges and stats** open a popover with what each means and a NetHack Wiki link, by click or tap only: a toggletip, as accessibility guidance has it for tips that hold a link. A badge pulses as it appears, rather than opening the popover, which would interrupt. The wording answers the player's question, not how the game works.
   - If players can't find the popovers: a one-shot help mode (press ?, then click anything) opening the same popover. If testers want them on hover: a hover card that can be moved into, like Wikipedia's link previews.
