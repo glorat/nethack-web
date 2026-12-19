@@ -252,7 +252,7 @@ function pickNumber(names: string[], name: string | number): number {
   return at;
 }
 
-/** A key or click; throws at a click whose button the core would look up outside Cmd.mousebtn. */
+/** A key or click; throws at a click whose button the core would look up outside Cmd.mousebtn. A key of 0 is a click with button 0, which runs no command. */
 export function parseInput(line: Line): Input {
   const n = line.rest.split(" ").map(Number);
   if (line.tag === "k") return { key: n[0] };
@@ -264,7 +264,7 @@ export function parseInput(line: Line): Input {
 
 /** A recorded time; throws at one the core's 32-bit clock can't hold. */
 function clockTime(seconds: number): number {
-  if (seconds < 0 || seconds >= 2 ** 31) throw new ReplayError("the core's clock holds only 1970 to 2038");
+  if (seconds < 0 || seconds >= 2 ** 31) throw new ReplayError("the core's clock holds no time before 1970 or after 19 January 2038");
   return seconds;
 }
 
