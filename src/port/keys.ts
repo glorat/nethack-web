@@ -55,9 +55,12 @@ export function keyCode(e: KeyLike): number | null {
   if (e.key.length !== 1) return null;
   const code = e.key.charCodeAt(0);
   if (code > 127) return null;
+  // AltGr, which is Ctrl+Alt on Windows and Linux, types the character itself, such as @ on a German layout
+  if (e.ctrlKey && e.altKey) return code;
   if (e.ctrlKey) {
     const upper = e.key.toUpperCase().charCodeAt(0);
-    return upper >= 64 && upper <= 95 ? upper & 0x1f : null;
+    // not Ctrl+@, whose 0 the core would take for a click
+    return upper >= 65 && upper <= 95 ? upper & 0x1f : null;
   }
   if (e.altKey) return code | 0x80;
   return code;

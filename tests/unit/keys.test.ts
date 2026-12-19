@@ -21,6 +21,17 @@ test("control and meta combinations", () => {
   expect(k("c", { metaKey: true })).toBeNull();
 });
 
+test("AltGr, which is Ctrl+Alt on Windows, types its character, and Ctrl+@ is no key", () => {
+  expect(k("@", { ctrlKey: true, altKey: true })).toBe(64);
+  expect(k("}", { ctrlKey: true, altKey: true })).toBe(125);
+  expect(k("@", { ctrlKey: true })).toBeNull();
+});
+
+test("no key is 0, which the core would take for a click", () => {
+  for (let c = 32; c < 127; c++)
+    for (const ctrlKey of [false, true]) for (const altKey of [false, true]) expect(k(String.fromCharCode(c), { ctrlKey, altKey })).not.toBe(0);
+});
+
 test("special keys and ignored keys", () => {
   expect(k("Enter")).toBe(13);
   expect(k("Escape")).toBe(27);
