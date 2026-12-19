@@ -75,6 +75,12 @@ This covers all text we write, on the landing pages and in the game's interface.
 **The voice: Guidebook, old hand.** Plain, exact, brief and dry, and it knows the dungeon. No selling.
 
 **Before writing a line, name its reader and their doubt.** Who reads this spot, and what are they wondering at that moment? Write the line that settles that doubt, and stop. Then test every phrase:
+- **Would a player say it this way?** Read it aloud as if telling another player. A line should sound like someone talking, not like a summary of a spec. Signs it doesn't: clauses hung on the main news ("…, then …", "…, including …"), qualifiers added to cover edge cases, the passive, and wording no one speaks ("each move as it's made"). Say the main news only. Be exact by choosing the right word, not by adding words.
+
+  | Not | But |
+  |---|---|
+  | You can watch any game in progress from the beginning, then follow each move as it's played. | You can now watch any game in progress. |
+  | You can now watch any game in progress, including games whose player is idle or away. | |
 - **Does it answer this reader?** A phrase that would persuade someone else (a newcomer in a veteran's spot, or the other way round) waters down the line, and can raise the very doubt the line is there to settle. It belongs where that other reader looks.
 - **Did a doubt choose it, or did a feature list?** Something being true and ours is not a reason to say it. Start from what the reader doubts, not from what the site has.
 - **Does the page already show it?** Don't tell what a picture, a label or the layout already shows. Words go to what can't be seen.

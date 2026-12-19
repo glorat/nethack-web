@@ -15,7 +15,7 @@ In the `nethack` fork, keep each commit small and self-contained, so it could be
 
 ## What's new
 
-A change that players of online games would notice gets a line in `src/online/whats-new.yaml`, in the same pull request, under that day's date. Write it the way you'd tell another player about it, following the Voice section of `docs/design-system.md`. Leave out fixes no one noticed, and anything only developers see.
+A change that players of online games would notice gets a line in `src/online/whats-new.yaml`, in the same pull request, under that day's date. Write it the way you'd tell another player about it, following the Voice section of `docs/design-system.md`. One line, its main news; it doesn't have to carry every fact. Leave out fixes no one noticed, and anything only developers see.
 
 ## Licences
 
