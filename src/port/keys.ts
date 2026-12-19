@@ -10,7 +10,7 @@ export interface KeyLike {
   ctrlKey: boolean;
   altKey: boolean;
   metaKey: boolean;
-  /** AltGr, which types a layout's third character, such as @ on a German one; Windows also sets ctrlKey and altKey with it. */
+  /** AltGr, which types a layout's third character, such as @ on a German one; Windows also sets ctrlKey and altKey with it. Never set on macOS, where Option composes characters instead. */
   altGraph?: boolean;
 }
 

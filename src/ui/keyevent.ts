@@ -15,7 +15,8 @@ function usKey(code: string): string | undefined {
   return /^Key([A-Z])$/.exec(code)?.[1].toLowerCase() ?? /^Digit([0-9])$/.exec(code)?.[1];
 }
 
-export function keyLike(e: KeyboardEvent): KeyLike {
+/** `mac`: Option composes characters, and Firefox there reports AltGraph with every Option press, so it's no AltGr. */
+export function keyLike(e: KeyboardEvent, mac = OPTION_COMPOSES): KeyLike {
   return {
     key: e.key,
     code: e.code,
@@ -23,7 +24,8 @@ export function keyLike(e: KeyboardEvent): KeyLike {
     ctrlKey: e.ctrlKey,
     altKey: e.altKey,
     metaKey: e.metaKey,
-    altGraph: e.getModifierState("AltGraph"),
-    base: OPTION_COMPOSES && e.altKey ? (layout?.get(e.code) ?? usKey(e.code)) : undefined,
+    // Firefox on Windows reports Ctrl+Alt as AltGraph too, so there it types the character
+    altGraph: !mac && e.getModifierState("AltGraph"),
+    base: mac && e.altKey ? (layout?.get(e.code) ?? usKey(e.code)) : undefined,
   };
 }
