@@ -21,15 +21,30 @@ test("control and meta combinations", () => {
   expect(k("c", { metaKey: true })).toBeNull();
 });
 
-test("AltGr, which is Ctrl+Alt on Windows, types its character, and Ctrl+@ is no key", () => {
-  expect(k("@", { ctrlKey: true, altKey: true })).toBe(64);
-  expect(k("}", { ctrlKey: true, altKey: true })).toBe(125);
-  expect(k("@", { ctrlKey: true })).toBeNull();
+const PRINTABLE = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i));
+const LETTERS = PRINTABLE.filter((c) => /[a-z]/i.test(c));
+const MODIFIERS = [false, true].flatMap((ctrlKey) =>
+  [false, true].flatMap((altKey) => [false, true].flatMap((altGraph) => [false, true].map((shiftKey) => ({ ctrlKey, altKey, altGraph, shiftKey })))),
+);
+
+test("no key with any modifiers is 0, which the core would take for a click", () => {
+  for (const c of PRINTABLE) for (const mods of MODIFIERS) expect(keyCode(event(c, mods))).not.toBe(0);
 });
 
-test("no key is 0, which the core would take for a click", () => {
-  for (let c = 32; c < 127; c++)
-    for (const ctrlKey of [false, true]) for (const altKey of [false, true]) expect(k(String.fromCharCode(c), { ctrlKey, altKey })).not.toBe(0);
+test("AltGr types its character, whether or not the browser also reports Ctrl and Alt, as Windows does", () => {
+  for (const c of PRINTABLE) {
+    expect(keyCode(event(c, { altGraph: true }))).toBe(c.charCodeAt(0));
+    expect(keyCode(event(c, { altGraph: true, ctrlKey: true, altKey: true }))).toBe(c.charCodeAt(0));
+  }
+});
+
+test("Ctrl gives the control code, Alt or not, and no key where there's none", () => {
+  for (const c of LETTERS) {
+    const control = c.toUpperCase().charCodeAt(0) & 0x1f;
+    expect(keyCode(event(c, { ctrlKey: true }))).toBe(control);
+    expect(keyCode(event(c, { ctrlKey: true, altKey: true }))).toBe(control);
+  }
+  for (const c of PRINTABLE.filter((c) => !/[a-z[\\\]^_]/i.test(c))) expect(keyCode(event(c, { ctrlKey: true }))).toBeNull();
 });
 
 test("special keys and ignored keys", () => {
@@ -51,6 +66,14 @@ test("keys typed ahead into a line prompt make its text", () => {
 });
 
 const event = (key: string, mods: Partial<KeyLike> = {}): KeyLike => ({ key, ctrlKey: false, altKey: false, metaKey: false, ...mods });
+
+test("characters typed ahead with AltGr are text, and Ctrl without it isn't", () => {
+  for (const c of PRINTABLE) {
+    expect(takeLine([event(c, { altGraph: true, ctrlKey: true, altKey: true }), event("Enter")]).text).toBe(c);
+    expect(takeLine([event(c, { ctrlKey: true }), event("Enter")]).text).toBe("");
+  }
+});
+
 const typed = (keys: KeyLike[]) => keys.map((e) => String.fromCharCode(keyCode(e)!)).join("");
 
 test("two arrows pressed together move diagonally", () => {

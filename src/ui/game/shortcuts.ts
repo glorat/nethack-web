@@ -17,7 +17,7 @@ const TEXT_SIZE_KEYS: Record<string, (size: number) => number> = {
  */
 export function useShortcuts(playing: Ref<boolean>, view: ReturnType<typeof useViewSettings>) {
   const onShortcut = (e: KeyboardEvent) => {
-    // not AltGr, which Ctrl+Alt is on Windows and Linux, typing } \\ @ and the like
+    // not AltGr, which Windows reports as Ctrl+Alt too, typing } \\ @ and the like
     const textStep = (e.metaKey || e.ctrlKey) && e.altKey && !e.getModifierState("AltGraph") ? TEXT_SIZE_KEYS[e.code] : undefined;
     if (textStep) {
       e.preventDefault();

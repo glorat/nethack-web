@@ -23,6 +23,7 @@ export function keyLike(e: KeyboardEvent): KeyLike {
     ctrlKey: e.ctrlKey,
     altKey: e.altKey,
     metaKey: e.metaKey,
+    altGraph: e.getModifierState("AltGraph"),
     base: OPTION_COMPOSES && e.altKey ? (layout?.get(e.code) ?? usKey(e.code)) : undefined,
   };
 }
