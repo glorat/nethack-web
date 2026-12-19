@@ -252,9 +252,25 @@ function pickNumber(names: string[], name: string | number): number {
   return at;
 }
 
+/**
+ * A key or click; throws at a click whose button isn't 1 or 2, as the core looks it up in Cmd.mousebtn and outside that
+ * reads an arbitrary pointer, which can crash natively where wasm reads on. A key of 0 is a click with button 0, whose
+ * slot holds Cmd.cmdbinds: never null, and no command, so at a command the game rings the bell.
+ */
 export function parseInput(line: Line): Input {
   const n = line.rest.split(" ").map(Number);
-  return line.tag === "k" ? { key: n[0] } : { click: { x: n[0], y: n[1], button: n[2] } };
+  if (line.tag === "k") return { key: n[0] };
+  // `| 0` is the whole number the core is given
+  const button = n[2] | 0;
+  if (button !== 1 && button !== 2) throw new ReplayError(`there's no mouse button ${button}`);
+  return { click: { x: n[0], y: n[1], button: n[2] } };
+}
+
+/** A recorded time; throws at one the core can't take. */
+function clockTime(seconds: number): number {
+  if (!Number.isInteger(seconds)) throw new ReplayError("a time is a whole number of seconds");
+  if (seconds < 0 || seconds >= 2 ** 31) throw new ReplayError("the core cuts times to 32 bits in places, so it would play one before 1970 or after 03:14:07 UTC on 19 January 2038 as another");
+  return seconds;
 }
 
 /** A core event as a replay met it: in which session, counting from 0, and at which line of the recording, the last one read before it. */
@@ -458,15 +474,22 @@ export class ReplayHost implements GameHost {
 
   /** The next recorded time; as the core's reads of the clock aren't the game, one with none left to take gets the last. */
   now(): number {
-    if (this.closed) return this.clock ?? Number(this.session.recorded.first("now")?.rest ?? 0);
+    if (this.closed) return this.clock ?? this.firstClock();
     let ahead = this.at;
     let line = this.session.recorded.get(ahead);
     while (line && line.tag !== "now" && MARKS.has(line.tag)) line = this.session.recorded.get(++ahead);
     if (line?.tag === "now") {
       const line = this.take("now");
-      if (line) this.clock = Number(line.rest);
+      const time = line && this.guard(() => clockTime(Number(line.rest)), line);
+      if (time !== null) this.clock = time;
     }
-    return this.clock ?? Number(this.session.recorded.first("now")?.rest ?? 0);
+    return this.clock ?? this.firstClock();
+  }
+
+  /** The session's first recorded time, for a read of the clock before any is taken. */
+  private firstClock(): number {
+    const first = this.session.recorded.first("now");
+    return (first && this.guard(() => clockTime(Number(first.rest)), first)) ?? 0;
   }
 
   randomSeed(): number {
@@ -655,7 +678,7 @@ export class ReplayHost implements GameHost {
       case "ckpt":
         return true;
       case "now":
-        this.clock = Number(first);
+        this.clock = clockTime(Number(first));
         return true;
       case "T": {
         const turn = this.m._nhweb_moves();

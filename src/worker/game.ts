@@ -640,7 +640,11 @@ export class Game {
     for (;;) {
       const commanding = this.m._nhweb_inventory_key() !== 0;
       const input = await this.input();
-      if ("key" in input) return input.key;
+      if ("key" in input) {
+        // the core reads it for a key of 0, as a click's button, and getpos leaves it uninitialised
+        this.m.setValue(modPtr, 0, "i32");
+        return input.key;
+      }
       const { x, y, button } = input.click;
       if (commanding && button === CLICK_PRIMARY && this.travelsIntoUnknown(x, y)) {
         this.emit({ type: "bell" });
