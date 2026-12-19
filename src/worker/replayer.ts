@@ -255,7 +255,7 @@ function pickNumber(names: string[], name: string | number): number {
 /**
  * A key or click; throws at a click whose button isn't 1 or 2, as the core looks it up in Cmd.mousebtn and outside that
  * reads an arbitrary pointer, which can crash natively where wasm reads on. A key of 0 is a click with button 0, whose
- * slot holds Cmd.cmdbinds: never null, and no command, so the game rings the bell.
+ * slot holds Cmd.cmdbinds: never null, and no command, so at a command the game rings the bell.
  */
 export function parseInput(line: Line): Input {
   const n = line.rest.split(" ").map(Number);

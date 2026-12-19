@@ -146,7 +146,7 @@ test("a key of 0 at a command replays", async () => {
   expect((await replayRecording(lines.join("\n"))).error).toBeNull();
 });
 
-test("a key of 0 at a position prompt picks the square the prompt last moved to, and replays", async () => {
+test("a key of 0 at a position prompt replays as the live game played it", async () => {
   const g = await (await Session.start({ pageSeed: 7 })).skipText();
   // ; to look, then < to jump to a staircase, which leaves the core's getpos with a stale button
   await g.send(";<.");
@@ -165,7 +165,7 @@ test.each([
   ["4294967297", "1"],
   ["2.5", "2"],
   ["4294967298", "2"],
-])("a click with button %s is the core's button %s, a whole number cut to 32 bits", async (button, like) => {
+])("a click on the hero with button %s plays as button %s, which the core is given cut to a whole number in 32 bits", async (button, like) => {
   const g = await (await Session.start({ pageSeed: 7 })).skipText();
   await g.send("s");
   await quit(g);
