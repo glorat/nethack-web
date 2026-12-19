@@ -1,4 +1,5 @@
-// A file a developer can take away to reproduce a game. See docs/recording.md.
+// A file a developer can take away to reproduce a game: the shadow bar's Download Debug Package. It holds the character's
+// name and options and all that was typed, so it leaves the browser only as someone sends it by hand. See docs/recording.md.
 import type { ShadowStatus } from "../protocol";
 
 export interface DebugPackage {
