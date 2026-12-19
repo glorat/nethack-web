@@ -7,7 +7,7 @@ test.use({ serviceWorkers: "block" });
 const MIN = 60 * 1000;
 const at = Date.UTC(2026, 11, 6, 12);
 let made = 0;
-const game = (handle: string | null, seenAgo: number, startedAgo: number) => ({ game: `00000000-0000-4000-8000-${String(++made).padStart(12, "0")}`, handle, startedAt: at - startedAgo, lastSeenAt: at - seenAgo });
+const game = (handle: string | null, seenAgo: number, startedAgo: number) => ({ game: `00000000-0000-4000-9000-${String(++made).padStart(12, "0")}`, handle, startedAt: at - startedAgo, lastSeenAt: at - seenAgo });
 const LIVE = {
   at,
   resolutionMs: 6 * MIN,
