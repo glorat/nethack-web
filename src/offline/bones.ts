@@ -2,6 +2,8 @@
 import type { NetHackModule } from "../worker/memory";
 import { sha256 } from "../worker/sha256";
 
+// `<sha256>` holds the bones themselves, kept for good so that recordings naming them replay; `<name>`, such as
+// `bonD0.5`, holds the hash of the bones waiting for the next game to reach that level
 const DIR = "/save/bones";
 
 export class BonesDb {

@@ -103,6 +103,16 @@ export async function until(check: () => boolean, ms = 10000): Promise<void> {
   }
 }
 
+/**
+ * A game on the real core, a step at a time. Each step resolves once the core waits again, with what it asks for in
+ * `prompt` and the map, messages, status and inventory in `state`. Debug mode sets up a situation directly: `^W` to
+ * wish, `^F` to map the level, `teleport(x, y)` to move the hero.
+ *
+ *     const g = await (await Session.start({ wizard: true })).skipText();
+ *     await g.send("\x17"); // ^W: wish
+ *     await g.getlin("long sword");
+ *     expect(g.state.inventory.some((i) => /long sword/.test(i.text))).toBe(true);
+ */
 export class Session {
   state: GameState = initialState();
   prompt: GameRequest | null = null;

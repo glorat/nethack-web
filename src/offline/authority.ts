@@ -21,6 +21,7 @@ export async function browserAuthority(files: Files): Promise<Authority> {
     utcOffset: () => utcOffset,
     randomSeed: () => crypto.getRandomValues(new Uint32Array(1))[0],
     uuid,
+    // the take and the recording's `bones` line reach IndexedDB in the same sync, at the next command, so they never part
     bonesWanted: async (name) => new BonesDb(files()).take(name),
     bonesLeft(name, data, wizard) {
       if (!wizard) new BonesDb(files()).keep(name, data);

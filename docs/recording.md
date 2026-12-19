@@ -5,9 +5,9 @@ A recording holds everything a game took from the page: what the player typed, c
 ## Where it's kept
 
 - **During the game:** under `/save/replay/<game>/`, in numbered chunks (`000001`, `000002`, …) of about 64 KB, so IndexedDB rewrites only the last chunk.
-- **As it's written:** each new line goes to the page as a `recorded` event, for sending on. `atPrompt` marks the core stopping to wait, when everything it did since the last wait is there. `over` marks a wait with the game over, as at the questions after a death, and an online game sends those lines at once rather than a second later, so closing the page then doesn't lose the death.
-- **When the game ends:** the whole text goes to the page as a `recording` event, and the chunks are deleted. The end screen's Replay plays it on the same page. An online game, once the server has scored it, opens its own page (`/g/<id>`) instead, unless that replay has started. An offline game also keeps it in localStorage (`nethack.lastGame`) when it fits.
-- **Online:** the server holds the only copy, sent one batch at a time, each ending where the core waits, even where a long backlog is split to fit, so a replay of the batches so far stops only where the core waits. The exception is one command whose own lines outgrow a batch, such as a search counted in thousands of turns: it's cut by size, and a watcher's replay stops there until the page is loaded again.
+- **As it's written:** each new line goes to the page as a `recorded` event. `atPrompt` marks the core stopping to wait, when everything it did since the last wait is there. `over` marks a wait with the game over, as at the questions after a death.
+- **When the game ends:** the whole text goes to the page as a `recording` event, and the chunks are deleted. An offline game also keeps it in localStorage (`nethack.lastGame`) when it fits.
+- **Online:** the server holds the only copy, sent one batch at a time, each ending where the core waits, even where a long backlog is split to fit. So a replay of the batches so far stops only where the core waits for input. The exception is one command whose own lines outgrow a batch, such as a search counted in thousands of turns: it's cut by size, and a watcher's replay stops there until the page is loaded again.
 
 ## Lines
 
@@ -54,49 +54,36 @@ Seeds to inject follow the server's timetable, which the recording holds. The fi
 
 ## Replaying
 
-`src/worker/replayer.ts` plays a recording again. Each session runs on a fresh core whose host answers from the recording and checks each `T`, `=` and `end` against the core. Every line is read once, as it's pushed to the replay (`Replay`): all of a finished recording before it starts, or a game's lines as they arrive. As each batch ends where the core waits, lines only run out where the core waits for input, and that request is held until more come; `replay()` plays a finished recording and resolves there. A malformed line fails the recording where it's read. After that only where each line starts is kept, so a replay needs little more memory than the recording's text. A restore starts from the files the replay itself saved. The replay stops at the line where the game went differently.
+`src/worker/replayer.ts` plays a recording again. Each session runs on a fresh core whose host answers from the recording and checks each `T`, `=` and `end` against the core. Every line is read once, as it's pushed to the replay (`Replay`): all of a finished recording before it starts, or a game's lines as they arrive. Lines only run out where the core waits for input (see Where it's kept), and that request is held until more come; `replay()` plays a finished recording and resolves there. A malformed line fails the recording where it's read. After that only where each line starts is kept, so a replay needs little more memory than the recording's text. A restore starts from the files the replay itself saved. The replay stops at the line where the game went differently.
 
-The server's replay ends a game at its first wait with the game over, as at the questions after a death (`endAtGameOver`). It answers the rest as cancelled and reads no more of the recording, as nothing the player answers there changes the game's result, so a game is scored from the lines up to there.
+The server's replay ends a game at its first wait with the game over, as at the questions after a death (`endAtGameOver`). It answers the rest as cancelled and reads no more of the recording, as nothing the player answers there changes the game's result.
 
 The sum on each `T` covers the main random generator and the hero's position, so a game that goes differently stops within a turn or so. A `=` also compares the figures on the status line (HP, AC, attributes, gold, turn and so on) by name, leaving out wording, glyph numbers and any field one side lacks. A difference elsewhere, such as a stored value no roll has used yet, shows once it reaches one of these.
+
+The web build reads the high score list only to rank a finished game, so a replay plays the same whatever the list holds. Corpses, statues and doppelgangers that would take a past player's role and name get a random role and no name, as on a new install.
 
 `tests/headless/golden/` holds long recorded games that every test run replays exactly. To add one, add it to `GAMES` in `tests/headless/golden.test.ts` and run `GOLDEN=write pnpm test golden`, which records each game that has no file yet.
 
 ## Bones
 
-Bones belong to the host. When the core looks for bones for a level it asks the host, and when it writes some at a death it hands them over. `src/offline/bones.ts` is the browser's database, under `/save/bones/`:
+Bones belong to the host: the core asks it for bones for a level, and hands over the bones it leaves at a death. A recording holds only their hash, so a replay needs the bones themselves, from this browser's `src/offline/bones.ts` offline, and stops at that line without them. A replay reads bones and leaves them in place.
 
-- `<sha256>` holds the bones themselves, kept for good so that recordings naming them replay.
-- `<name>`, such as `bonD0.5`, holds the hash of the bones waiting for the next game to reach that level. The first bones left for a level stay until a game takes them. Only normal games, not debug-mode ones, leave and take bones.
-
-A recording holds only the hash, so a replay needs a database with those bones, and stops at that line otherwise. A replay reads bones and leaves them in place. Taking bones and recording it reach IndexedDB in the same sync, at the next command.
-
-An online game's bones are the server's, and never this browser's. The core's look for bones goes to the page as a `bones_request`, which asks the server's `bones` and waits as long as it takes, as a seed does. The bones a game leaves at its death stay unused here, as the server keeps them from its own replay. A game coming back, or one watched, first fetches each set of bones its recording names from the server's `bonesFile`, and its replay reads those. The server's README says how it keeps them.
+An online game's bones are the server's, never this browser's. A game coming back, or one watched, first fetches each set of bones its recording names from the server's `bonesFile`, and its replay reads those.
 
 ## Coming back after the page closed
 
-A game left unfinished comes back by replay. When the core finds the game's lock and asks about the old game, `src/worker/resume.ts` plays the recording on new cores out of sight, the last session on a core reading the real `/save`. When the lines run out, the recorder takes over on that same core, and the page goes straight to where the last session had got to: the map, status and latest messages, leaving out any bell along the way. IndexedDB is written from then on. A replay long enough to notice shows how far it has come, in turns, and for a game left by closing the page, that Save & Quit brings it back sooner.
+A game left unfinished comes back by replay. When the core finds the game's lock and asks about the old game, `src/worker/resume.ts` plays the recording on new cores out of sight, the last session on a core reading the real `/save`. When the lines run out, the recorder takes over on that same core, and the game goes on from where the last session had got to.
 
-If the replay goes differently or won't replay, the player chooses: destroy the game, or continue from its last checkpoint and lose what came after. A game continued that way starts its recording again as `session unrecorded`, and is offered the same choice on every later close. This is the only use of the core's checkpoints, and only the player destroys a game.
+If the replay goes differently or won't replay, the player chooses: destroy the game, or continue from its last checkpoint and lose what came after. A game continued that way starts its recording again as `session unrecorded`. This is the only use of the core's checkpoints.
 
-A page that closes or crashes during a replay leaves `/save/resuming`, so the next start asks first. It also asks when another tab is playing in the same mode or there are no locks to tell. There Destroy deletes the game and Recover applies its replay.
+The next start asks before replaying when a page closed or crashed during a replay (it leaves `/save/resuming`), when another tab is playing in the same mode, or when there are no locks to tell.
 
-An online game comes back from the server by replay too: a game that stopped mid-session as above, and a saved one by replaying to get the save and then restoring it. The browser that saved it keeps the save (`src/online/kept-save.ts`), and restores that instead of replaying when the server's recording is the one it was saved at, on the same core; the core's restore is in the recording either way, so the game goes on the same. That save is used once. Lines still unsent when the page closed are lost, so the game goes back a little. An online game whose recording goes differently or won't replay ends, and the player is offered a new one. A page that finds a line it would send already written, as when the game is being played in another tab, sends nothing more and tells the player to refresh, which brings the game back from the server's log.
-
-The web build reads the high score list only to rank a finished game, so a replay plays the same whatever the list holds. Corpses, statues and doppelgangers that would take a past player's role and name get a random role and no name, as on a new install.
+An online game comes back from the server's recording the same way. A saved one replays to get the save and then restores it, unless the browser that saved it still keeps the save (`src/online/kept-save.ts`) and the server's recording is the one it was saved at: then it restores that, on the same core, as the core's restore is in the recording either way. An online game whose recording goes differently or won't replay ends.
 
 ## Watching a recording
 
-`/offline/watch/` plays the last finished offline game, and `/online/watch/?game=…` any online game, finished or still being played. `src/worker/replay-runner.ts` plays it without the prompts the player answered. It seeks back from a snapshot of the core taken at a command-key wait: a fresh core for the snapshot's session plays to its first command key and takes up the snapshot there (`ReplayHost.load` in `replayer.ts`).
+`src/worker/replay-runner.ts` plays a recording to watch, without the prompts the player answered: the last finished offline game, or any online game, finished or still being played, with its batches pushed to it as they come. It seeks back from a snapshot of the core taken at a command-key wait: a fresh core for the snapshot's session plays to its first command key and takes up the snapshot there (`ReplayHost.load` in `replayer.ts`).
 
 ## Shadowing a game
 
-For developers. `?shadow` on a game page, such as `/offline/play/?shadow`, turns it on for this browser, and `?shadow=0` turns it off. A second worker runs its own core, replaying the recording as it's written (`src/worker/shadow.ts`) and checking every mark, so a game that wouldn't replay shows up while it's played. It only reads. A bar shows how it's getting on.
-
-The shadow also compares the game's files through `lv`. Those files hold raw pointers, so they match only on the build that wrote them: trust `lv` on a game started on the current build. A difference on the level being played shows at the next level change.
-
-The bar's **Download Debug Package** gives a JSON file with the recording so far, the bones it names, the build, and both sides' files of this game if it found a difference. It holds the character's name and options and all that was typed, and goes only where someone sends it by hand. To replay one on the headless core:
-
-```
-PACKAGE=/path/to/package.json pnpm test debug-package
-```
+A second worker runs its own core, replaying the recording as it's written (`src/worker/shadow.ts`) and checking every mark, so a game that wouldn't replay shows up while it's played; `?shadow` turns it on (`src/port/shadow.ts`). It also compares the game's files through `lv`. Those files hold raw pointers, so they match only on the build that wrote them: trust `lv` on a game started on the current build. A difference on the level being played shows at the next level change. Its debug package replays on the headless core (`tests/headless/debug-package.test.ts`).
