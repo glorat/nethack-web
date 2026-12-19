@@ -243,8 +243,8 @@ export interface ReplayProgress {
   playing: boolean;
   /** Going ahead to a turn without showing the way. */
   seeking: boolean;
-  /** Where the replay stopped: at the recording's end, or where the game went differently. */
-  ended: null | { error: string | null };
+  /** Why the replay can't go on, such as where the game went differently; null while it can. */
+  error: string | null;
 }
 
 export type ReplayControl =
@@ -294,8 +294,10 @@ export interface StartOptions {
 
 export type UiMessage =
   | { type: "start"; start: StartOptions }
-  /** Plays a recording instead of a game, with the bones it loaded from elsewhere than this browser, by hash. */
-  | { type: "replay"; assetBase: string; text: string; turnsPerSecond: number; bones?: Record<string, Uint8Array> }
+  /** Plays a recording instead of a game, from the lines `replay_lines` sends it. */
+  | { type: "replay"; assetBase: string; turnsPerSecond: number }
+  /** Lines of the recording, as they come, with the bones they name when those are the server's rather than this browser's, by hash. */
+  | { type: "replay_lines"; lines: string[]; bones?: Record<string, Uint8Array> }
   | { type: "replay_control"; control: ReplayControl }
   /** Becomes a shadow: follows a game by the recording lines it's sent. */
   | { type: "shadow"; assetBase: string }

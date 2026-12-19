@@ -367,3 +367,4 @@ test("a game with no recording of its start asks, and one saved without one stil
   expect(restored.recorded.some((l) => / session unrecorded /.test(l))).toBe(true);
   expect(restored.messages.some((t) => /welcome back/i.test(t))).toBe(true);
 });
+

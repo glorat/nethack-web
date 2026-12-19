@@ -2,22 +2,19 @@
 // a game that wouldn't replay while it's being played. See docs/recording.md.
 import type { ShadowStatus } from "../protocol";
 import type { NetHackModule } from "./memory";
-import { type BootCore, parseLine, type RecordedSession, replay, saveFiles } from "./replayer";
-
-// said once a session, in the recording's opening lines
-const SKIPPED = new Set(["opt", "rc", "alone"]);
+import { type BootCore, Recording, Replay, saveFiles } from "./replayer";
 
 export class Shadow {
   private beforeText = "";
-  /** Lines the core mustn't have yet: it might run past the end of them before the rest come. */
+  private recording: Recording | null = null;
+  /** Lines the core mustn't have yet: a replay only waits for more where the core waits for input. */
   private held: string[] = [];
-  private session: RecordedSession | null = null;
   private started = false;
-  private lineCount = 0;
   private sawEnd = false;
   private turn = 0;
   private core: NetHackModule | null = null;
-  private wake: (() => void) | null = null;
+  /** Waiting at the end of the lines it was let have. */
+  private atEnd = false;
   private finished = false;
 
   constructor(
@@ -28,7 +25,7 @@ export class Shadow {
 
   /** It has done all it can with the lines it was let have, and is at their end or has stopped. */
   get idle(): boolean {
-    return !this.started || this.finished || this.wake !== null;
+    return !this.started || this.finished || this.atEnd;
   }
 
   /** What the recording already held, before the lines to come. */
@@ -50,7 +47,6 @@ export class Shadow {
     this.started = true;
     const text = this.beforeText + first.map((l) => `${l}\n`).join("");
     this.sawEnd = first.some((l) => /^\d+ end /.test(l));
-    this.lineCount = text.split("\n").length - 1;
     if (/^\d+ session (?:unrecorded|recover) /m.test(text)) {
       this.finished = true;
       this.status({ state: "unrecorded", turn: 0 });
@@ -61,8 +57,23 @@ export class Shadow {
         this.core = m;
         return host(m);
       });
-    replay(
-      text,
+    const failed = (e: unknown) => {
+      this.finished = true;
+      this.status({
+        state: "mismatch",
+        turn: this.turn,
+        message: e instanceof Error ? e.message : String(e),
+        files: this.core ? Object.fromEntries([...saveFiles(this.core)].filter(([f]) => !/^(record|logfile|xlogfile)$/.test(f))) : undefined,
+      });
+    };
+    try {
+      this.recording = new Recording();
+      this.recording.push(text);
+    } catch (e) {
+      return failed(e);
+    }
+    void new Replay(
+      this.recording,
       boot,
       {
         post: () => {},
@@ -76,38 +87,21 @@ export class Shadow {
         delay: () => Promise.resolve(),
         bones: this.bones,
         sameBuild: true,
-        more: () => new Promise((resolve) => (this.wake = resolve)),
+        waiting: () => {
+          this.atEnd = true;
+          // the page writes nothing after its game's end, so a replay held there has played it all
+          if (this.sawEnd && !this.finished) {
+            this.finished = true;
+            this.status({ state: "ended", turn: this.turn });
+          }
+        },
       },
-      (last) => (this.session = last),
-    ).then(
-      () => {
-        this.finished = true;
-        this.status(
-          this.sawEnd
-            ? { state: "ended", turn: this.turn }
-            : { state: "mismatch", turn: this.turn, message: "the core stopped where the recording went on" },
-        );
-      },
-      (e: unknown) => {
-        this.finished = true;
-        this.status({
-          state: "mismatch",
-          turn: this.turn,
-          message: e instanceof Error ? e.message : String(e),
-          files: this.core ? Object.fromEntries([...saveFiles(this.core)].filter(([f]) => !/^(record|logfile|xlogfile)$/.test(f))) : undefined,
-        });
-      },
-    );
+    ).failed.catch(failed);
   }
 
   private release(lines: string[]): void {
-    for (const raw of lines) {
-      const line = parseLine(raw, ++this.lineCount);
-      if (line.tag === "end") this.sawEnd = true;
-      if (!SKIPPED.has(line.tag)) this.session?.recorded.push(line);
-    }
-    const wake = this.wake;
-    this.wake = null;
-    wake?.();
+    this.atEnd = false;
+    if (lines.some((l) => /^\d+ end /.test(l))) this.sawEnd = true;
+    this.recording?.push(lines.map((l) => `${l}\n`).join(""));
   }
 }

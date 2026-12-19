@@ -220,7 +220,7 @@ test("a game swept during and after play can be rebuilt from its archive and rep
   await page.goto("/offline/watch/");
   const bar = page.getByRole("toolbar", { name: "Replay" });
   await bar.getByLabel("Speed").selectOption({ label: "Max" });
-  await expect(bar).toContainText("End of the recording", { timeout: 20_000 });
+  await expect(bar.locator(".replay-turn")).toHaveText(/^Turn (\d+) of \1$/, { timeout: 20_000 });
   await expect(bar).not.toContainText("no longer available");
 });
 
@@ -253,7 +253,7 @@ test("a whole game can be rebuilt from the server and replayed", async ({ page }
   await page.goto("/offline/watch/");
   const bar = page.getByRole("toolbar", { name: "Replay" });
   await bar.getByLabel("Speed").selectOption({ label: "Max" });
-  await expect(bar).toContainText("End of the recording", { timeout: 20_000 });
+  await expect(bar.locator(".replay-turn")).toHaveText(/^Turn (\d+) of \1$/, { timeout: 20_000 });
   await expect(bar).not.toContainText("no longer available");
 });
 
@@ -849,10 +849,42 @@ test("a finished online game is listed on the landing page, scored as it ended, 
   await expect(page.locator(".stats-title")).toContainText(name);
 });
 
-test("a game the server won't give to watch says so", async ({ page }) => {
+test("a game that isn't there says so", async ({ page }) => {
   await online(page);
   await page.goto(`/online/watch/?game=${crypto.randomUUID()}`);
-  await expect(page.getByText("This game can't be watched.")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("There's no game at this link.")).toBeVisible({ timeout: 20_000 });
+});
+
+test("a game watched before its player's first lines are saved plays once they are", async ({ page, browser, baseURL }) => {
+  await online(page);
+  await untilPlaying(page, `Ne${Date.now() % 100000}`);
+  const game = await gameId(page);
+  const watcher = await (await browser.newContext({ baseURL })).newPage();
+  // as the server answers before any line is written
+  await watcher.route(`**/v1/games/${game}/recording.txt`, async (route) => {
+    const { uid } = JSON.parse((await (await route.fetch()).text()).split("\n")[0]!) as { uid: string };
+    await route.fulfill({ contentType: "text/plain", body: `${JSON.stringify({ game, uid })}\n` });
+  });
+  await watcher.goto(`/online/watch/?game=${game}`);
+  await pass(page, 3);
+  await expect(watcher.locator(".replay-turn")).toHaveText(/^Turn [1-9]\d* of /, { timeout: 30_000 });
+});
+
+test("a game still being played can be watched by anyone, its moves coming in as they're made", async ({ page, browser, baseURL }) => {
+  await online(page);
+  await untilPlaying(page, `Li${Date.now() % 100000}`);
+  const game = await gameId(page);
+  await pass(page, 3);
+  await expect.poll(async () => (await stored(page, game)).length, { timeout: 20_000 }).toBeGreaterThan(0);
+
+  const watcher = await (await browser.newContext({ baseURL })).newPage();
+  await watcher.goto(`/online/watch/?game=${game}`);
+  const turn = watcher.locator(".replay-turn");
+  const caughtUp = async () => Number(/^Turn (\d+) of \1$/.exec(await turn.innerText())?.[1] ?? 0);
+  await expect.poll(caughtUp, { timeout: 30_000 }).toBeGreaterThan(0);
+  const before = await caughtUp();
+  await pass(page, 10);
+  await expect.poll(caughtUp, { timeout: 30_000 }).toBeGreaterThanOrEqual(before + 10);
 });
 
 /** Opens the sign-in dialog from the landing bar, on the tab asked for. */

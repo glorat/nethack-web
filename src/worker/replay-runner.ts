@@ -1,9 +1,9 @@
 // Plays a recording for the page: at a chosen speed, pausing, stepping a turn on or back, and seeking without showing
 // the way: on from where it is to a later point, or from the last snapshot of the core before the point.
-import { turnBefore } from "../port/recording";
+import { lastTurnIn, turnBefore } from "../port/recording";
 import { applyEvents, type GameState, initialState } from "../port/state";
-import type { GameEvent, ReplayControl, ReplayMessage, ReplayProgress } from "../protocol";
-import { type BootCore, type CoreSnapshot, never, replay } from "./replayer";
+import type { GameEvent, ReplayControl, ReplayMessage } from "../protocol";
+import { type BootCore, type CoreSnapshot, never, Recording, Replay } from "./replayer";
 import { Snapshots } from "./snapshot";
 
 // animations play up to 1×; faster, only what they did shows
@@ -41,7 +41,7 @@ export class ReplayRunner {
   private turn = 0;
   private line = 0;
   private state = initialState();
-  private ended: ReplayProgress["ended"] = null;
+  private error: string | null = null;
   /** Paces waiting for play to go on, woken by any control, each checking whether it's still wanted. */
   private waiting: (() => void)[] = [];
   private yielded = 0;
@@ -49,14 +49,20 @@ export class ReplayRunner {
   /** What the page hasn't been sent yet, at speeds that send only now and then. */
   private held: GameEvent[] = [];
   private sent = 0;
-  private readonly snapshots: Snapshots<Shown>;
+  private snapshots: Snapshots<Shown>;
   /** A playing-through from a snapshot that hasn't been loaded yet: what its core does until then isn't the game. */
   private loading = false;
   /** A seek for a step back, which leaves the bar as it is until it arrives. */
   private steppingBack = false;
+  /** The recording of the playing-through under way, which lines added go on. */
+  private recording: Recording | null = null;
+  /** A playing-through waiting at the end of the lines so far for more. */
+  private atEdge = false;
+
+  /** The lines pushed so far, for each playing-through to start from. */
+  private text = "";
 
   constructor(
-    private readonly text: string,
     /**
      * Boots cores for one playing-through; a new one is asked for at each seek.
      * `current` says whether that playing-through is still wanted, for a core
@@ -67,13 +73,31 @@ export class ReplayRunner {
     private turnsPerSecond: number,
     private readonly bones?: (hash: string) => Uint8Array | undefined,
   ) {
-    const last = Math.max(0, ...[...text.matchAll(/^\d+ T (\d+)\b/gm)].map((m) => Number(m[1])));
-    this.snapshots = new Snapshots(Math.max(SNAPSHOT_EVERY, Math.ceil(last / SNAPSHOTS)));
+    this.snapshots = new Snapshots(this.snapshotEvery());
   }
 
-  /** Nothing more will happen until a control comes: no timer is running, and a pace is waiting for play to go on. */
+  private snapshotEvery(): number {
+    return Math.max(SNAPSHOT_EVERY, Math.ceil((lastTurnIn(this.text) ?? 0) / SNAPSHOTS));
+  }
+
+  /** Nothing more will happen until a control or more lines come: no timer is running, and the replay is waiting. */
   get idle(): boolean {
-    return this.sleeping === 0 && this.waiting.length > 0;
+    return this.sleeping === 0 && (this.waiting.length > 0 || this.atEdge);
+  }
+
+  /** Lines of the recording, as they come, which the replay goes on with. */
+  extend(lines: string[]): void {
+    if (!lines.length) return;
+    const text = lines.map((l) => `${l}\n`).join("");
+    this.atEdge = false;
+    try {
+      this.recording?.push(text);
+    } catch (e) {
+      // left out of the text, so a seek back still plays what came before it
+      return this.fail(this.run, e instanceof Error ? e.message : String(e));
+    }
+    this.text += text;
+    this.snapshots.widen(this.snapshotEvery());
   }
 
   start(): void {
@@ -92,10 +116,6 @@ export class ReplayRunner {
     this.sendHeld();
     switch (control.action) {
       case "play":
-        if (this.ended) {
-          this.seekTo = null;
-          this.begin();
-        }
         this.playing = true;
         this.stepping = false;
         break;
@@ -105,7 +125,7 @@ export class ReplayRunner {
         this.playOnArrival = false;
         break;
       case "step":
-        if (this.ended || this.steppingBack) return;
+        if (this.error || this.steppingBack) return;
         this.playOnArrival = false;
         this.stepping = true;
         this.playing = true;
@@ -141,18 +161,19 @@ export class ReplayRunner {
     const ahead = "line" in to ? to.line > this.line : to.turn > this.turn;
     const further = from && ("line" in to ? from.extra.line > this.line : from.extra.turn > this.turn);
     // on from where it is, unless a snapshot is nearer
-    if (this.ended || this.loading || !ahead || further) this.begin(from ?? undefined);
+    if (this.error || this.loading || !ahead || further) this.begin(from ?? undefined);
   }
 
   private begin(from?: { snapshot: CoreSnapshot; extra: Shown }): void {
     const run = ++this.run;
+    this.atEdge = false;
     this.turn = from?.extra.turn ?? 0;
     this.line = from?.extra.line ?? 0;
     this.stepping = false;
     this.loading = !!from;
     // the page has the game's frame up already; the cores' own start-up comes as events
     this.state = from?.extra.state ?? { ...initialState(), started: true };
-    this.ended = null;
+    this.error = null;
     // a seek leaves the page as it is until it arrives
     if (this.seekTo === null) this.page.replay({ type: "replay_state", state: this.state });
     const hooks = {
@@ -161,12 +182,29 @@ export class ReplayRunner {
       delay: () => this.delay(run),
       bones: this.bones,
       loaded: () => this.loaded(run, from!.extra),
+      waiting: () => this.edge(run),
     };
-    replay(this.text, this.boot(() => run === this.run), hooks, undefined, from?.snapshot).then(
-      () => this.end(run, null),
-      (e: unknown) => this.end(run, e instanceof Error ? e.message : String(e)),
-    );
+    const failed = (e: unknown) => this.fail(run, e instanceof Error ? e.message : String(e));
+    try {
+      this.recording = new Recording();
+      this.recording.push(this.text);
+    } catch (e) {
+      return failed(e);
+    }
+    void new Replay(this.recording, this.boot(() => run === this.run), hooks, from?.snapshot).failed.catch(failed);
     this.progress();
+  }
+
+  /** The replay is at the end of the lines so far, waiting for more. */
+  private edge(run: number): void {
+    if (run !== this.run) return;
+    this.atEdge = true;
+    // a seek past the lines so far stops where they end
+    if (this.seekTo !== null) {
+      this.arrive();
+      this.progress();
+    }
+    this.send();
   }
 
   /** The snapshot this playing-through began from is loaded: the game is as it was then. */
@@ -257,16 +295,17 @@ export class ReplayRunner {
   private arrive(): void {
     this.seekTo = null;
     this.steppingBack = false;
-    this.playing = this.playOnArrival && !this.ended;
+    this.playing = this.playOnArrival && !this.error;
     this.playOnArrival = false;
     this.page.replay({ type: "replay_state", state: this.state });
   }
 
-  private end(run: number, error: string | null): void {
+  /** The replay can't go on, as where the game went differently. */
+  private fail(run: number, error: string): void {
     if (run !== this.run) return;
     if (this.seekTo !== null) this.arrive();
-    if (error) console.warn("the replay stopped", error);
-    this.ended = { error };
+    console.warn("the replay stopped", error);
+    this.error = error;
     this.playing = false;
     this.stepping = false;
     this.progress();
@@ -285,7 +324,7 @@ export class ReplayRunner {
   }
 
   private progress(): void {
-    if (this.seekTo !== null || !this.playing || this.ended || this.turnsPerSecond <= ANIMATE_UP_TO) this.send();
+    if (this.seekTo !== null || !this.playing || this.error || this.turnsPerSecond <= ANIMATE_UP_TO) this.send();
   }
 
   private sendProgress(): void {
@@ -293,7 +332,7 @@ export class ReplayRunner {
     this.page.replay({
       type: "replay_progress",
       // the page shows a step as paused throughout
-      progress: { turn: this.turn, line: this.line, playing: this.playing && !this.stepping, seeking: this.seekTo !== null, ended: this.ended },
+      progress: { turn: this.turn, line: this.line, playing: this.playing && !this.stepping, seeking: this.seekTo !== null, error: this.error },
     });
   }
 }

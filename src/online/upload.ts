@@ -1,10 +1,14 @@
 // Sends an online game's recording to the server as it's written, one batch of lines at a time. The server's
 // copy is the only one, and the client can't change what's there, so it starts from what the server says it holds.
 
+import { ANSWER_TAGS } from "../worker/recorder";
+
 const DEBOUNCE_MS = 1000;
 const RETRY_MS = 5000;
 /** The server's limit on a batch's text. */
 export const MAX_BATCH = 256 * 1024;
+/** The tags of lines that answer the core's wait for input. */
+const ANSWERS = new Set([...Object.values(ANSWER_TAGS), "c"]);
 
 export type WriteResult = "stored" | "exists" | "failed";
 
@@ -18,7 +22,7 @@ export interface UploadDeps {
   notice(notice: UploadNotice | null): void;
 }
 
-function batchId(firstLine: number): string {
+export function batchId(firstLine: number): string {
   return `0001-${String(firstLine).padStart(10, "0")}`;
 }
 
@@ -103,16 +107,21 @@ export class LogUploader {
     }, ms);
   }
 
-  /** How many lines from `sent` fit in a batch. */
+  /**
+   * How many lines from `sent` fit in a batch, ending where the core waited, so a replay of the batches so far only
+   * runs out of lines where the core waits for input; by size alone if no wait comes within a batch.
+   */
   private fit(): number {
     let size = 0;
     let count = 0;
+    let waited = 0;
     for (let i = this.sent; i < this.lines.length; i++) {
       size += this.lines[i].length + (count ? 1 : 0);
       if (size > MAX_BATCH) break;
       count++;
+      if (i + 1 === this.lines.length || ANSWERS.has(this.lines[i + 1].split(" ")[1])) waited = count;
     }
-    return count;
+    return waited || count;
   }
 
   private async flush(): Promise<void> {

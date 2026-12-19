@@ -7,7 +7,7 @@ A recording holds everything a game took from the page: what the player typed, c
 - **During the game:** under `/save/replay/<game>/`, in numbered chunks (`000001`, `000002`, …) of about 64 KB, so IndexedDB rewrites only the last chunk.
 - **As it's written:** each new line goes to the page as a `recorded` event, for sending on. `atPrompt` marks the core stopping to wait, when everything it did since the last wait is there. `over` marks a wait with the game over, as at the questions after a death, and an online game sends those lines at once rather than a second later, so closing the page then doesn't lose the death.
 - **When the game ends:** the whole text goes to the page as a `recording` event, and the chunks are deleted. The end screen's Replay plays it on the same page. An online game, once the server has scored it, opens its own page (`/g/<id>`) instead, unless that replay has started. An offline game also keeps it in localStorage (`nethack.lastGame`) when it fits.
-- **Online:** the server holds the only copy, sent one batch at a time, each ending where the core waits.
+- **Online:** the server holds the only copy, sent one batch at a time, each ending where the core waits, even where a long backlog is split to fit, so a replay of the batches so far stops only where the core waits. The exception is one command whose own lines outgrow a batch, such as a search counted in thousands of turns: it's cut by size, and a watcher's replay stops there until the page is loaded again.
 
 ## Lines
 
@@ -54,7 +54,7 @@ Seeds to inject follow the server's timetable, which the recording holds. The fi
 
 ## Replaying
 
-`src/worker/replayer.ts` plays a recording again. Each session runs on a fresh core whose host answers from the recording and checks each `T`, `=` and `end` against the core. Every line is read once before the replay starts, so a malformed line fails the recording at once. After that only where each line starts is kept, so a replay needs little more memory than the recording's text. A restore starts from the files the replay itself saved. The replay stops at the line where the game went differently.
+`src/worker/replayer.ts` plays a recording again. Each session runs on a fresh core whose host answers from the recording and checks each `T`, `=` and `end` against the core. Every line is read once, as it's pushed to the replay (`Replay`): all of a finished recording before it starts, or a game's lines as they arrive. As each batch ends where the core waits, lines only run out where the core waits for input, and that request is held until more come; `replay()` plays a finished recording and resolves there. A malformed line fails the recording where it's read. After that only where each line starts is kept, so a replay needs little more memory than the recording's text. A restore starts from the files the replay itself saved. The replay stops at the line where the game went differently.
 
 The server's replay ends a game at its first wait with the game over, as at the questions after a death (`endAtGameOver`). It answers the rest as cancelled and reads no more of the recording, as nothing the player answers there changes the game's result, so a game is scored from the lines up to there.
 
@@ -87,7 +87,7 @@ The web build reads the high score list only to rank a finished game, so a repla
 
 ## Watching a recording
 
-In the browser, `/offline/watch/` plays the last finished offline game, and `/online/watch/?game=…` a finished online game from the server. Each offline game over replaces the last one's recording, and the end screen offers a button for it. A recording that won't play, such as a corrupted one, is shown as no longer available. `src/worker/replay-runner.ts` plays it at a chosen number of turns a second, without the prompts the player answered, so the map stays in view. Faster than 1×, it sends the page what happened about every 30 ms, without the bells, so the browser keeps up with the map. It seeks out of sight: to a later point, on from where it is; to an earlier one, from the last snapshot of the core before it. It takes a snapshot every 100 turns as it plays, or further apart in a long game, so there are about 50 at most (`src/worker/snapshot.ts`). A fresh core for the snapshot's session plays to its first command key, takes up the snapshot there, and goes on (`ReplayHost.load` in `replayer.ts`). A step back is a seek to the turn before. The page stays as it was until that seek arrives.
+`/offline/watch/` plays the last finished offline game, and `/online/watch/?game=…` any online game, finished or still being played. `src/worker/replay-runner.ts` plays it without the prompts the player answered. It seeks back from a snapshot of the core taken at a command-key wait: a fresh core for the snapshot's session plays to its first command key and takes up the snapshot there (`ReplayHost.load` in `replayer.ts`).
 
 ## Shadowing a game
 

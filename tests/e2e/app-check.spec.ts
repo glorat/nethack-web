@@ -235,13 +235,11 @@ test("a watched game's chronicle gives chapters to jump to, and a link can open 
   const lines = recording.split("\n");
   const lineOfTurn = (turn: number) => lines.findIndex((l) => new RegExp(`^\\d+ T ${turn}\\b`).test(l)) + 1;
   const game = "3f9c2a7e-5b1d-4c8e-9a62-7d0e4b81c3f5";
-  await page.route("https://europe-west1-nethack-web-server.cloudfunctions.net/{user,publicApi}", (route) => {
-    const request = route.request();
-    if (request.method() === "OPTIONS") return route.fallback();
-    const { method, input } = request.postDataJSON().data;
-    if (method === "watchGame" && input.game === game) return route.fulfill({ json: { result: { recording } }, headers: cors });
-    return route.fallback();
-  });
+  await page.route(`**/v1/games/${game}/recording.txt`, (route) =>
+    route.fulfill({ contentType: "text/plain", body: `${JSON.stringify({ game, uid: "player" })}\n${recording}` }),
+  );
+  // the game is over, so following it finds nothing more
+  await page.route("https://firestore.googleapis.com/**", (route) => route.abort());
   await page.route(`**/v1/games/${game}/story.json`, (route) =>
     route.fulfill({
       json: {
@@ -273,6 +271,25 @@ test("a watched game's chronicle gives chapters to jump to, and a link can open 
   await page.getByRole("slider", { name: "Turn" }).fill("60");
   await expect(page.getByText(/^Turn 60 of \d+$/)).toBeVisible({ timeout: 30_000 });
   for (const name of ["line", "turn", "play"]) expect(new URL(page.url()).searchParams.has(name)).toBe(false);
+});
+
+test("a watched game that can't be followed says new moves have stopped coming in", async ({ page }) => {
+  await fakeServer(page);
+  await page.route(RECAPTCHA, (route) => route.fulfill({ contentType: "text/javascript", body: FAKE_RECAPTCHA }));
+  await page.route("https://content-firebaseappcheck.googleapis.com/**", (route) =>
+    route.request().method() === "OPTIONS" ? route.fulfill({ status: 204, headers: cors }) : route.fulfill({ json: { token: "app-check-token", ttl: "3600s" }, headers: cors }),
+  );
+  // still being played: up to a key well before its end
+  const all = readFileSync(new URL("../headless/golden/valkyrie.txt", import.meta.url), "utf8").split("\n");
+  const recording = `${all.slice(0, all.findIndex((l, i) => i > 200 && / k /.test(l))).join("\n")}\n`;
+  const game = "3f9c2a7e-5b1d-4c8e-9a62-7d0e4b81c3f6";
+  await page.route(`**/v1/games/${game}/recording.txt`, (route) =>
+    route.fulfill({ contentType: "text/plain", body: `${JSON.stringify({ game, uid: "player" })}\n${recording}` }),
+  );
+  // the full Firestore client, which only following loads, can't be had
+  await page.route("**/assets/index.esm-*.js", (route) => route.abort());
+  await page.goto(`${PROD}online/watch/?game=${game}`);
+  await expect(page.getByRole("status").filter({ hasText: "New moves have stopped coming in" })).toBeVisible({ timeout: 30_000 });
 });
 
 const exchange = (page: Page, answer: () => "token" | "brief" | "refuse" | "unreachable") =>

@@ -15,13 +15,15 @@ import { isHighScoreList } from "../port/high-score-list";
 import { homeAddress, placeOf, playAddress } from "../port/modes";
 import { lastGame } from "../offline/last-game";
 import { offlineMode } from "../offline/ui/mode";
-import { downloadRecording, downloadText, lastTurnIn, replayable } from "../port/recording";
+import { downloadRecording, downloadText, lastTurnIn, linesIn, replayable } from "../port/recording";
 import { shadowWanted } from "../port/shadow";
 import { onlineMode } from "../online/ui/mode";
 import SignInNote from "../online/ui/SignInNote.vue";
 import { watchedGame } from "../online/results";
 import { type Chapter, loadChapters, startingPoint } from "../online/story";
-import { bonesForReplay, finishedGameRecording } from "../online/server/api";
+import { bonesForReplay, followBatches } from "../online/server/api";
+import { loadRecording } from "../online/server/public-data";
+import { goingOn } from "../online/follow";
 import { beep, setBeepOn, wakeBeep } from "./beep";
 import type { AsciiFont } from "./ascii";
 import AboutDialog from "./dialogs/AboutDialog.vue";
@@ -93,20 +95,24 @@ function movedTo(line: number | null): void {
 
 // the address asks for a replay, in place of playing: of the last finished game here, or of an online game from the server
 const watched = PLACE.mode === "online" && PLACE.page === "watch" ? watchedGame(location.search) : null;
-const replay = shallowRef<{ text: string | null; loading?: boolean } | null>(
+/** `follow`: the uid an online game has its batches under, to follow it by. `unwatchable`: why there's no `text`. */
+const replay = shallowRef<{ text: string | null; loading?: boolean; follow?: string; unwatchable?: "missing" | "too long" } | null>(
   props.handedOver !== undefined ? { text: props.handedOver } : PLACE.page !== "watch" ? null : PLACE.mode === "online" ? { text: null, loading: !!watched } : { text: lastGame() },
 );
 const chapters = shallowRef<Chapter[]>([]);
 if (watched) loadChapters(watched).then((c) => (chapters.value = c), (e) => console.warn("couldn't load the game's chapters", e));
 if (watched && props.handedOver === undefined)
-  finishedGameRecording(watched).then(
-    (text) => (replay.value = { text }),
-    (e) => {
+  loadRecording(watched)
+    .then((found) => {
+      if (!found) replay.value = { text: null, unwatchable: "missing" };
+      else if (found.overBudget) replay.value = { text: null, unwatchable: "too long" };
+      else replay.value = { text: found.text, follow: found.uid };
+    })
+    .catch((e: unknown) => {
       console.warn("couldn't fetch the game to watch", e);
       replay.value = { text: null };
-    },
-  );
-const replayProgress = shallowRef<ReplayProgress>({ turn: 0, line: 0, playing: true, seeking: false, ended: null });
+    });
+const replayProgress = shallowRef<ReplayProgress>({ turn: 0, line: 0, playing: true, seeking: false, error: null });
 const replaySpeed = ref(REPLAY_SPEEDS[0].turnsPerSecond);
 const replayLastTurn = computed(() => (replay.value?.text && lastTurnIn(replay.value.text)) || 0);
 /** The game's recording, once it has ended. */
@@ -494,7 +500,7 @@ watch(
     if (r) {
       if (r.loading) return;
       // one from the server that can't be had says so instead
-      if (!r.text) {
+      if (r.text === null) {
         if (!watched) location.replace(LANDING_PATH);
       } else if (loaded && !playing.value) {
         playing.value = true;
@@ -507,8 +513,15 @@ watch(
                 return {};
               })
             : Promise.resolve(undefined);
+        const follow = r.follow;
         void bones.then((given) => {
-          client.replay(new URL(import.meta.env.BASE_URL, location.href).href, text, replaySpeed.value, given);
+          client.replay(new URL(import.meta.env.BASE_URL, location.href).href, replaySpeed.value);
+          if (text) client.replayLines(text.replace(/\n$/, "").split("\n"), given);
+          if (watched && follow !== undefined)
+            followGame(watched, follow, text).catch((e: unknown) => {
+              console.warn("couldn't follow the game", e);
+              setNotice(FOLLOW_LOST);
+            });
           // a link to a moment in the game
           const at = watched ? startingPoint(location.search) : null;
           if (at) client.replayControl({ action: "seek", ...at });
@@ -525,6 +538,33 @@ watch(
   },
   { immediate: true },
 );
+
+let unfollow: (() => void) | null = null;
+const FOLLOW_LOST = "New moves have stopped coming in. Reload the page to catch up.";
+onBeforeUnmount(() => unfollow?.());
+
+/** Keeps the replay going with the batches the player writes, for as long as the page is open. */
+async function followGame(game: string, uid: string, text: string): Promise<void> {
+  let end = linesIn(text);
+  // each batch of lines' bones come before the lines go on, and they go in order
+  let sent = Promise.resolve();
+  unfollow = await followBatches(uid, game, end + 1, (batches) => {
+    const { lines, end: reached } = goingOn(batches, end);
+    if (!lines.length) return;
+    end = reached;
+    replay.value = { ...replay.value!, text: replay.value!.text + lines.map((l) => `${l}\n`).join("") };
+    const named = bonesForReplay(lines.join("\n")).catch((e: unknown) => {
+      console.warn("couldn't fetch the game's bones", e);
+      return {};
+    });
+    sent = sent.then(async () => {
+      client.replayLines(lines, await named);
+    });
+  }, (e) => {
+    console.warn("stopped following the game", e);
+    setNotice(FOLLOW_LOST);
+  });
+}
 
 // replace: Back from the landing page shouldn't start another game
 watch(
@@ -680,7 +720,10 @@ const textDone = (next?: KeyLike) => {
 
 <template>
   <div v-if="state.error" class="fatal">{{ state.error }}</div>
-  <div v-else-if="watched && replay && !replay.loading && !replay.text" class="fatal">This game can't be watched. If it ended just now, try again in a few minutes. <a :href="LANDING_PATH">Back to the home page</a></div>
+  <div v-else-if="watched && replay && !replay.loading && replay.text === null" class="fatal">
+    {{ replay.unwatchable === "missing" ? "There's no game at this link. It may have been deleted." : replay.unwatchable === "too long" ? "This game is too long to watch here." : "This game couldn't be loaded. Try again in a moment." }}
+    <a :href="LANDING_PATH">Back to the home page</a>
+  </div>
   <div v-else-if="gameLost" class="fatal">Sorry, this game can't be brought back. <a :href="mode?.newGameAddress()">Start a new game</a></div>
   <div v-else-if="!sheet" class="loading">Loading tiles…</div>
   <div v-else-if="!playing" class="loading">Loading…</div>

@@ -91,3 +91,25 @@ export async function loadLive(): Promise<Live> {
     throw new Error("the games in progress answered without a list");
   return found as Live;
 }
+
+/** A game's recording as the server has it, for watching it, live or finished. */
+export interface ArchivedRecording {
+  /** The player's uid, under which the game's batches are. */
+  uid: string;
+  /** Too long for the server to give, so there's no recording. */
+  overBudget: boolean;
+  /** Empty for a game whose player hasn't written any of it yet. */
+  text: string;
+}
+
+/** Null if there's no such game. */
+export async function loadRecording(game: string): Promise<ArchivedRecording | null> {
+  const response = await fetch(`${import.meta.env.BASE_URL}v1/games/${encodeURIComponent(game)}/recording.txt`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`the game's recording answered ${response.status}`);
+  const all = await response.text();
+  const end = all.indexOf("\n");
+  const head = JSON.parse(end < 0 ? all : all.slice(0, end)) as { uid?: unknown; overBudget?: unknown };
+  if (typeof head.uid !== "string") throw new Error("the game's recording came without its player");
+  return { uid: head.uid, overBudget: head.overBudget === true, text: end < 0 ? "" : all.slice(end + 1) };
+}
