@@ -55,7 +55,7 @@ export const afterPlayer = ({ result }: Pick<LeaderboardEntry, "result">): strin
 
 export { ascended } from "../port/xlog";
 
-/** An address for the page that watches a finished online game. */
+/** An address for the page that watches an online game, finished or in progress. */
 export function gameWatchAddress(game: string): string {
   return `${watchAddress("online")}?${new URLSearchParams({ game })}`;
 }
