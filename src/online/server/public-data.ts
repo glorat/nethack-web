@@ -6,14 +6,19 @@ import type { GameResult, LeaderboardEntry } from "../results";
 /** A game on a public board, as for anyone: whose it is isn't known from it, only its player's handle. */
 export type BoardEntry = Omit<LeaderboardEntry, "yours">;
 
-/** A period's high scores, best first. */
-export async function loadBoard(period: Period): Promise<BoardEntry[]> {
-  const response = await fetch(`${import.meta.env.BASE_URL}v1/${boardFile(period)}`);
-  if (!response.ok) throw new Error(`the ${period} high scores answered ${response.status}`);
+async function loadEntries(file: string, what: string): Promise<BoardEntry[]> {
+  const response = await fetch(`${import.meta.env.BASE_URL}v1/${file}`);
+  if (!response.ok) throw new Error(`${what} answered ${response.status}`);
   const { entries } = (await response.json()) as { entries?: unknown };
-  if (!Array.isArray(entries)) throw new Error(`the ${period} high scores answered without a list`);
+  if (!Array.isArray(entries)) throw new Error(`${what} answered without a list`);
   return entries as BoardEntry[];
 }
+
+/** A period's high scores, best first. */
+export const loadBoard = (period: Period): Promise<BoardEntry[]> => loadEntries(boardFile(period), `the ${period} high scores`);
+
+/** The games finished most recently, newest first, bots' included. */
+export const loadRecent = (): Promise<BoardEntry[]> => loadEntries("recent.json", "the recent games");
 
 /** Who first earned each achievement, as `/v1/firsts.json` gives it: every achievement, most impressive first. */
 export interface Firsts {

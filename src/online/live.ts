@@ -21,7 +21,7 @@ export function countsOf(live: Live): Record<LiveState, number> {
   return counts;
 }
 
-/** How long ago, roughly, from the server's clock rather than the device's. */
+/** How long ago, roughly. */
 export function ago(ms: number): string {
   if (ms < MINUTE) return "just now";
   if (ms < HOUR) return `${Math.floor(ms / MINUTE)} min ago`;

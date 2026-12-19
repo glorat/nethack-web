@@ -1,7 +1,7 @@
-<!-- Online's public lists, from every page: the high scores, the games in progress and the firsts. -->
+<!-- Online's public lists, from every page: the high scores, the recent games, the games in progress and the firsts. -->
 <script setup lang="ts">
 import { computed } from "vue";
-import { firstsAddress, type Page, playingAddress, scoresAddress } from "../../port/modes";
+import { firstsAddress, type Page, playingAddress, recentAddress, scoresAddress } from "../../port/modes";
 import { countsOf } from "../live";
 import { useLive } from "./queries";
 
@@ -11,6 +11,7 @@ const { data: live } = useLive();
 const someonePlaying = computed(() => (live.value ? countsOf(live.value).playing : 0) > 0);
 const links = computed(() => [
   { page: "scores", label: "High Scores", href: scoresAddress() },
+  { page: "recent", label: "Recent Games", href: recentAddress() },
   { page: "playing", label: "Playing", href: playingAddress() },
   { page: "firsts", label: "Firsts", href: firstsAddress() },
 ]);

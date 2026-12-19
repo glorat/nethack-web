@@ -51,7 +51,7 @@ export interface LeaderboardEntry {
 export const standing = ({ handle, result }: LeaderboardEntry): string => ending(handle ?? "Anonymous", result);
 
 /** What `standing` says after the player: "(Val-Hum): ascended, turn 41,208". */
-export const afterPlayer = ({ result }: LeaderboardEntry): string => ending("", result).trimStart();
+export const afterPlayer = ({ result }: Pick<LeaderboardEntry, "result">): string => ending("", result).trimStart();
 
 export { ascended } from "../port/xlog";
 
