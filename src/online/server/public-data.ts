@@ -6,19 +6,29 @@ import type { GameResult, LeaderboardEntry } from "../results";
 /** A game on a public board, as for anyone: whose it is isn't known from it, only its player's handle. */
 export type BoardEntry = Omit<LeaderboardEntry, "yours">;
 
-async function loadEntries(file: string, what: string): Promise<BoardEntry[]> {
-  const response = await fetch(`${import.meta.env.BASE_URL}v1/${file}`);
-  if (!response.ok) throw new Error(`${what} answered ${response.status}`);
+/** A period's high scores, best first. */
+export async function loadBoard(period: Period): Promise<BoardEntry[]> {
+  const response = await fetch(`${import.meta.env.BASE_URL}v1/${boardFile(period)}`);
+  if (!response.ok) throw new Error(`the ${period} high scores answered ${response.status}`);
   const { entries } = (await response.json()) as { entries?: unknown };
-  if (!Array.isArray(entries)) throw new Error(`${what} answered without a list`);
+  if (!Array.isArray(entries)) throw new Error(`the ${period} high scores answered without a list`);
   return entries as BoardEntry[];
 }
 
-/** A period's high scores, best first. */
-export const loadBoard = (period: Period): Promise<BoardEntry[]> => loadEntries(boardFile(period), `the ${period} high scores`);
-
 /** The games finished most recently, newest first, bots' included. */
-export const loadRecent = (): Promise<BoardEntry[]> => loadEntries("recent.json", "the recent games");
+export interface Recent {
+  /** When the server worked this out, by its clock, which is what how long ago a game ended is counted from. */
+  at: number;
+  entries: BoardEntry[];
+}
+
+export async function loadRecent(): Promise<Recent> {
+  const response = await fetch(`${import.meta.env.BASE_URL}v1/recent.json`);
+  if (!response.ok) throw new Error(`the recent games answered ${response.status}`);
+  const found = (await response.json()) as Partial<Recent>;
+  if (typeof found.at !== "number" || !Array.isArray(found.entries)) throw new Error("the recent games answered without a list");
+  return found as Recent;
+}
 
 /** Who first earned each achievement, as `/v1/firsts.json` gives it: every achievement, most impressive first. */
 export interface Firsts {

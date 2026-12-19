@@ -14,14 +14,15 @@ const props = defineProps<{ yourHandle: string | null }>();
 
 const { data } = useRecent();
 const lines = computed(() => {
-  const now = Date.now();
-  return (data.value ?? []).slice(0, SHOWN).map((entry: BoardEntry) => {
+  if (!data.value) return [];
+  const { at, entries } = data.value;
+  return entries.slice(0, SHOWN).map((entry: BoardEntry) => {
     const yours = props.yourHandle !== null && entry.handle === props.yourHandle;
     return {
       entry,
       yours,
       after: afterPlayer(entry),
-      ended: entry.endedAt === undefined ? "" : ago(Math.max(0, now - entry.endedAt)),
+      ended: entry.endedAt === undefined ? "" : ago(Math.max(0, at - entry.endedAt)),
       class: [ascended(entry.result) && "ascended", yours && "yours"].filter(Boolean).join(" ") || undefined,
     };
   });

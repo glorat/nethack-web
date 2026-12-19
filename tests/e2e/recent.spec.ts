@@ -23,7 +23,8 @@ const RECENT = [
 ];
 
 async function answers(page: Page, recent: object) {
-  await page.clock.setFixedTime(now);
+  // how long ago is the server's to say, whatever the device's clock
+  await page.clock.setFixedTime(now + 5 * 24 * 60 * MIN);
   await fakeServer(page);
   await fakeAppCheck(page);
   await page.route("https://europe-west1-nethack-web-server.cloudfunctions.net/{user,publicApi}", (route) => {
@@ -40,7 +41,7 @@ const highScores = (page: Page) => page.locator("section").filter({ has: page.ge
 const bar = (page: Page) => page.getByRole("navigation", { name: "Online" });
 
 test("the home shows the five games finished last, as the high scores show games, and leads to all of them", async ({ page }) => {
-  await answers(page, { entries: RECENT });
+  await answers(page, { at: now, entries: RECENT });
   await page.goto(`${PROD}online/`);
   const rows = panel(page).locator("li");
   await expect(rows).toHaveCount(5);
@@ -66,10 +67,11 @@ test("the home shows the five games finished last, as the high scores show games
 });
 
 test("with no recent games, the home leaves them out and their page says so", async ({ page }) => {
-  await answers(page, { entries: [] });
+  await answers(page, { at: now, entries: [] });
+  const answered = page.waitForResponse(/\/v1\/recent\.json$/);
   await page.goto(`${PROD}online/`);
-  // the empty answer has been taken in once it's kept
-  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((k) => k.endsWith(".recent")))).toBe(true);
+  await answered;
+  await page.waitForLoadState("networkidle");
   await expect(highScores(page)).toContainText("Thrud");
   await expect(panel(page)).toHaveCount(0);
   await page.goto(`${PROD}online/recent/`);
