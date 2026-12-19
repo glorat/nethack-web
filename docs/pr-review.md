@@ -21,6 +21,7 @@ Only read and report: don't edit, commit or push.
   - [Duplication is Evil](https://google.github.io/styleguide/docguide/best_practices.html#duplication-is-evil): "Do not write your own guide to a common Google technology or process. Link to it instead."
   - [Minimum Viable Documentation](https://google.github.io/styleguide/docguide/best_practices.html#minimum-viable-documentation): "Cut out everything unnecessary, including out-of-date, incorrect, or redundant information."
   - Docs, comments and test names describe what the code does now, not its history.
+  - Each doc keeps to its purpose: a line belongs in the doc where someone doing that task would look for it. Report a line the change puts in a doc for another task, and a doc it touches whose purpose isn't written down.
 - **The description:** plain English, brief, saying what changed and why.
 
 ## Tests
