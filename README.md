@@ -10,22 +10,18 @@ NetHack and this web port are under the NetHack General Public License ([LICENSE
 
 ## Layout
 
-- `nethack/`: upstream NetHack (git submodule) on the `web` branch, which
-  carries the WebAssembly build fixes and the `nhweb_*` helpers in
-  `sys/libnh/libnhmain.c`.
-- `src/worker/`: runs the core in a Web Worker and implements the shim
-  window port (`win/shim/winshim.c`) on top of it.
-- `src/protocol.ts`: the messages between the worker and the UI.
-- `src/port/`: UI-side game state, without DOM code.
-- `src/port/xlog.ts`, `src/port/tombstone.ts`, `src/online/game-id.ts`: what the core's xlogfile entries say spelt out, its tombstone, and share links' game IDs. nethack-server builds these into its functions from its `vendor/nethack-web/` submodule, so each imports nothing, and a change reaches the server when it moves that submodule.
-- `src/online/`, `src/offline/`: what belongs to one mode only, from the worker's
-  side to the page's. Everything else is shared by both.
-- Each mode has its own pages, `/online/` and `/offline/`, with its game at `play/` and replays at `watch/` under it. The address is the mode, and nothing under `/offline/` reaches the network. `src/port/modes.ts` builds and reads these addresses.
-- `index.html`, `src/main.ts`: the app, in Vue, which the host answers every address with that isn't a file or a Pages Function. The build also writes a copy of it for each of a mode's pages, with that page's own title, description and address in its head, for link previews, which run no script; the pages and what each says are in `src/port/site-pages.ts`, which the app's titles come from too. Its router (`vue-router`, with `src/ui/SitePage.vue`) shows the page for the address: `/` opens the mode last visited, or online the first time; each mode's home (`src/ui/landing/Home.vue`) loads none of the game; `play/` and `watch/` are the game, and watching one, finished or still being played (`src/ui/GamePage.vue`); online's `scores/` is the high scores, all time, this month or today (`src/online/ui/HighScores.vue`), `firsts/` who first earned each achievement (`src/online/ui/Firsts.vue`), `playing/` the games in progress (`src/online/ui/Playing.vue`), `games/` the player's own finished games (`src/online/ui/Games.vue`), `news/` what's new (`src/online/ui/News.vue`), and `players/<handle>/` a player's profile (`src/online/ui/Profile.vue`), all in the same frame as the home (`src/ui/ModePages.vue`); anything else says there's nothing there. A link moves within the page only to its own mode's pages other than the game's; crossing modes, or entering or leaving a game, loads a new document (`routedLinks` in `src/port/modes.ts`).
-- `terms/index.html`, `privacy/index.html`: the legal pages, plain HTML.
-- `src/ui/`: map, stats, equipment, messages, inventory, and dialogs.
-- `src/sw/sw.js`: service worker; the build adds the precache list. Tile sets other than the default and the ASCII map's fallback font aren't in it: the worker keeps each once it's first used (`ON_USE` in `vite.config.ts`).
-- `functions/`: Cloudflare Pages Functions, which run only on the paths in `public/_routes.json`. `/__/` passes Firebase Auth's sign-in pages through. `/v1/` passes the server's public data through, only for the addresses it serves and without query strings, and `/g/<id>` is a finished online game's share page, rendered from that data by `src/online/share.ts` with the preview tags chat apps read. Both cache with the Cache API (`edge/public-data.js`). The server's address is `PUBLIC_DATA`, or production's: `pnpm --allow-build=esbuild --allow-build=workerd dlx wrangler@4.155.0 pages dev dist --binding PUBLIC_DATA=http://127.0.0.1:5299/demo-nethack/europe-west1/publicData` runs them against the emulators.
+- `nethack/`: upstream NetHack, as a git submodule. Its `web` branch has the fixes for the WebAssembly build and the `nhweb_*` helpers in `sys/libnh/libnhmain.c`.
+- `src/worker/`: runs the game in a Web Worker, with the window port in `win/shim/winshim.c`.
+- `src/protocol.ts`: the messages between the worker and the page.
+- `src/port/`: the page's game state, with no DOM code.
+- `src/port/xlog.ts`, `src/port/tombstone.ts`, `src/online/game-id.ts`: nethack-server builds these into its own code, so they must not import anything.
+- `src/online/`, `src/offline/`: code for one mode only. Everything else is shared.
+- Each mode has its own pages, under `/online/` and `/offline/`. Nothing under `/offline/` may reach the network.
+- `index.html`, `src/main.ts`: the app, in Vue. Its pages are listed in `src/port/site-pages.ts`.
+- `src/ui/`: the map, status, equipment, messages, inventory and dialogs.
+- `src/sw/sw.js`: the service worker. The build adds its precache list.
+- `terms/`, `privacy/`: the legal pages, in plain HTML.
+- `functions/`: Cloudflare Pages Functions. `/v1/` passes the server's public data through, `/g/<id>` is a finished game's share page, and `/__/` serves Firebase's sign-in pages. They run only on the paths listed in `public/_routes.json`.
 
 ## Building
 
@@ -41,6 +37,8 @@ pnpm run build:wasm      # nethack/ -> public/nethack.{js,wasm}
 pnpm run build:sounds    # NetHack Modern's sounds -> public/sounds/modern/
 pnpm run dev             # http://localhost:5173
 pnpm run build           # dist/, a static site that works offline
+# the Pages Functions over dist/, against the server's emulators
+pnpm --allow-build=esbuild --allow-build=workerd dlx wrangler@4.155.0 pages dev dist --binding PUBLIC_DATA=http://127.0.0.1:5299/demo-nethack/europe-west1/publicData
 ```
 
 ## Testing

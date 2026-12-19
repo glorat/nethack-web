@@ -363,6 +363,10 @@
   .leaderboard li > strong { text-align: right; padding-right: 8px; }
   .leaderboard .yours span { color: var(--bright); font-weight: 600; }
   .leaderboard em { color: var(--muted); font-style: normal; font-weight: normal; }
+  .leaderboard-head { color: var(--muted); font-size: 12.5px; padding: 2px 0; }
+  /* the games finished last: no rank, and how long ago */
+  .leaderboard.recent li, .leaderboard-head.recent { grid-template-columns: 6.5em 1fr auto; }
+  .more-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 0; }
   .frame h2 small { color: var(--muted); font: 13px var(--type); }
 
   /* a mode's pages other than the home: one column of frames under a heading */
@@ -445,6 +449,8 @@
     .leaderboard li, .leaderboard-head { grid-template-columns: 2.4em 6.5em 1fr; }
     .leaderboard li small:first-child { grid-column: 1; }
     .leaderboard li small:last-child { grid-column: 3; }
+    .leaderboard.recent li, .leaderboard-head.recent { grid-template-columns: 6.5em 1fr; }
+    .leaderboard.recent li small:last-child { grid-column: 2; }
     .inventory, .inv-resize, .show-inventory { display: none; }
     .top { height: auto; flex-wrap: wrap; }
     .messages { max-height: calc(120px * var(--text-scale)); }

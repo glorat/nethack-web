@@ -15,6 +15,21 @@ export async function loadBoard(period: Period): Promise<BoardEntry[]> {
   return entries as BoardEntry[];
 }
 
+/** The games finished most recently, newest first, bots' included. */
+export interface Recent {
+  /** When the server worked this out, by its clock, which is what how long ago a game ended is counted from. */
+  at: number;
+  entries: BoardEntry[];
+}
+
+export async function loadRecent(): Promise<Recent> {
+  const response = await fetch(`${import.meta.env.BASE_URL}v1/recent.json`);
+  if (!response.ok) throw new Error(`the recent games answered ${response.status}`);
+  const found = (await response.json()) as Partial<Recent>;
+  if (typeof found.at !== "number" || !Array.isArray(found.entries)) throw new Error("the recent games answered without a list");
+  return found as Recent;
+}
+
 /** Who first earned each achievement, as `/v1/firsts.json` gives it: every achievement, most impressive first. */
 export interface Firsts {
   /** A hidden one is listed only once someone has earned it. */

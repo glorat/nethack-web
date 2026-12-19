@@ -1,9 +1,11 @@
 # Design system
 
+The rules that keep the site looking and reading as one thing: what each colour and font is for, the parts pages are built from, and how we write. What's on each page is in the pages themselves.
+
 The site has two looks:
 
-- **The landing pages** (`/offline/`, `/online/`) are nethack.app's own, the brand. A finished online game's page (`/g/<id>`, `src/online/share.ts`) takes the online home's look, with its own copy of the tokens, as a Pages Function renders it outside Vite. The build puts its fonts at fixed addresses under `/fonts/` for it.
-- **The game** keeps the Cocoa port's look, as `docs/cocoa-parity.md` describes.
+- **The landing pages:** nethack.app's own look. A finished game's share page (`/g/<id>`) uses it too. It's rendered outside the app, so it keeps its own copy of the tokens: change both together.
+- **The game:** the Cocoa port's look, as `docs/cocoa-parity.md` describes.
 
 Both take their colours from tokens in `src/styles.css`. The landing pages set their own tokens on `.landing`, so a change there doesn't reach the game.
 
@@ -15,7 +17,7 @@ Both take their colours from tokens in `src/styles.css`. The landing pages set t
   - cyan is online;
   - red is a death;
   - blue is the game's selection and focus.
-- **A brand colour and an interaction colour can differ.** Amber draws the eye on a landing page. In the game, the interface colour should recede so the map leads. The game also already uses yellow and orange for warnings (the status badges, a low HP bar), so amber there would read as one more warning.
+- **A brand colour and an interaction colour can differ.** Amber draws the eye on a landing page. In the game, the interface colour should recede so the map leads. The game also already uses yellow and orange for warnings, so amber there would read as one more warning.
 - **The accent marks only a few things on a screen.** Used on everything, it stops pointing at anything.
 
 ## Colour
@@ -48,32 +50,21 @@ Text on amber or cyan is near-black (`--on-accent`), as white doesn't read on ei
 - **VT323,** from a DEC VT terminal's font: the wordmark, headlines and frame labels.
 - **IBM Plex Mono:** all other landing-page text. Monospace, for the terminal feel.
 
-Both are bundled from `@fontsource` (Latin only), which `src/ui/ModePages.vue` imports, so the service worker precaches them and offline pages need no outside service. The build preloads them from the app's page, so they're ready before its text is drawn.
+Both are bundled with the site, so offline pages need no outside service.
 
 The game uses the system font, as Cocoa does, and keeps its own monospace for keys and stats.
 
-## Landing-page parts
+## Parts
 
-- **Frame:** `.frame` with a `.frame-label` set into its top line. Every panel on a landing page is one. Give a frame's heading the `frame-label` class. Where the label only repeats something, as "Play" does above the greeting, make it a `div` with `aria-hidden`.
-- **The room** (`src/ui/landing/Scene.vue`, layout in `src/port/scene.ts`): a fixed room drawn from `tiles64.png`, the same on every visit.
-  - On a first visit it carries notes for a newcomer. Below 640px the notes are hidden, and the room's description reads them to screen readers.
-  - Tile indexes are checked against the core's `win/share` names in `tests/headless/scene.test.ts`.
-- **Messages above the room** (`src/port/omens.ts`): the full moon, new moon and Friday the 13th lines, worked out from the date as `allmain.c` does, then a fortune cookie from the core's `dat/rumors.tru`.
-- **Tombstone** (`src/ui/landing/Grave.vue`, from `src/port/tombstone.ts`): the latest finished game.
-  - Offline, from the last line of the core's `xlogfile`.
-  - Online, from the latest finished online game.
-- **The high score list:** laid out like the core's own list: No, Points, Name.
-- **Hotkeys:** a label's first letter is underlined and works as a key (`src/ui/landing/Keyed.vue`). Visible labels stay short ("Play"), and a visually hidden span carries the full name ("Play Offline as Kevin").
+- **Frame:** `.frame`, with a `.frame-label` set into its top line. Every panel on a landing page is one. Give a frame's heading the `frame-label` class. Where the label only repeats something next to it, make it a `div` with `aria-hidden`.
+- **Lists of games:** laid out like the core's own high score list: No, Points, then who played and how it ended. A list that isn't a ranking leaves out No.
+- **Hotkeys:** a label's first letter is underlined and works as a key (`src/ui/landing/Keyed.vue`). Keep visible labels short ("Play"), and put the full name in a visually hidden span ("Play Offline as Kevin").
 
-## Layout
+## Patterns
 
-- Two columns: Play and the player's own frames on the left, and the room with its messages and status lines on the right. Online, the high scores go under the room; the home shows a few of each list, and its page holds the rest.
-- Online, the bar links to the high scores, the games in progress and the firsts on every page.
-- The bar links to the Discord beside About, in both modes.
-- What says how active the site is shows only when there's something to show: "4 playing now", never "no one's playing". A page the player opened to see a list says plainly when it's empty.
-- An iPad in landscape keeps both columns.
-- Below 900px the columns stack in this order: Play, the room, then the rest.
-- On a touch screen 900px wide or less, the Play frame asks for a bigger screen in place of Play: a tablet to be turned sideways, a phone to be swapped for a computer or tablet, with Send Me the Link. Play Anyway lets the player past, and is remembered (`src/port/screen-fit.ts`).
+- **Homes:** two columns. The player and their own games are on the left, and everyone else is on the right. A list on a home shows its first few entries and links to a page with the rest.
+- **Activity:** anything that says how busy the site is shows only when there's something to show: "4 playing now", never "no one's playing". A page the player opened to see a list says plainly when it's empty.
+- **Narrow screens:** an iPad in landscape keeps both columns. Below 900px they stack: Play first, then the room, then the rest.
 
 ## Voice
 
@@ -102,7 +93,7 @@ This covers all text we write, on the landing pages and in the game's interface.
 - Never in errors, delete prompts, sign-in, privacy or the terms.
 - Beside the plain sentence, never in place of it.
 
-**The case for the site.** `PITCH` in `src/port/pitch.ts` is the case to a veteran. The Play frame shows it when there's no game to continue in that mode, whether or not it's a first visit, then the mode's one line, which shows on every visit. The page descriptions in the HTML files and the share page's fallback repeat it, so they change together. A shared game's page leads with that game, not the case. The link preview's image, `public/social.jpg`, is a screenshot of the offline home (`public/README` says how it's taken), so retake it when the home's look changes.
+**The case for the site.** It's written once, as `PITCH` in `src/port/pitch.ts`, and every place that makes it to a veteran uses that. A shared game's page leads with that game instead.
 
 **Rules**
 - Title Case for anything that acts as a command: buttons, menu items, and links styled or used as one, such as the way to the other home. Follow Apple's style: lower case for articles, coordinating conjunctions and prepositions of four or fewer letters, unless first or last. Everything else, other links included, in sentence case.
@@ -118,7 +109,8 @@ This covers all text we write, on the landing pages and in the game's interface.
 | name | Your character's name | |
 | high scores | The public list of online games | leaderboard |
 | firsts | The public list of who first earned each achievement online | first board, records |
-| games in progress | Online games not yet over: playing, idle or away. "N playing now" on the high scores | live games |
+| games in progress | Online games not yet over: playing, idle or away | live games |
+| recent games | The public list of online games finished most recently | latest games, activity |
 | your games | The player's own finished online games | finished games |
 | games on this device | Offline games | local games |
 | sign in | The verb. "Sign In" on buttons | log in |

@@ -7,4 +7,5 @@ manifest.webmanifest: lets a browser install the site as an app, opening at its 
 
 social.jpg: the link preview, a 1200x630 screenshot of the offline home as a returning
 visitor sees it with a name typed, its lower frames and footer removed and its
-fortune cookie fixed, so it shows the game, not the page's changing parts.
+fortune cookie fixed, so it shows the game, not the page's changing parts. Retake it when
+the home's look changes.

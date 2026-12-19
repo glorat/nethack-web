@@ -10,6 +10,7 @@ import GamesInProgress from "../../online/ui/GamesInProgress.vue";
 import HandlePrompt from "../../online/ui/HandlePrompt.vue";
 import LastOnlineGame from "../../online/ui/LastOnlineGame.vue";
 import Leaderboard from "../../online/ui/Leaderboard.vue";
+import RecentGames from "../../online/ui/RecentGames.vue";
 import OnlineChoice from "../../online/ui/OnlineChoice.vue";
 import OnlineGames from "../../online/ui/OnlineGames.vue";
 import WhatsNew from "../../online/ui/WhatsNew.vue";
@@ -119,6 +120,7 @@ const settingsDone = (text: string | null) => {
     <div class="landing-col">
       <SceneFrame :hero="ready && remembered && !changing ? remembered : null" :notes="!returning" />
       <Leaderboard v-if="accountPanels" />
+      <RecentGames v-if="accountPanels" :your-handle="account.shown?.handle ?? null" />
     </div>
   </main>
   <GameSettingsDialog v-if="editingOptions" :text="savedOptions()" :on-done="settingsDone" />

@@ -4,7 +4,7 @@ import type { Period } from "../../port/high-scores";
 import { keepCopy, lastCopy } from "../last-copy";
 import type { FinishedGame } from "../results";
 import { deleteFinishedGame, listFinishedGames, loadAchievements, loadLeaderboard } from "../server/api";
-import { type Firsts, type Live, loadBoard, loadFirsts, loadLive, loadPlayer } from "../server/public-data";
+import { type Firsts, type Live, loadBoard, loadFirsts, loadLive, loadPlayer, loadRecent, type Recent } from "../server/public-data";
 
 /** A server read that says in the console when it fails; what to show then is the page's. */
 const logged =
@@ -46,6 +46,9 @@ export const useFinishedGames = (enabled: MaybeRefOrGetter<boolean>) =>
 /** One of the high score boards. */
 export const useBoard = (period: MaybeRefOrGetter<Period>) =>
   useQuery({ key: () => ["board", toValue(period)], ...remembered(() => `board-${toValue(period)}`, "load the high scores", () => loadBoard(toValue(period))) });
+
+/** The games finished most recently. */
+export const useRecent = () => useQuery({ key: ["recent"], query: (): Promise<Recent> => logged("load the recent games", loadRecent)() });
 
 /** Who first earned each achievement. */
 export const useFirsts = () => useQuery({ key: ["firsts"], query: (): Promise<Firsts> => logged("load the firsts", loadFirsts)() });

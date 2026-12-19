@@ -51,7 +51,5 @@ const classOf = (entry: LeaderboardEntry) => [ascended(entry.result) && "ascende
 .live-line { margin: 0 0 6px; font-size: 13px; }
 .live-line strong { color: var(--bright); font-weight: 600; }
 .live-dot { color: var(--online); }
-.leaderboard-head { color: var(--muted); font-size: 12.5px; padding: 2px 0; }
 .leaderboard-head small:nth-child(2) { text-align: right; padding-right: 8px; }
-.more-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 0; }
 </style>
