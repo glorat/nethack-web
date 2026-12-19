@@ -13,6 +13,10 @@ The same convention applies here and in the `nethack` submodule.
 
 In the `nethack` fork, keep each commit small and self-contained, so it could be offered upstream on its own.
 
+## Documentation
+
+Each document opens with who it's for and what it holds, and holds only what serves that, as it is now and is to be: not how it came to be. `README.md`, `CONTRIBUTING.md` and `CLAUDE.md` keep their usual purposes: the front page, the rules for contributors, and the instructions for coding agents.
+
 ## What's new
 
 A change that players of online games would notice gets a line in `src/online/whats-new.yaml`, in the same pull request, under that day's date. Write it the way you'd tell another player about it, following the Voice section of `docs/design-system.md`. Leave out fixes no one noticed, and anything only developers see.

@@ -51,7 +51,3 @@ pnpm test                # unit tests, plus scenarios played on the real core in
 pnpm run test:e2e        # Playwright: play, save/restore, offline; CI runs it too
 pnpm run test:e2e:update # Playwright, on demand: a new version taking over
 ```
-
-## Documentation
-
-Each document opens with who it's for and what it holds, and holds only that. `README.md`, `CONTRIBUTING.md` and `CLAUDE.md` keep their usual purposes: the front page, the rules for contributors, and the instructions for coding agents.
