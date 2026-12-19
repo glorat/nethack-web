@@ -1,6 +1,6 @@
 # Newcomer UX
 
-What was decided to help a new player command the hero and follow what's happening, and why. The front end doesn't change the game's rules, give advice on playing well, or show what the game doesn't keep in view itself.
+For anyone changing how the game helps a new player command the hero and follow what's happening: what was decided and dropped, and why. The front end doesn't change the game's rules, give advice on playing well, or show what the game doesn't keep in view itself.
 
 ## Decisions
 

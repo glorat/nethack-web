@@ -1,5 +1,7 @@
 # Tablet support
 
+For anyone making the game play on tablets: what already works by touch, what's to do, and what isn't supported.
+
 The aim is a game that plays on an iPad or similar tablet in landscape, by touch alone or with a keyboard. Phones and portrait aren't supported.
 
 In landscape every iPad is at least 1133px wide, so it gets the desktop layout, inventory sidebar included. Nothing below has been tried on a real device yet.

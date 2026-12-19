@@ -1,6 +1,6 @@
 # Reviewing a pull request
 
-This is the brief for the independent review every pull request gets (see Pull requests in `CLAUDE.md`). You start with only this file and the pull request's number: nothing from whoever wrote the change.
+For the reviewer of a pull request: the brief for the independent review every pull request gets (see Pull requests in `CLAUDE.md`). You start with only this file and the pull request's number: nothing from whoever wrote the change.
 
 Only read and report: don't edit, commit or push.
 
@@ -21,7 +21,7 @@ Only read and report: don't edit, commit or push.
   - [Duplication is Evil](https://google.github.io/styleguide/docguide/best_practices.html#duplication-is-evil): "Do not write your own guide to a common Google technology or process. Link to it instead."
   - [Minimum Viable Documentation](https://google.github.io/styleguide/docguide/best_practices.html#minimum-viable-documentation): "Cut out everything unnecessary, including out-of-date, incorrect, or redundant information."
   - Docs, comments and test names describe what the code does now, not its history.
-  - Each doc keeps to its purpose: a line belongs in the doc where someone doing that task would look for it. Report a line the change puts in a doc for another task, and a doc it touches whose purpose isn't written down.
+  - Each doc keeps to its purpose: a line belongs in the doc where someone doing that task would look for it. A doc states its purpose in its opening line (see Documentation in `README.md`). Report a line the change puts in a doc for another purpose, and a doc it adds or touches that doesn't open with its purpose.
 - **The description:** plain English, brief, saying what changed and why.
 
 ## Tests

@@ -1,5 +1,7 @@
 # Checkpoint audit
 
+For anyone changing the core's checkpoints: what recovering from one brings back, compared with a save and restore.
+
 The core no longer checkpoints before each command, and a game comes back by replaying its recording; a checkpoint is only a last resort the player chooses. This is kept for the record of what a checkpoint holds. See `docs/recording.md`.
 
 Does recovering from a checkpoint taken at a command prompt bring back the state a real save and restore would? A static read of the core (`nethack/`, audited at `c5b25cb11`), comparing `save_currentstate()` (mode WRITING) and recovery (`recover_savefile()` then `dorecover`) with `dosave0()` (mode WRITING|FREEING) and restore.

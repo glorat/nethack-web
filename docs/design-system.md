@@ -1,5 +1,7 @@
 # Design system
 
+For anyone changing the site's colours, fonts, layout or wording: its two looks, their tokens and parts, and its voice.
+
 The site has two looks:
 
 - **The landing pages** (`/offline/`, `/online/`) are nethack.app's own, the brand. A finished online game's page (`/g/<id>`, `src/online/share.ts`) takes the online home's look, with its own copy of the tokens, as a Pages Function renders it outside Vite. The build puts its fonts at fixed addresses under `/fonts/` for it.

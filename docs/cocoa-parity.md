@@ -1,5 +1,7 @@
 # Cocoa parity checklist
 
+For anyone porting a feature from nethack-cocoa: what's decided for the web, and what's still to port.
+
 Capabilities of [nethack-cocoa](https://github.com/glorat/nethack-cocoa) (`win/cocoa/`) that this front end doesn't have yet. Tick items off as they land, one commit per item with its test.
 
 Decided for the web:

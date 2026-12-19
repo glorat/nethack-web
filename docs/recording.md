@@ -1,5 +1,7 @@
 # Game recordings
 
+For anyone changing how games are recorded or replayed: what a recording holds, its format, and what must hold for it to replay.
+
 A recording holds everything a game took from the page: what the player typed, chose and answered, and every value the core would otherwise read from the machine (its clock, random seeds, the game's id). The core plays it out again exactly. `src/worker/recorder.ts` writes it, wrapping the worker's `GameHost`.
 
 ## Where it's kept

@@ -1,5 +1,7 @@
 # Playing with an NLE bot
 
+For anyone running a bot written for NLE on this game: how to run it, and what it's given.
+
 A bot written for the [NetHack Learning Environment](https://github.com/facebookresearch/nle) (NLE) plays this game's
 NetHack 5.0 core through the headless runner here, with `BOT_INTERFACE=nle`:
 
