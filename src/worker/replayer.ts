@@ -252,9 +252,23 @@ function pickNumber(names: string[], name: string | number): number {
   return at;
 }
 
+/** A key or click; throws at one the core would read past Cmd.mousebtn for, which no front end sends. */
 export function parseInput(line: Line): Input {
   const n = line.rest.split(" ").map(Number);
-  return line.tag === "k" ? { key: n[0] } : { click: { x: n[0], y: n[1], button: n[2] } };
+  // `| 0` is the whole number the core is given
+  if (line.tag === "k") {
+    if (Number.isInteger(n[0]) && (n[0] | 0) === 0) throw new ReplayError("a key of 0 is read as a click with no button");
+    return { key: n[0] };
+  }
+  const button = n[2] | 0;
+  if (button !== 1 && button !== 2) throw new ReplayError(`there's no mouse button ${button}`);
+  return { click: { x: n[0], y: n[1], button: n[2] } };
+}
+
+/** A recorded time; throws at one the core's 32-bit clock can't hold. */
+function clockTime(seconds: number): number {
+  if (seconds < 0 || seconds >= 2 ** 31) throw new ReplayError("the core's clock holds only 1970 to 2038");
+  return seconds;
 }
 
 /** A core event as a replay met it: in which session, counting from 0, and at which line of the recording, the last one read before it. */
@@ -458,15 +472,22 @@ export class ReplayHost implements GameHost {
 
   /** The next recorded time; as the core's reads of the clock aren't the game, one with none left to take gets the last. */
   now(): number {
-    if (this.closed) return this.clock ?? Number(this.session.recorded.first("now")?.rest ?? 0);
+    if (this.closed) return this.clock ?? this.firstClock();
     let ahead = this.at;
     let line = this.session.recorded.get(ahead);
     while (line && line.tag !== "now" && MARKS.has(line.tag)) line = this.session.recorded.get(++ahead);
     if (line?.tag === "now") {
       const line = this.take("now");
-      if (line) this.clock = Number(line.rest);
+      const time = line && this.guard(() => clockTime(Number(line.rest)), line);
+      if (time !== null) this.clock = time;
     }
-    return this.clock ?? Number(this.session.recorded.first("now")?.rest ?? 0);
+    return this.clock ?? this.firstClock();
+  }
+
+  /** The session's first recorded time, for a read of the clock before any is taken. */
+  private firstClock(): number {
+    const first = this.session.recorded.first("now");
+    return (first && this.guard(() => clockTime(Number(first.rest)), first)) ?? 0;
   }
 
   randomSeed(): number {
@@ -655,7 +676,7 @@ export class ReplayHost implements GameHost {
       case "ckpt":
         return true;
       case "now":
-        this.clock = Number(first);
+        this.clock = clockTime(Number(first));
         return true;
       case "T": {
         const turn = this.m._nhweb_moves();
