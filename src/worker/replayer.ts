@@ -252,14 +252,11 @@ function pickNumber(names: string[], name: string | number): number {
   return at;
 }
 
-/** A key or click; throws at one the core would read past Cmd.mousebtn for, which no front end sends. */
+/** A key or click; throws at a click whose button the core would look up outside Cmd.mousebtn. */
 export function parseInput(line: Line): Input {
   const n = line.rest.split(" ").map(Number);
+  if (line.tag === "k") return { key: n[0] };
   // `| 0` is the whole number the core is given
-  if (line.tag === "k") {
-    if (Number.isInteger(n[0]) && (n[0] | 0) === 0) throw new ReplayError("a key of 0 is read as a click with no button");
-    return { key: n[0] };
-  }
   const button = n[2] | 0;
   if (button !== 1 && button !== 2) throw new ReplayError(`there's no mouse button ${button}`);
   return { click: { x: n[0], y: n[1], button: n[2] } };

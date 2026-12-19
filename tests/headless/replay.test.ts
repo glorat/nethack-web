@@ -92,11 +92,10 @@ test("an answer that can't be read is reported at its own line", async () => {
 });
 
 test.each([
-  ["a key of 0", / k \d+$/, "k 0", "a key of 0 is read as a click with no button"],
   ["a click with no such button", / k \d+$/, "c 1 1 3", "there's no mouse button 3"],
   ["a time past 2038", / now \d+$/, "now 2147483648", "the core's clock holds only 1970 to 2038"],
   ["a time before 1970", / now \d+$/, "now -1", "the core's clock holds only 1970 to 2038"],
-])("%s, which no game sends, stops the replay at its own line", async (_, replaced, forged, why) => {
+])("%s stops the replay at its own line", async (_, replaced, forged, why) => {
   const g = await (await Session.start({ pageSeed: 7 })).skipText();
   await g.send("s");
   await quit(g);
@@ -104,6 +103,16 @@ test.each([
   const at = lines.findIndex((l) => replaced.test(l));
   lines[at] = `${lines[at].split(" ")[0]} ${forged}`;
   expect((await replayRecording(lines.join("\n"))).error?.message).toBe(`line ${at + 1} (${forged}): ${why}`);
+});
+
+test("a key of 0, which the core ignores, replays as no key at all", async () => {
+  const g = await (await Session.start({ pageSeed: 7 })).skipText();
+  await g.send("s");
+  await quit(g);
+  const lines = g.recording!.split("\n");
+  const at = lines.findIndex((l) => / k \d+$/.test(l));
+  lines.splice(at, 0, `${lines[at].split(" ")[0]} k 0`);
+  expect((await replayRecording(lines.join("\n"))).error).toBeNull();
 });
 
 test("an answer lost from the middle of a recording is caught", async () => {
