@@ -382,7 +382,7 @@ function toReplay(message: ReplayControl | Extract<UiMessage, { type: "replay_li
   runner.extend(message.lines);
 }
 
-/** A core of its own, reading this browser's bones, that follows the game by its recording. It only reads `/save`, the game's own. */
+/** A core of its own, reading this browser's bones, that follows the game by its recording. */
 async function startShadow(assetBase: string): Promise<void> {
   const createModule = await loadCore(assetBase);
   module = await createModule({

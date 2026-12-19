@@ -1,6 +1,6 @@
 # Checkpoint audit
 
-For anyone changing the core's checkpoints: what recovering from one brings back, compared with a save and restore.
+A record, for anyone touching the core's checkpoints, of what recovering from one brings back compared with a save and restore.
 
 The core no longer checkpoints before each command, and a game comes back by replaying its recording; a checkpoint is only a last resort the player chooses. This is kept for the record of what a checkpoint holds. See `docs/recording.md`.
 
