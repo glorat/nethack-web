@@ -91,12 +91,15 @@ test("an answer that can't be read is reported at its own line", async () => {
   expect(replayed.error?.message).toMatch(new RegExp(`^line ${g.recording!.split("\n").indexOf(line) + 1} \\(y zz\\)`));
 });
 
-const WIDE = "the core's clock holds no time before 1970 or after 03:14:07 UTC on 19 January 2038";
+const WIDE = "the core cuts times to 32 bits in places, so it would play one before 1970 or after 03:14:07 UTC on 19 January 2038 as another";
+const WHOLE = "a time is a whole number of seconds";
 
 test.each([
   ["a click with no such button", / k \d+$/, "c 1 1 3", "there's no mouse button 3"],
   ["a time after 03:14:07 UTC on 19 January 2038", / now \d+$/, "now 2147483648", WIDE],
   ["a time before 1970", / now \d+$/, "now -1", WIDE],
+  ["a time in part of a second", / now \d+$/, "now 1.5", WHOLE],
+  ["a time that isn't a number", / now \d+$/, "now abc", WHOLE],
 ])("%s stops the replay at its own line", async (_, replaced, forged, why) => {
   const g = await (await Session.start({ pageSeed: 7 })).skipText();
   await g.send("s");
@@ -133,7 +136,7 @@ test("a time the core reads before any is recorded is checked, wherever it is", 
   expect((await replayRecording(lines.join("\n"))).error?.message).toBe(`line ${end + 2} (now 2147483648): ${WIDE}`);
 });
 
-test("a key of 0 at a command, which the core answers with the bell, replays", async () => {
+test("a key of 0 at a command replays", async () => {
   const g = await (await Session.start({ pageSeed: 7 })).skipText();
   await g.send("s");
   await quit(g);

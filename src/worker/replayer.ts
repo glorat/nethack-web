@@ -252,7 +252,11 @@ function pickNumber(names: string[], name: string | number): number {
   return at;
 }
 
-/** A key or click; throws at a click whose button the core would look up outside Cmd.mousebtn. A key of 0 is a click with button 0, which matches no command, so the game rings the bell. */
+/**
+ * A key or click; throws at a click whose button isn't 1 or 2, as the core looks it up in Cmd.mousebtn and outside that
+ * reads an arbitrary pointer, which can crash natively where wasm reads on. A key of 0 is a click with button 0, whose
+ * slot holds Cmd.cmdbinds: never null, and no command, so the game rings the bell.
+ */
 export function parseInput(line: Line): Input {
   const n = line.rest.split(" ").map(Number);
   if (line.tag === "k") return { key: n[0] };
@@ -262,9 +266,10 @@ export function parseInput(line: Line): Input {
   return { click: { x: n[0], y: n[1], button: n[2] } };
 }
 
-/** A recorded time; throws at one the core's 32-bit clock can't hold. */
+/** A recorded time; throws at one the core can't take. */
 function clockTime(seconds: number): number {
-  if (seconds < 0 || seconds >= 2 ** 31) throw new ReplayError("the core's clock holds no time before 1970 or after 03:14:07 UTC on 19 January 2038");
+  if (!Number.isInteger(seconds)) throw new ReplayError("a time is a whole number of seconds");
+  if (seconds < 0 || seconds >= 2 ** 31) throw new ReplayError("the core cuts times to 32 bits in places, so it would play one before 1970 or after 03:14:07 UTC on 19 January 2038 as another");
   return seconds;
 }
 
