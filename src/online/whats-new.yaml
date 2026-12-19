@@ -3,6 +3,7 @@
 - date: "2026-12-19"
   changes:
     - The home page shows recently finished games.
+    - You can watch any game in progress from the beginning, then follow each move as it's played.
 
 - date: "2026-12-18"
   changes:
