@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { keyCode } from "../../port/keys";
+import { keyLike } from "../keyevent";
 import { answerLabel, answersInRow, countKey, visibleAnswers } from "../../port/yn";
 
 const props = defineProps<{ query: string; choices: string; defaultChoice: string }>();
@@ -31,7 +32,7 @@ const onKey = (e: KeyboardEvent) => {
   if (e.key === "Enter" || e.key === " ") return done(props.defaultChoice || null);
   // with no choices any key answers, as for "Open where? [.>]", so arrows map to hjkl as in play
   if (!keys.value.length) {
-    const code = keyCode(e);
+    const code = keyCode(keyLike(e));
     if (code !== null && code < 128) done(String.fromCharCode(code));
     return;
   }
