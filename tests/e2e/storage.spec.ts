@@ -25,6 +25,9 @@ const onCore = (page: Page, ruleset: string, file: string, write?: string) =>
 
 const databases = (page: Page) => page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
 
+const holding = (page: Page, name: string, rulesets: string[]) =>
+  page.evaluate(async ({ name, rulesets }) => (await import(/* @vite-ignore */ "/src/offline/saves.ts")).rulesetHolding(name, rulesets), { name, rulesets });
+
 test("each ruleset's core keeps its games in a database of its own, the legacy one where games always were", async ({ page }) => {
   await page.goto("/offline/");
   const file = `0Kept${Date.now() % 100000}`;
@@ -35,4 +38,19 @@ test("each ruleset's core keeps its games in a database of its own, the legacy o
   expect(await onCore(page, "nethack-5.0.0", file)).toBe("legacy");
   expect(await onCore(page, OTHER, file)).toBe("other");
   expect(await databases(page)).toEqual(expect.arrayContaining(["/save", `/save@${OTHER}`]));
+});
+
+test("a character's unfinished game is found on whichever ruleset holds it, without making a database for any other", async ({ page }) => {
+  await page.goto("/offline/");
+  const n = Date.now() % 100000;
+  await onCore(page, "nethack-5.0.0", `0Saved${n}`, "save");
+  await onCore(page, OTHER, `0Level${n}.3`, "level");
+  await onCore(page, OTHER, `0Other${n}`, "lock");
+  expect(await holding(page, `Saved${n}`, [OTHER, "nethack-5.0.0"])).toBe("nethack-5.0.0");
+  // the core reads what follows a dash as role, race and so on
+  expect(await holding(page, `Other${n}-Val-Hum`, ["nethack-5.0.0", OTHER])).toBe(OTHER);
+  expect(await holding(page, `Level${n}`, ["nethack-5.0.0", OTHER])).toBe(OTHER);
+  expect(await holding(page, `Save${n}`, ["nethack-5.0.0", OTHER])).toBeNull();
+  expect(await holding(page, `Saved${n}`, ["xnethack-9.0.0"])).toBeNull();
+  expect(await databases(page)).not.toContain("/save@xnethack-9.0.0");
 });

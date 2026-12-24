@@ -61,4 +61,4 @@ expect(g.state.inventory.some((i) => /long sword/.test(i.text))).toBe(true);
 
 Games are repeatable: the seed (`NETHACK_SEED`) and the date are fixed, so the same keys give the same dungeon, monsters and luck. Debug mode (`wizard: true`) sets up situations directly: `^W` to wish, `^F` to map the level, `session.teleport(x, y)` to move the hero.
 
-Saved games live in the browser's IndexedDB, under the character's name, in a database for each ruleset: `/save` for `nethack-5.0.0`, `/save@<ruleset>` for any other (`src/worker/save-dir.ts`).
+Saved games live in the browser's IndexedDB, under the character's name, in a database for each ruleset: `/save` for `nethack-5.0.0`, `/save@<ruleset>` for any other (`src/worker/save-dir.ts`). A new offline game under a name whose game one of them holds carries that game on, on its ruleset.
