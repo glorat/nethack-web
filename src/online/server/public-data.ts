@@ -1,6 +1,7 @@
 // The server's public answers, which the site's Pages Functions keep under /v1/: the same for everyone, and cached.
 
 import { boardFile, type Period } from "../../port/high-scores";
+import { LEGACY_RULESET } from "../../port/rulesets";
 import type { GameResult, LeaderboardEntry } from "../results";
 
 /** A game on a public board, as for anyone: whose it is isn't known from it, only its player's handle. */
@@ -112,6 +113,8 @@ export async function loadLive(): Promise<Live> {
 export interface ArchivedRecording {
   /** The player's uid, under which the game's batches are. */
   uid: string;
+  /** What the game is played on, which this build may not have. */
+  ruleset: string;
   /** Too long for the server to give, so there's no recording. */
   overBudget: boolean;
   /** Empty for a game whose player hasn't written any of it yet. */
@@ -125,7 +128,10 @@ export async function loadRecording(game: string): Promise<ArchivedRecording | n
   if (!response.ok) throw new Error(`the game's recording answered ${response.status}`);
   const all = await response.text();
   const end = all.indexOf("\n");
-  const head = JSON.parse(end < 0 ? all : all.slice(0, end)) as { uid?: unknown; overBudget?: unknown };
+  const head = JSON.parse(end < 0 ? all : all.slice(0, end)) as { uid?: unknown; ruleset?: unknown; overBudget?: unknown };
   if (typeof head.uid !== "string") throw new Error("the game's recording came without its player");
-  return { uid: head.uid, overBudget: head.overBudget === true, text: end < 0 ? "" : all.slice(end + 1) };
+  // servers from before rulesets name none, and play every game on LEGACY_RULESET
+  const ruleset = head.ruleset ?? LEGACY_RULESET;
+  if (typeof ruleset !== "string") throw new Error("the game's recording came with a ruleset that isn't one");
+  return { uid: head.uid, ruleset, overBudget: head.overBudget === true, text: end < 0 ? "" : all.slice(end + 1) };
 }

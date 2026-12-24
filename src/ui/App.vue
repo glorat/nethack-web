@@ -19,7 +19,7 @@ import { downloadRecording, downloadText, lastTurnIn, linesIn, replayable } from
 import { shadowWanted } from "../port/shadow";
 import { coreFor } from "../port/cores";
 import { askedRuleset } from "../port/ruleset-choice";
-import { NEWEST_RULESET, type Ruleset } from "../port/rulesets";
+import { isRuleset, NEWEST_RULESET, type Ruleset } from "../port/rulesets";
 import { onlineMode } from "../online/ui/mode";
 import SignInNote from "../online/ui/SignInNote.vue";
 import { watchedGame } from "../online/results";
@@ -98,8 +98,11 @@ function movedTo(line: number | null): void {
 
 // the address asks for a replay, in place of playing: of the last finished game here, or of an online game from the server
 const watched = PLACE.mode === "online" && PLACE.page === "watch" ? watchedGame(location.search) : null;
-/** `follow`: the uid an online game has its batches under, to follow it by. `unwatchable`: why there's no `text`. */
-const replay = shallowRef<{ text: string | null; loading?: boolean; follow?: string; unwatchable?: "missing" | "too long" } | null>(
+/**
+ * `follow`: the uid an online game has its batches under, to follow it by. `ruleset`: an online game's, as the server
+ * says, as its recording may not have said yet. `unwatchable`: why there's no `text`.
+ */
+const replay = shallowRef<{ text: string | null; loading?: boolean; follow?: string; ruleset?: Ruleset; unwatchable?: "missing" | "too long" } | null>(
   props.handedOver !== undefined ? { text: props.handedOver } : PLACE.page !== "watch" ? null : PLACE.mode === "online" ? { text: null, loading: !!watched } : { text: lastGame() },
 );
 const chapters = shallowRef<Chapter[]>([]);
@@ -109,7 +112,10 @@ if (watched && props.handedOver === undefined)
     .then((found) => {
       if (!found) replay.value = { text: null, unwatchable: "missing" };
       else if (found.overBudget) replay.value = { text: null, unwatchable: "too long" };
-      else replay.value = { text: found.text, follow: found.uid };
+      else if (!isRuleset(found.ruleset)) {
+        console.warn(`the game is played on ${found.ruleset}, which this page can't play`);
+        replay.value = { text: null };
+      } else replay.value = { text: found.text, follow: found.uid, ruleset: found.ruleset };
     })
     .catch((e: unknown) => {
       console.warn("couldn't fetch the game to watch", e);
@@ -137,7 +143,7 @@ const asked = replay.value ? NEWEST_RULESET : askedRuleset(location.search);
 /** What a game played here is on: the one asked for, until the mode says which the game it opened is on. */
 const played = ref<Ruleset>(asked ?? NEWEST_RULESET);
 /** The ruleset of the game shown: a replay's, or the one played here. */
-const ruleset = computed(() => (replay.value?.text ? coreFor(replay.value.text) : played.value));
+const ruleset = computed(() => replay.value?.ruleset ?? (replay.value?.text ? coreFor(replay.value.text) : played.value));
 const gameLost = ref(false);
 let unseen = !!mode?.dropsUnseenKeys;
 const state = shallowRef(initialState());
