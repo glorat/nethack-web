@@ -1495,7 +1495,7 @@ test("the leaderboard ranks a game under its player's handle, never the characte
       data: { fields },
     });
   const text = (value: string) => ({ stringValue: value });
-  await result({ projection: { mapValue: { fields: { result: { mapValue: { fields: { points: { integerValue: String(points) }, role: text("Val"), race: text("Hum"), death: text("ascended"), name: text(name), game: text(game), endedAt: text(new Date().toISOString()) } } } } } } });
+  await result({ projection: { mapValue: { fields: { result: { mapValue: { fields: { points: { integerValue: String(points) }, role: text("Val"), race: text("Hum"), death: text("ascended"), name: text(name), game: text(game), endedAt: text(new Date().toISOString()), ruleset: text("nethack-5.0.0") } } } } } } });
   try {
     await page.reload();
     const first = page.locator(".leaderboard li").first();
