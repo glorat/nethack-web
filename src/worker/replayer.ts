@@ -3,7 +3,7 @@
 import type { Answer, GameEvent, GameRequest, MenuItem, MenuSelection } from "../protocol";
 import { CONFIG_FILE, type CoreEvent, type Game, type GameHost, type GameSnapshot, type Input } from "./game";
 import { rulesetLineFault } from "../port/recording";
-import { LEGACY_RULESET, type Ruleset } from "../port/rulesets";
+import { LEGACY_RULESET } from "../port/rulesets";
 import type { NetHackModule } from "./memory";
 import { ALIGNS, ANSWER_TAGS, checkLine, FORMAT, GENDERS, levelsHash, turnSum, zoneSeconds } from "./recorder";
 
@@ -788,11 +788,14 @@ export type StartCore = (session: RecordedSession, files: Map<string, Uint8Array
  * these /save files, its window calls answered by the host `host` makes.
  */
 export type BootCore = StartCore & {
-  /** The ruleset of the core it starts, the only one whose recordings it replays. */
-  readonly ruleset: Ruleset;
+  /**
+   * The ruleset of the core it starts, the only one whose recordings it replays: one of RULESETS, or a core in cores/
+   * that tests play before it's offered.
+   */
+  readonly ruleset: string;
 };
 
-export const bootOn = (ruleset: Ruleset, start: StartCore): BootCore => Object.assign(start, { ruleset });
+export const bootOn = (ruleset: string, start: StartCore): BootCore => Object.assign(start, { ruleset });
 
 /**
  * A replay as a state machine: lines pushed to its recording move it on, a session at a time, and a request from the

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { rulesetOf } from "../../src/port/recording";
-import { type Ruleset, RULESET_ID } from "../../src/port/rulesets";
+import { RULESET_ID } from "../../src/port/rulesets";
 import { bootOn, parseRecording, replay, ReplayError } from "../../src/worker/replayer";
 import { headlessBoot, replayRecording, Session } from "./harness";
 
@@ -47,7 +47,7 @@ test("a recording naming no ruleset is nethack-5.0.0's, which another ruleset's 
   const boot = (await headlessBoot())(() => true);
   let booted = false;
   const posted: unknown[] = [];
-  const elsewhere = bootOn("nethack-5.0.1" as Ruleset, (session, files, host) => {
+  const elsewhere = bootOn("nethack-5.0.1", (session, files, host) => {
     booted = true;
     return boot(session, files, host);
   });

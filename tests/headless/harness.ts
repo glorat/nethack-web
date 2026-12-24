@@ -1,5 +1,5 @@
 // Plays the real WASM core in Node, one step at a time, for tests.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Answer, GameEvent, GameRequest, MapCell, MonsterStats } from "../../src/protocol";
@@ -11,6 +11,7 @@ import { type Dying, dyingFor } from "../../src/port/dying";
 import { type Motion, motionsFor } from "../../src/port/motion";
 import { type Walk, walksFor } from "../../src/port/walk";
 import { BonesDb } from "../../src/offline/bones";
+import { rulesetOf } from "../../src/port/recording";
 import { LEGACY_RULESET, type Ruleset } from "../../src/port/rulesets";
 import { Recorder } from "../../src/worker/recorder";
 import { type BootCore, bootOn, never, replay, ReplayError, type ReplayedEvent, saveFiles, writeSaveFiles } from "../../src/worker/replayer";
@@ -21,11 +22,40 @@ import { placeGameFiles, resumeUnseen } from "../../src/worker/resume";
 import { describeSquare, knownTerrain, type EmscriptenFS, type NetHackModule } from "../../src/worker/memory";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-/** A file of a ruleset's core, as build:wasm leaves it. */
-const coreFile = (ruleset: Ruleset, file: string) => resolve(ROOT, "public/cores", ruleset, file);
+/**
+ * A core build:wasm builds, one for each folder in cores/: a ruleset's, or one not yet in RULESETS, whose games no
+ * page plays yet.
+ */
+export type CoreName = Ruleset | (string & {});
 
-/** getpwuid() is always "web_user" here, which sysconf's WIZARDS doesn't list. */
-function allowDebugMode(m: { FS: EmscriptenFS }): void {
+/** Every core build:wasm builds. */
+export const CORES: CoreName[] = readdirSync(resolve(ROOT, "cores"), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name);
+
+/** A recording naming the core it was played on, as the recorder will once a page can play more than one. */
+function naming(text: string, core: CoreName): string {
+  if (core === LEGACY_RULESET || rulesetOf(text) !== LEGACY_RULESET) return text;
+  return text.replace(/^(\d+) nhrec 1\n/, (head, time: string) => `${head}${time} ruleset ${core}\n`);
+}
+
+/** A batch of a recording's lines, naming the core as `naming` does if it starts the recording. */
+function namingLines(lines: string[], core: CoreName): string[] {
+  const start = /^(\d+) nhrec 1$/.exec(lines[0] ?? "");
+  if (core === LEGACY_RULESET || !start || / ruleset /.test(lines[1] ?? "")) return lines;
+  return [lines[0], `${start[1]} ruleset ${core}`, ...lines.slice(1)];
+}
+
+/** A file of a core, as build:wasm leaves it. */
+const coreFile = (core: CoreName, file: string) => resolve(ROOT, "public/cores", core, file);
+
+/**
+ * getpwuid() is always "web_user" here, which sysconf's WIZARDS doesn't list, so a core whose options ask for debug
+ * mode gets a sysconf that allows it. Only those do, so a game and its replay read the same sysconf: some cores save
+ * pointers into the heap, whose layout follows its length.
+ */
+function allowDebugMode(m: { FS: EmscriptenFS }, nethackOptions: string): void {
+  if (!/(^|,)playmode:debug(,|$)/.test(nethackOptions)) return;
   const sysconf = new TextDecoder().decode(m.FS.readFile("/sysconf"));
   m.FS.writeFile("/sysconf", new TextEncoder().encode(sysconf.replace(/^WIZARDS=.*$/m, "WIZARDS=*")));
 }
@@ -36,7 +66,7 @@ export const PAGE_UUID = "00000000-0000-4000-8000-000000000001";
 
 export interface SessionOptions {
   /** The core it plays on; LEGACY_RULESET's if not given. */
-  ruleset?: Ruleset;
+  ruleset?: CoreName;
   name?: string;
   /** NETHACKOPTIONS character fields. */
   character?: string;
@@ -222,7 +252,7 @@ export class Session {
         },
       ],
     });
-    if (options.wizard) allowDebugMode(m);
+    allowDebugMode(m, nethackOptions);
     // a session from an earlier test is left suspended inside a callback, and the shim's reentry check is global
     const shared = (globalThis as { nethackGlobal?: { shimFunctionRunning?: unknown } }).nethackGlobal;
     if (shared) shared.shimFunctionRunning = null;
@@ -231,17 +261,19 @@ export class Session {
   }
 
   private recorder(options: SessionOptions, m: Module, nethackOptions: string, config: string): Recorder {
+    const core = options.ruleset ?? LEGACY_RULESET;
     return new Recorder(this.liveHost ??= this.host(options), m, {
       options: nethackOptions,
       config,
-      stream: (lines, atPrompt, over) => {
+      stream: (streamed, atPrompt, over) => {
+        const lines = namingLines(streamed, core);
         this.recorded.push(...lines);
         this.batches.push({ lines, atPrompt, over });
       },
-      before: (text) => (this.before = text),
+      before: (text) => (this.before = naming(text, core)),
       shadowed: options.shadowed,
-      finished: (text) => (this.recording = text),
-      saved: (text) => (this.saved = { text, files: this.saves() }),
+      finished: (text) => (this.recording = naming(text, core)),
+      saved: (text) => (this.saved = { text: naming(text, core), files: this.saves() }),
       resume: options.resume !== false && this.resumeFailure === null ? (text, name) => this.resume(options, text, name) : undefined,
     });
   }
@@ -269,7 +301,7 @@ export class Session {
   private async resume(options: SessionOptions, text: string, name: string): Promise<boolean> {
     const db = new BonesDb(this.m.FS);
     try {
-      await resumeUnseen(text, {
+      await resumeUnseen(naming(text, options.ruleset ?? LEGACY_RULESET), {
         boot: async () => (await headlessBoot(options.ruleset))(() => true),
         bones: (hash) => db.get(hash),
         load: (session, stopped) => this.load(options, session.options, session.config, this.persisted, stopped),
@@ -527,7 +559,7 @@ export async function replayWatched(text: string, watch: (seen: Watched) => Prom
 }
 
 /** Boots a fresh real core for each session of a replay, in Node. */
-export async function headlessBoot(ruleset: Ruleset = LEGACY_RULESET): Promise<(current: () => boolean) => BootCore> {
+export async function headlessBoot(ruleset: CoreName = LEGACY_RULESET): Promise<(current: () => boolean) => BootCore> {
   const { default: createModule } = await import(pathToFileURL(coreFile(ruleset, "nethack.js")).href);
   return (current) => {
     return bootOn(ruleset, async (session, files, makeHost) => {
@@ -551,7 +583,7 @@ export async function headlessBoot(ruleset: Ruleset = LEGACY_RULESET): Promise<(
         ],
       });
       // a debug-mode recording replays in debug mode, as the session that made it was allowed to
-      allowDebugMode(m);
+      allowDebugMode(m, session.options);
       // as the worker does: a core for a playing-through a seek or stop has replaced must not start, or it takes over the shim's helpers
       if (!current()) return never();
       const shared = (globalThis as { nethackGlobal?: { shimFunctionRunning?: unknown } }).nethackGlobal;
@@ -572,14 +604,14 @@ export async function headlessBoot(ruleset: Ruleset = LEGACY_RULESET): Promise<(
   };
 }
 
-/** Plays a recording that stops mid-game to its end, and gives back the last core's /save. */
-export async function replayCore(text: string): Promise<{ files: Map<string, Uint8Array>; error: ReplayError | null }> {
+/** Plays a recording made on `ruleset`'s core that stops mid-game to its end, and gives back the last core's /save. */
+export async function replayCore(text: string, ruleset: CoreName = LEGACY_RULESET): Promise<{ files: Map<string, Uint8Array>; error: ReplayError | null }> {
   let core!: NetHackModule;
-  const boot = (await headlessBoot())(() => true);
+  const boot = (await headlessBoot(ruleset))(() => true);
   let error: ReplayError | null = null;
   try {
     await replay(
-      text,
+      naming(text, ruleset),
       bootOn(boot.ruleset, (session, files, makeHost) =>
         boot(session, files, (m) => {
           core = m;
@@ -596,7 +628,7 @@ export async function replayCore(text: string): Promise<{ files: Map<string, Uin
 }
 
 /** Plays a recording again on the real core of `ruleset`, as fast as it goes. */
-export async function replayRecording(text: string, saves?: Map<string, Uint8Array>, ruleset: Ruleset = LEGACY_RULESET): Promise<Replayed> {
+export async function replayRecording(text: string, saves?: Map<string, Uint8Array>, ruleset: CoreName = LEGACY_RULESET): Promise<Replayed> {
   let state = initialState();
   const events: ReplayedEvent[] = [];
   const boot = (await headlessBoot(ruleset))(() => true);
