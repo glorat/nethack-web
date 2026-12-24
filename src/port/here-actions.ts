@@ -23,12 +23,15 @@ const ACTIONS: Record<string, Omit<HereAction, "name">> = {
   untrap: { label: "Disarm", key: "M-u" },
 };
 
-// always offered, after what this square allows; the here-menu's Inventory, Drop and Look Here are left to the
-// sidebar and the map
+// after what this square allows, in this order, so they keep their places; the here-menu's Inventory, Drop and Look
+// Here are left to the sidebar and the map, Attributes to the Info menu and Previous Messages to the message pane
 const FIXED: Record<string, Omit<HereAction, "name">> = {
   search: { label: "Search", key: "s" },
   rest: { label: "Rest", key: "." },
   cast: { label: "Cast", key: "Z" },
+  pray: { label: "Pray", key: "M-p" },
+  engrave: { label: "Engrave", key: "E" },
+  jump: { label: "Jump", key: "M-j" },
 };
 
 /**
