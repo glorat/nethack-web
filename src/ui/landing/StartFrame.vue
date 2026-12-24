@@ -4,6 +4,8 @@ import { computed, onBeforeUnmount, onMounted, ref, type Ref } from "vue";
 import type { GameMode } from "../../port/modes";
 import { playerName } from "../../port/name";
 import { PITCH } from "../../port/pitch";
+import { chooseRuleset, chosenRuleset, rulesetLabel, rulesetsShown } from "../../port/ruleset-choice";
+import { isRuleset, RULESETS } from "../../port/rulesets";
 import { PLAY_ANYWAY_KEY, screenAdvice } from "../../port/screen-fit";
 import Keyed from "./Keyed.vue";
 import type { NameState } from "./name";
@@ -20,8 +22,8 @@ const props = defineProps<{
   mode: GameMode;
   name: NameState;
   signedIn: boolean;
-  /** The game to carry on, and its character's name. */
-  continuing: { as: string; go: () => void } | null;
+  /** The game to carry on, its character's name, and the NetHack it's played on, if known. */
+  continuing: { as: string; on?: string; go: () => void } | null;
   /** The player is choosing how to play, in the `choice` slot in place of the buttons. */
   choosing: boolean;
   /** Whether who's playing is known, without which there's nothing to offer yet. */
@@ -56,6 +58,15 @@ const submit = () => {
   if (continueFirst.value) props.continuing!.go();
   else emit("play");
 };
+// what a new game is played on; offered only once there's more than one
+const version = ref(chosenRuleset());
+const chooseVersion = (e: Event) => {
+  const chosen = (e.target as HTMLSelectElement).value;
+  if (!isRuleset(chosen)) return;
+  version.value = chosen;
+  chooseRuleset(chosen);
+};
+const continuingOn = computed(() => (rulesetsShown && props.continuing?.on ? ` (${rulesetLabel(props.continuing.on)})` : ""));
 const playAnywayNow = () => {
   localStorage.setItem(PLAY_ANYWAY_KEY, "1");
   playAnyway.value = true;
@@ -96,7 +107,7 @@ function useScreenAdvice() {
             :ref="(el) => (refs.continueButton.value = el as HTMLButtonElement | null)"
             @click="!continueFirst && continuing.go()"
           >
-            <Keyed label="Continue" :hidden="` ${as} as ${continuing.as}`" />
+            <Keyed label="Continue" :hidden="` ${as} as ${continuing.as}${continuingOn}`" />
           </button>
           <!-- offline, the game here is the one to carry on, so there's no other to start -->
           <button
@@ -110,6 +121,12 @@ function useScreenAdvice() {
             <Keyed label="Play" :hidden="changing ? ` ${as}` : ` ${as} as ${remembered}`" />
           </button>
         </div>
+        <label v-if="rulesetsShown" class="start-version">
+          Version
+          <select :value="version" @change="chooseVersion">
+            <option v-for="r in RULESETS" :key="r" :value="r">{{ rulesetLabel(r) }}</option>
+          </select>
+        </label>
         <div class="start-links">
           <button v-if="!changing" type="button" @click="change">Change Name</button>
           <button type="button" :ref="(el) => (refs.settingsButton.value = el as HTMLButtonElement | null)" @click="emit('settings')">Game <Keyed label="Settings…" /></button>

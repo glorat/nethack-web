@@ -54,3 +54,10 @@ test("a character's unfinished game is found on whichever ruleset holds it, with
   expect(await holding(page, `Saved${n}`, ["xnethack-9.0.0"])).toBeNull();
   expect(await databases(page)).not.toContain("/save@xnethack-9.0.0");
 });
+
+test("a play address naming a ruleset this page can't play goes back home", async ({ page }) => {
+  await page.goto(`/offline/play/?ruleset=${OTHER}&name=Nowhere`);
+  await expect(page).toHaveURL(/\/offline\/$/);
+  await page.goto(`/online/play/?ruleset=${OTHER}&name=Nowhere&new=`);
+  await expect(page).toHaveURL(/\/online\/$/);
+});

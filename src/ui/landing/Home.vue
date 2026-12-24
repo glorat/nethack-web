@@ -3,6 +3,8 @@
 import { computed, ref } from "vue";
 import { playAddress } from "../../port/modes";
 import { playerName, saveName } from "../../port/name";
+import { chosenRuleset } from "../../port/ruleset-choice";
+import type { Ruleset } from "../../port/rulesets";
 import { saveOptions, savedOptions } from "../../port/options";
 import { headOf } from "../../port/site-pages";
 import Achievements from "../../online/ui/Achievements.vue";
@@ -51,12 +53,13 @@ const accountPanels = computed(() => onlinePanels.value && !account.finishing);
 const refs: StartRefs = { form: ref(null), playButton: ref(null), continueButton: ref(null), settingsButton: ref(null) };
 usePageKeys({ p: refs.playButton, c: refs.continueButton, s: refs.settingsButton }, refs.form, frame.dialogOpen);
 
-const playOffline = () => {
+const playOffline = (ruleset: Ruleset = chosenRuleset()) => {
   const n = playerName(name.name.value);
   if (!n) return;
+  const params = new URLSearchParams({ ruleset });
   // where the browser won't keep the name, the address carries it to the game
-  const path = playAddress("offline");
-  location.assign(saveName("offline", n) ? path : `${path}?name=${encodeURIComponent(n)}`);
+  if (!saveName("offline", n)) params.set("name", n);
+  location.assign(`${playAddress("offline")}?${params}`);
 };
 const chooseOnline = () => {
   const n = playerName(name.name.value);
@@ -73,7 +76,8 @@ const continuing = computed(() => {
   // online, the game is the account's, whatever name is being typed
   if (online) return latest && { as: latest.name, go: () => location.assign(onlineAddress(latest.name, latest.game)) };
   if (changing.value) return null;
-  return offlineGameUnder(remembered.value) ? { as: remembered.value, go: playOffline } : null;
+  const on = offlineGameUnder(remembered.value);
+  return on ? { as: remembered.value, on, go: () => playOffline(on) } : null;
 });
 const settingsDone = (text: string | null) => {
   if (text !== null && !saveOptions(text)) return false;

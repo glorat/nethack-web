@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { checkOptionsFile, type ConfigProblem } from "../../config-check";
-import { NEWEST_RULESET } from "../../port/rulesets";
+import { chosenRuleset } from "../../port/ruleset-choice";
 import { choose, chosen, GAME_SETTINGS } from "../../port/game-settings";
 import { BASE_OPTIONS, configFile } from "../../port/options";
 
@@ -41,7 +41,7 @@ const edit = (next: string) => {
 // nothing can change or close the editor while the core checks the file, so its answer is about what's shown
 const save = async () => {
   checking.value = true;
-  const found = await checkOptionsFile(NEWEST_RULESET, configFile(BASE_OPTIONS, value.value)).catch((e) => {
+  const found = await checkOptionsFile(chosenRuleset(), configFile(BASE_OPTIONS, value.value)).catch((e) => {
     // kept unchecked, as the core will say what's wrong at the start of the next game
     console.warn("couldn't check the options file", e);
     return [];
