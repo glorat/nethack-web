@@ -100,7 +100,7 @@ if (process.env.GOLDEN === "write")
     }
   }, 120000);
 
-for (const folder of readdirSync(DIR))
+for (const folder of readdirSync(DIR, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name))
   for (const file of readdirSync(resolve(DIR, folder)).filter((f) => f.endsWith(".txt")))
     test(`the golden game ${folder}/${file} replays exactly`, async () => {
       if (!isRuleset(folder)) throw new Error(`golden/${folder} is named for no ruleset this build has`);
