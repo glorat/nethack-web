@@ -282,10 +282,8 @@ export type AuthorityChoice =
   | { kind: "online"; game: string; utcOffset: number; recording: string; now: number; bones?: Record<string, Uint8Array> };
 
 export interface StartOptions {
-  /** The ruleset the game plays. */
+  /** The ruleset the game plays, whose core the worker loads. */
   ruleset: Ruleset;
-  /** Its core's base URL, from coreBase. */
-  assetBase: string;
   /** NETHACKOPTIONS, e.g. "name:Agnes,role:Valkyrie". */
   options: string;
   /** The .nethackrc the game reads, before NETHACKOPTIONS. */
@@ -298,12 +296,12 @@ export interface StartOptions {
 export type UiMessage =
   | { type: "start"; start: StartOptions }
   /** Plays a recording instead of a game, from the lines `replay_lines` sends it. */
-  | { type: "replay"; ruleset: Ruleset; assetBase: string; turnsPerSecond: number }
+  | { type: "replay"; ruleset: Ruleset; turnsPerSecond: number }
   /** Lines of the recording, as they come, with the bones they name when those are the server's rather than this browser's, by hash. */
   | { type: "replay_lines"; lines: string[]; bones?: Record<string, Uint8Array> }
   | { type: "replay_control"; control: ReplayControl }
   /** Becomes a shadow: follows a game by the recording lines it's sent. */
-  | { type: "shadow"; ruleset: Ruleset; assetBase: string }
+  | { type: "shadow"; ruleset: Ruleset }
   | { type: "shadow_before"; text: string }
   | { type: "shadow_lines"; lines: string[]; atPrompt: boolean }
   /** The game's files, and these bones; answered with a "debug_files" message of the same id. */

@@ -94,7 +94,6 @@ export function onlineMode(notice: (text: ServerNotice) => void): PageMode {
       });
       return {
         ruleset: game.ruleset,
-        assetBase: game.assetBase,
         options: opened.options,
         config: opened.config,
         shadowed: game.shadowed,
