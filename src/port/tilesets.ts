@@ -16,7 +16,10 @@ export interface TileSet {
 
 export const TILES_PER_ROW = 40;
 
-/** The tiles this version of the core indexes, as tilemap.c's total_tiles_used counts them. */
+/**
+ * The tiles every core's glyphs index. tilemap.c's total_tiles_used may count more, for the marks and frames that
+ * other window ports draw over tiles, which this front end draws itself.
+ */
 export const TILES_NEEDED = 2303;
 
 export const TILE_SETS: TileSet[] = [
