@@ -1,5 +1,5 @@
 // Reading and saving a recording, whichever mode it came from.
-import { LEGACY_RULESET } from "./rulesets";
+import { LEGACY_RULESET, RULESET_ID } from "./rulesets";
 
 // not ^ with the m flag, which also matches after a U+2028 in typed text
 const TURN_LINE = /(?:^|\n)\d+ T (\d+)/g;
@@ -28,11 +28,34 @@ export function lastInjectionIn(text: string): string | null {
   return last ?? null;
 }
 
-/** The ruleset the recording names before its first session, which this build may not have; LEGACY_RULESET if it names none. */
+/** What's wrong with a `ruleset` line, given whether a session or another `ruleset` line came before it; null if nothing. */
+export function rulesetLineFault(rest: string, started: boolean, named: boolean): string | null {
+  if (started) return "names the ruleset after the game started";
+  if (named) return "names the ruleset again";
+  if (!RULESET_ID.test(rest)) return `names no ruleset: ${rest}`;
+  return null;
+}
+
+/**
+ * The ruleset the recording names, which this build may not have; LEGACY_RULESET if it names none. Throws at a
+ * `ruleset` line the recording can't have, as reading it to replay would.
+ */
 export function rulesetOf(text: string): string {
-  const firstSession = text.search(/(?:^|\n)\d+ session /);
-  const head = firstSession < 0 ? text : text.slice(0, firstSession);
-  return /(?:^|\n)\d+ ruleset (\S+)\r?(?:\n|$)/.exec(head)?.[1] ?? LEGACY_RULESET;
+  let ruleset: string | null = null;
+  let started = false;
+  for (const found of text.matchAll(/(?:^|\n)\d+ (session|ruleset)(?: ([^\n]*?))?\r?(?=\n|$)/g)) {
+    if (found[1] === "session") {
+      started = true;
+      continue;
+    }
+    const fault = rulesetLineFault(found[2] ?? "", started, ruleset !== null);
+    if (fault) {
+      const at = text.slice(0, found.index + found[0].length).split("\n").length;
+      throw new Error(`line ${at} ${fault}`);
+    }
+    ruleset = found[2];
+  }
+  return ruleset ?? LEGACY_RULESET;
 }
 
 /** False for a game whose start wasn't recorded, or one continued from a checkpoint, which never replay. */
