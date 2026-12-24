@@ -15,10 +15,10 @@ import { lastTurnIn } from "../port/recording";
 import { coreBase } from "../port/cores";
 import type { Ruleset } from "../port/rulesets";
 import { type CreateCore, describeSquare, knownTerrain, type NetHackModule } from "./memory";
+import { mountSave, SAVE_DIR } from "./save-dir";
 
 declare const self: DedicatedWorkerGlobalScope;
 
-const SAVE_DIR = "/save";
 /** How often the page hears how far a game coming back has got: enough for a bar to move smoothly. */
 const COMING_BACK_EVERY_MS = 200;
 
@@ -168,8 +168,8 @@ async function start({ ruleset, options, config, shadowed, authority }: StartOpt
           m.ENV.USER = "player";
           m.ENV.NETHACKOPTIONS = coreOptions;
           m.FS.writeFile(CONFIG_FILE, coreConfig);
-          m.FS.mkdir(SAVE_DIR);
-          if (mode.keptHere) m.FS.mount(m.IDBFS, {}, SAVE_DIR);
+          if (mode.keptHere) mountSave(m);
+          else m.FS.mkdir(SAVE_DIR);
         },
       ],
     });
@@ -353,10 +353,7 @@ async function startReplay(ruleset: Ruleset, turnsPerSecond: number): Promise<vo
   module = await createModule({
     noInitialRun: true,
     preRun: [
-      (m: NetHackModule) => {
-        m.FS.mkdir(SAVE_DIR);
-        m.FS.mount(m.IDBFS, {}, SAVE_DIR);
-      },
+      mountSave,
     ],
   });
   await syncfs(true);
@@ -389,10 +386,7 @@ async function startShadow(ruleset: Ruleset): Promise<void> {
   module = await createModule({
     noInitialRun: true,
     preRun: [
-      (m: NetHackModule) => {
-        m.FS.mkdir(SAVE_DIR);
-        m.FS.mount(m.IDBFS, {}, SAVE_DIR);
-      },
+      mountSave,
     ],
   });
   await syncfs(true);

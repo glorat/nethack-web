@@ -1,12 +1,14 @@
 <!-- What this browser remembers of finished games. Offline games only, as online ones are the server's. -->
 <script setup lang="ts">
 import { watchAddress } from "../../port/modes";
+import { chosenRuleset } from "../../port/ruleset-choice";
 import Grave from "../../ui/landing/Grave.vue";
 import { lastGame } from "../last-game";
 import { ascended, lastEnding, savedScores, scoreDate } from "../scores";
 
-const scores = savedScores().slice(0, 5);
-const last = lastEnding();
+// those of the NetHack a new game would be played on
+const scores = savedScores(chosenRuleset()).slice(0, 5);
+const last = lastEnding(chosenRuleset());
 const replayable = lastGame() !== null;
 </script>
 
