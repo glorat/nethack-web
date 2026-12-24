@@ -1,6 +1,7 @@
 // A file a developer can take away to reproduce a game. See docs/recording.md.
 import type { ShadowStatus } from "../protocol";
-import { coreFor } from "./cores";
+import { rulesetOf } from "./recording";
+import { isRuleset } from "./rulesets";
 
 export interface DebugPackage {
   recording: string;
@@ -33,11 +34,16 @@ export function buildDebugPackage(made: {
 }): string {
   const { files: shadowFiles, ...shadow } = made.shadow ?? { state: null };
   const compared = made.shadow?.state === "mismatch";
-  const ruleset = coreFor(made.recording);
+  let ruleset: string;
+  try {
+    ruleset = rulesetOf(made.recording);
+  } catch (e) {
+    ruleset = `unreadable: ${(e as Error).message}`;
+  }
+  const core = isRuleset(ruleset) ? __CORES__[ruleset] : null;
   return JSON.stringify({
     ruleset,
-    version: __CORES__[ruleset].version,
-    core: __CORES__[ruleset].commit,
+    ...(core ? { version: core.version, core: core.commit } : { noCore: "this build has no core for the recording's ruleset" }),
     browser: typeof navigator === "undefined" ? "" : navigator.userAgent,
     shadow,
     recording: made.recording,
