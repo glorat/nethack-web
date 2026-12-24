@@ -1,3 +1,4 @@
-[submodule "nethack"]
-	path = nethack
+[submodule "cores/nethack-5.0.0"]
+	path = cores/nethack-5.0.0
 	url = https://github.com/glorat/NetHack.git
+	branch = web-nethack-5.0.0
