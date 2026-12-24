@@ -3,6 +3,8 @@ import { appCheckRefused, loadGames, onlineAddress, type OnlineDeps, OnlineSessi
 import { lastTurnIn, linesIn, replayable, turnBefore } from "../../src/port/recording";
 import { LEGACY_RULESET, NEWEST_RULESET, RULESETS } from "../../src/port/rulesets";
 
+vi.mock("../../src/port/rulesets", () => import("./two-rulesets"));
+
 const START = { name: "Agnes", ruleset: NEWEST_RULESET, utcOffset: 3600, options: "name:Agnes", config: "rc", build: { version: "5.0.0", core: "abc" } };
 type Resumed = Awaited<ReturnType<OnlineDeps["resumeGame"]>>;
 const inFlight = (recording: string, game = "old", ruleset?: string): NonNullable<Resumed> => ({ game, utcOffset: 0, options: "o", config: "c", recording, now: 4000, ...(ruleset ? { ruleset } : {}) });

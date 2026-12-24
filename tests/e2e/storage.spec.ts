@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// built, but not in RULESETS, so it shows how a second ruleset's games are kept
+// a second built core, to show how each ruleset's games are kept
 const OTHER = "nethack-5.0.1";
 
 /** Loads a ruleset's core on its /save, reads `file` there, and writes `write` to it if given, as a game would. */
@@ -56,8 +56,8 @@ test("a character's unfinished game is found on whichever ruleset holds it, with
 });
 
 test("a play address naming a ruleset this page can't play goes back home", async ({ page }) => {
-  await page.goto(`/offline/play/?ruleset=${OTHER}&name=Nowhere`);
+  await page.goto("/offline/play/?ruleset=nethack-9.9.9&name=Nowhere");
   await expect(page).toHaveURL(/\/offline\/$/);
-  await page.goto(`/online/play/?ruleset=${OTHER}&name=Nowhere&new=`);
+  await page.goto("/online/play/?ruleset=nethack-9.9.9&name=Nowhere&new=");
   await expect(page).toHaveURL(/\/online\/$/);
 });

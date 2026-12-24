@@ -488,10 +488,10 @@ test("a game whose replay goes differently is the player's to destroy or continu
 test("a game being played is found under its character's name in its ruleset's database", async ({ page }) => {
   const name = `Find${Date.now() % 100000}`;
   await startGame(page, name);
-  await expect.poll(() => recording(page, name)).not.toBe("");
   const holding = (rulesets: string[]) => page.evaluate(async ({ name, rulesets }) => (await import(/* @vite-ignore */ "/src/offline/saves.ts")).rulesetHolding(name, rulesets), { name, rulesets });
-  expect(await holding(["nethack-5.0.1", "nethack-5.0.0"])).toBe("nethack-5.0.0");
-  expect(await holding(["nethack-5.0.1"])).toBeNull();
+  const on = new URL(page.url()).searchParams.get("ruleset")!;
+  await expect.poll(() => holding(["nethack-9.9.9", on])).toBe(on);
+  expect(await holding(["nethack-9.9.9"])).toBeNull();
 });
 
 test("a game playing in another tab is asked about, not taken over", async ({ page, context }) => {
