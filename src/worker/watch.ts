@@ -3,7 +3,7 @@
 import type { GameRequest } from "../protocol";
 import { applyEvents, initialState, type GameState } from "../port/state";
 import { knownTerrain, type NetHackModule } from "./memory";
-import { type BootCore, parseLine, replay, ReplayError, type ReplayedEvent } from "./replayer";
+import { type BootCore, bootOn, parseLine, replay, ReplayError, type ReplayedEvent } from "./replayer";
 
 /** The game as a replay stands before each answer. */
 export interface Watched {
@@ -37,11 +37,12 @@ export async function replayWatched(text: string, boot: BootCore, watch: (seen: 
   try {
     await replay(
       text,
-      (session, files, makeHost) =>
+      bootOn(boot.ruleset, (session, files, makeHost) =>
         boot(session, files, (m) => {
           core = m;
           return makeHost(m);
         }),
+      ),
       {
         post: (posted) => (state = applyEvents(state, posted)),
         pace: async ({ request, line }) => {

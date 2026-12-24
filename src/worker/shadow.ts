@@ -2,7 +2,7 @@
 // a game that wouldn't replay while it's being played. See docs/recording.md.
 import type { ShadowStatus } from "../protocol";
 import type { NetHackModule } from "./memory";
-import { type BootCore, Recording, Replay, saveFiles } from "./replayer";
+import { type BootCore, bootOn, Recording, Replay, saveFiles } from "./replayer";
 
 export class Shadow {
   private beforeText = "";
@@ -52,11 +52,12 @@ export class Shadow {
       this.status({ state: "unrecorded", turn: 0 });
       return;
     }
-    const boot: BootCore = (session, files, host) =>
+    const boot = bootOn(this.boot.ruleset, (session, files, host) =>
       this.boot(session, files, (m) => {
         this.core = m;
         return host(m);
-      });
+      }),
+    );
     const failed = (e: unknown) => {
       this.finished = true;
       this.status({

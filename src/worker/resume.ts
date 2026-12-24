@@ -7,11 +7,13 @@ import type { NetHackModule } from "./memory";
 import type { Recorder } from "./recorder";
 import {
   type BootCore,
+  bootOn,
   parseRecording,
   type RecordedSession,
   replay,
   type ReplayHooks,
   type ReplayHost,
+  type StartCore,
   writeSaveFiles,
 } from "./replayer";
 
@@ -125,8 +127,8 @@ export function placeGameFiles(m: NetHackModule, name: string, files: Map<string
 export interface ResumeCores {
   /** Boots a core with nothing kept, for each session before the last. */
   boot: BootCore;
-  /** Boots the core the player will carry on with, on the real /save. */
-  bootLast: BootCore;
+  /** Boots the core the player will carry on with, on the real /save: one of `boot`'s ruleset. */
+  bootLast: StartCore;
   /** The bones with this hash. */
   bones(hash: string): Uint8Array | undefined;
 }
@@ -144,7 +146,7 @@ export async function resumeGame(
   const { sessions } = parseRecording(text);
   const last = sessions.length - 1;
   let at = 0;
-  const boot: BootCore = (session: RecordedSession, files, host) => (at++ === last ? cores.bootLast : cores.boot)(session, files, host);
+  const boot = bootOn(cores.boot.ruleset, (session: RecordedSession, files, host) => (at++ === last ? cores.bootLast : cores.boot)(session, files, host));
   await replay(text, boot, { post, pace: paceTurns(turn), delay: () => Promise.resolve(), bones: cores.bones });
 }
 

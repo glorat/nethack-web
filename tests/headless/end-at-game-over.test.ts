@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { NetHackModule } from "../../src/worker/memory";
-import { replay, ReplayError } from "../../src/worker/replayer";
+import { bootOn, replay, ReplayError } from "../../src/worker/replayer";
 import { headlessBoot, Session } from "./harness";
 
 /** Quits a game, answering the questions after it as `answer` says, and gives its recording whole and up to the first question. */
@@ -30,11 +30,12 @@ async function xlogOf(text: string, endAtGameOver: boolean): Promise<{ xlog?: st
   try {
     await replay(
       text,
-      (session, files, makeHost) =>
+      bootOn(boot.ruleset, (session, files, makeHost) =>
         boot(session, files, (m) => {
           core = m;
           return makeHost(m);
         }),
+      ),
       { post: () => {}, pace: () => Promise.resolve(), delay: () => Promise.resolve(), endAtGameOver },
     );
   } catch (e) {
