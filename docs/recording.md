@@ -16,6 +16,7 @@ Each line is `<time> <tag> [args]`. `time` is the player's clock when the line w
 | Tag | Arguments | Meaning |
 |---|---|---|
 | `nhrec` | format | First line of a recording; the format is 1 |
+| `ruleset` | id | The ruleset the game is played on, such as `nethack-5.0.0`: once, before the first `session`. A recording without it is `nethack-5.0.0` |
 | `session` | `new <time> tz=<±hh:mm>` | A new game started; its time zone holds for the whole game |
 | `session` | `restore <time>` | The game was restored from its save |
 | `back` | time | The page was closed mid-game, and the game came back by replaying everything above; the session carries on with nothing lost |
@@ -54,7 +55,7 @@ Seeds to inject follow the server's timetable, which the recording holds. The fi
 
 ## Replaying
 
-`src/worker/replayer.ts` plays a recording again. Each session runs on a fresh core whose host answers from the recording and checks each `T`, `=` and `end` against the core. Every line is read once, as it's pushed to the replay (`Replay`): all of a finished recording before it starts, or a game's lines as they arrive. As each batch ends where the core waits, lines only run out where the core waits for input, and that request is held until more come; `replay()` plays a finished recording and resolves there. A malformed line fails the recording where it's read. After that only where each line starts is kept, so a replay needs little more memory than the recording's text. A restore starts from the files the replay itself saved. The replay stops at the line where the game went differently.
+`src/worker/replayer.ts` plays a recording again, on a core of the ruleset the recording names, and refuses it on any other. Each session runs on a fresh core whose host answers from the recording and checks each `T`, `=` and `end` against the core. Every line is read once, as it's pushed to the replay (`Replay`): all of a finished recording before it starts, or a game's lines as they arrive. As each batch ends where the core waits, lines only run out where the core waits for input, and that request is held until more come; `replay()` plays a finished recording and resolves there. A malformed line fails the recording where it's read. After that only where each line starts is kept, so a replay needs little more memory than the recording's text. A restore starts from the files the replay itself saved. The replay stops at the line where the game went differently.
 
 The server's replay ends a game at its first wait with the game over, as at the questions after a death (`endAtGameOver`). It answers the rest as cancelled and reads no more of the recording, as nothing the player answers there changes the game's result, so a game is scored from the lines up to there.
 
