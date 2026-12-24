@@ -45,8 +45,10 @@ export interface GameSummary {
 export interface OnlineDeps {
   listGames(input: { sentAt: number }): Promise<{ games: GameSummary[] }>;
   startGame(input: GameStart & { sentAt: number }): Promise<{ game: string; utcOffset: number; options: string; config: string; now: number }>;
-  /** The game named, or the player's latest unfinished one under this name; null if there isn't one. */
-  /** `rulesets` are those this page can play; the server refuses a game whose recording this page can't. */
+  /**
+   * The game named, or the player's latest unfinished one under this name; null if there isn't one. `rulesets` are
+   * those this page can play: the server refuses a game on a ruleset not among them.
+   */
   resumeGame(input: { game?: string; name: string; build: Build; rulesets: string[]; sentAt: number }): Promise<OnlineGame | null>;
   seed(input: { game: string; turn: number; inject?: boolean; sentAt: number }): Promise<{ seed: number; now: number; validTurns: number; askAheadTurns: number }>;
   bones(input: { game: string; level: string; sentAt: number }): Promise<{ bones: string | null }>;
