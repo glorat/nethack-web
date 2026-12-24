@@ -1,7 +1,7 @@
 // Asks the core what's wrong with an options file, from a core of its own that reads the file as a new game
 // would and is then dropped, so the game in play isn't touched.
 import { CONFIG_FILE } from "./worker/game";
-import type { NetHackModule } from "./worker/memory";
+import type { CreateCore, NetHackModule } from "./worker/memory";
 import { coreBase } from "./port/cores";
 import type { Ruleset } from "./port/rulesets";
 
@@ -10,8 +10,6 @@ export interface ConfigProblem {
   line: number | null;
   message: string;
 }
-
-export type CreateModule = (config: object) => Promise<NetHackModule>;
 
 /** The core's "line<TAB>message" lines, line 0 when it doesn't know, some messages with a full stop and some without. */
 export function configProblems(text: string): ConfigProblem[] {
@@ -26,7 +24,7 @@ export function configProblems(text: string): ConfigProblem[] {
     });
 }
 
-export async function checkConfig(createModule: CreateModule, moduleOptions: object, config: string): Promise<ConfigProblem[]> {
+export async function checkConfig(createModule: CreateCore, moduleOptions: { ruleset: string } & Record<string, unknown>, config: string): Promise<ConfigProblem[]> {
   const m = await createModule({
     ...moduleOptions,
     noInitialRun: true,
@@ -41,6 +39,6 @@ export async function checkConfig(createModule: CreateModule, moduleOptions: obj
 export async function checkOptionsFile(ruleset: Ruleset, config: string): Promise<ConfigProblem[]> {
   const assetBase = coreBase(ruleset);
   const url = new URL("nethack.js", assetBase).href;
-  const { default: createModule } = (await import(/* @vite-ignore */ url)) as { default: CreateModule };
-  return checkConfig(createModule, { locateFile: (path: string) => new URL(path, assetBase).href }, config);
+  const { default: createModule } = (await import(/* @vite-ignore */ url)) as { default: CreateCore };
+  return checkConfig(createModule, { ruleset, locateFile: (path: string) => new URL(path, assetBase).href }, config);
 }

@@ -76,6 +76,9 @@ export interface NetHackModule {
   IDBFS: unknown;
 }
 
+/** A core's nethack.js: what loads it must say which ruleset it is, for the recording to name. */
+export type CreateCore = (config: { ruleset: string } & Record<string, unknown>) => Promise<NetHackModule>;
+
 export interface EmscriptenFS {
   mkdir(path: string): void;
   mount(type: unknown, opts: object, mountpoint: string): void;

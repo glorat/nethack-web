@@ -14,7 +14,7 @@ import { paceTurns, resumeUnseen } from "./resume";
 import { lastTurnIn } from "../port/recording";
 import { coreBase } from "../port/cores";
 import type { Ruleset } from "../port/rulesets";
-import { describeSquare, knownTerrain, type NetHackModule } from "./memory";
+import { type CreateCore, describeSquare, knownTerrain, type NetHackModule } from "./memory";
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -111,7 +111,7 @@ type CreateModule = (config: object) => Promise<NetHackModule>;
 /** A ruleset's core: each module it makes reads its files from that core's folder, and knows its ruleset. */
 async function loadCore(ruleset: Ruleset): Promise<CreateModule> {
   const assetBase = coreBase(ruleset);
-  const { default: create } = (await import(/* @vite-ignore */ new URL("nethack.js", assetBase).href)) as { default: CreateModule };
+  const { default: create } = (await import(/* @vite-ignore */ new URL("nethack.js", assetBase).href)) as { default: CreateCore };
   return (config) => create({ ...config, ruleset, locateFile: (path: string) => new URL(path, assetBase).href });
 }
 
