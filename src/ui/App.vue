@@ -17,7 +17,7 @@ import { lastGame } from "../offline/last-game";
 import { offlineMode } from "../offline/ui/mode";
 import { downloadRecording, downloadText, lastTurnIn, linesIn, replayable } from "../port/recording";
 import { shadowWanted } from "../port/shadow";
-import { coreBase, coreFor } from "../port/cores";
+import { coreFor } from "../port/cores";
 import { NEWEST_RULESET } from "../port/rulesets";
 import { onlineMode } from "../online/ui/mode";
 import SignInNote from "../online/ui/SignInNote.vue";
@@ -494,7 +494,7 @@ const start = async (name: string) => {
   const options = `name:${name}`;
   const config = configFile(`${BASE_OPTIONS}${ascii.value ? ",ascii_map" : ""}`, savedOptions());
   if (!mode) return;
-  const started = await mode.start({ name, ruleset: ruleset.value, assetBase: coreBase(ruleset.value), options, config, shadowed: shadowing });
+  const started = await mode.start({ name, ruleset: ruleset.value, options, config, shadowed: shadowing });
   if (started) client.start(started);
 };
 

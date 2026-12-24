@@ -8,7 +8,6 @@ export const SAVED_FAREWELL = "Be seeing you...";
 export interface GameStart {
   name: string;
   ruleset: Ruleset;
-  assetBase: string;
   options: string;
   config: string;
   shadowed: boolean;
