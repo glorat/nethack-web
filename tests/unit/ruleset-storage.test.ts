@@ -2,12 +2,14 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { offlineGameEnded, offlineGameStarted, offlineGameUnder } from "../../src/offline/progress";
 import { keepLastEnding, keepScores, lastEnding, savedScores } from "../../src/offline/scores";
 import { askedRuleset, chooseRuleset, chosenRuleset, saveDatabase } from "../../src/port/ruleset-choice";
-import { LEGACY_RULESET, NEWEST_RULESET, type Ruleset } from "../../src/port/rulesets";
+import { LEGACY_RULESET, NEWEST_RULESET } from "../../src/port/rulesets";
+
+vi.mock("../../src/port/rulesets", () => import("./two-rulesets"));
 
 const SCORE = "5.0.0 1234 0 3 3 0 16 1 20261102 20261101 0 Val Hum Fem Law Agnes,killed by a newt, while sleeping";
 const ENDING = "version=5.0.0\tpoints=1234\tdeathdnum=0\tdeathlev=3\tname=Agnes\tdeath=killed by a newt\tdeathdate=20261102\tbirthdate=20261101";
-// built, but not one this build plays
-const OTHER = "nethack-5.0.1" as Ruleset;
+const OTHER = NEWEST_RULESET;
+const UNKNOWN = "nethack-9.9.9";
 
 let stored: Map<string, string>;
 beforeEach(() => {
@@ -34,7 +36,7 @@ test("each ruleset keeps its own games and scores, apart from the others'", () =
   expect(savedScores(LEGACY_RULESET)).toEqual([]);
   expect(lastEnding(LEGACY_RULESET)).toBeNull();
   expect(savedScores(OTHER)).toHaveLength(1);
-  expect(offlineGameUnder("Bert")).toBeNull();
+  expect(offlineGameUnder("Bert")).toBe(OTHER);
   offlineGameEnded("Agnes", OTHER);
   expect(offlineGameUnder("Agnes")).toBe(LEGACY_RULESET);
   offlineGameEnded("Agnes", LEGACY_RULESET);
@@ -46,12 +48,12 @@ test("a new game is on the ruleset its address names, else the one last chosen h
   expect(askedRuleset("?name=A")).toBe(NEWEST_RULESET);
   chooseRuleset(LEGACY_RULESET);
   expect(askedRuleset("")).toBe(LEGACY_RULESET);
-  expect(askedRuleset(`?ruleset=${LEGACY_RULESET}`)).toBe(LEGACY_RULESET);
+  expect(askedRuleset(`?ruleset=${NEWEST_RULESET}`)).toBe(NEWEST_RULESET);
 });
 
 test("a ruleset this build can't play is never played, whether asked for or kept", () => {
-  expect(askedRuleset(`?ruleset=${OTHER}`)).toBeNull();
+  expect(askedRuleset(`?ruleset=${UNKNOWN}`)).toBeNull();
   expect(askedRuleset("?ruleset=")).toBeNull();
-  stored.set("nethack-web.ruleset", OTHER);
+  stored.set("nethack-web.ruleset", UNKNOWN);
   expect(chosenRuleset()).toBe(NEWEST_RULESET);
 });
