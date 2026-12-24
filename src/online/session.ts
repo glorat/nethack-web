@@ -38,7 +38,7 @@ export interface OnlineGame {
   now: number;
 }
 
-/** A game as the server sends it back, naming its ruleset since servers knew of them. */
+/** A game as the server sends it back, which names no ruleset for a game from before rulesets. */
 type ServerGame = Omit<OnlineGame, "ruleset"> & { ruleset?: string };
 
 export interface GameSummary {
