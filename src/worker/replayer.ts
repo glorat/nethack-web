@@ -2,6 +2,7 @@
 // from the recording instead of the player. See docs/recording.md.
 import type { Answer, GameEvent, GameRequest, MenuItem, MenuSelection } from "../protocol";
 import { CONFIG_FILE, type CoreEvent, type Game, type GameHost, type GameSnapshot, type Input } from "./game";
+import { rulesetLineFault } from "../port/recording";
 import { LEGACY_RULESET, type Ruleset } from "../port/rulesets";
 import type { NetHackModule } from "./memory";
 import { ALIGNS, ANSWER_TAGS, checkLine, FORMAT, GENDERS, levelsHash, turnSum, zoneSeconds } from "./recorder";
@@ -29,8 +30,6 @@ const ESC = 27;
 const MARKS = new Set(["ckpt", "T", "=", "lv", "asc", "back", "now", "reseed"]);
 // as long as Game pauses for the core's delay_output
 const DELAY_MS = 50;
-// `<variant>-<version>`, and a revision of our fork's after it
-const RULESET_ID = /^[a-z][a-z0-9]*-\d+(?:\.\d+)*(?:-\d+)?$/;
 
 export interface Line {
   /** Its place in the recording, counting from 1. */
@@ -175,9 +174,8 @@ export class Recording {
     if (line.tag === "nhrec") {
       if (Number(line.rest) !== FORMAT) throw new ReplayError(`recording format ${line.rest}, not ${FORMAT}`);
     } else if (line.tag === "ruleset") {
-      if (session) throw new ReplayError(`line ${line.at} names the ruleset after the game started`);
-      if (this.rulesetLine) throw new ReplayError(`line ${line.at} names the ruleset again`);
-      if (!RULESET_ID.test(line.rest)) throw new ReplayError(`line ${line.at} names no ruleset: ${line.rest}`);
+      const fault = rulesetLineFault(line.rest, !!session, !!this.rulesetLine);
+      if (fault) throw new ReplayError(`line ${line.at} ${fault}`);
       this.rulesetLine = line;
     } else if (line.tag === "session") {
       const [kind] = line.rest.split(" ");
