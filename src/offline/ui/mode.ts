@@ -5,8 +5,9 @@ import { SAVED_FAREWELL } from "../../ui/mode";
 import { gameAuthority } from "../fixed-inputs";
 import { keepLastGame } from "../last-game";
 import { offlineGameEnded, offlineGameStarted } from "../progress";
+import { rulesetHolding } from "../saves";
 import { keepLastEnding, keepScores } from "../scores";
-import type { Ruleset } from "../../port/rulesets";
+import { RULESETS, type Ruleset } from "../../port/rulesets";
 
 export const SAVE_FAILING = "Your game isn't being saved right now. If you close this page, you may lose your latest moves.";
 
@@ -18,7 +19,8 @@ export function offlineMode(notice: (text: string | null) => void): PageMode {
     dropsUnseenKeys: false,
     async start(game) {
       name = game.name;
-      ruleset = game.ruleset;
+      // a character has one game at a time, so one under this name already carries on, on its own ruleset
+      ruleset = (await rulesetHolding(name, [game.ruleset, ...RULESETS.filter((r) => r !== game.ruleset)])) ?? game.ruleset;
       offlineGameStarted(name, ruleset);
       // best-effort storage can be cleared by the browser, which would take the game with it
       void navigator.storage?.persist?.().catch(() => false);

@@ -485,6 +485,15 @@ test("a game whose replay goes differently is the player's to destroy or continu
   await expect(page.locator(".messages")).toContainText(/welcome back/i, { timeout: 15_000 });
 });
 
+test("a game being played is found under its character's name in its ruleset's database", async ({ page }) => {
+  const name = `Find${Date.now() % 100000}`;
+  await startGame(page, name);
+  await expect.poll(() => recording(page, name)).not.toBe("");
+  const holding = (rulesets: string[]) => page.evaluate(async ({ name, rulesets }) => (await import(/* @vite-ignore */ "/src/offline/saves.ts")).rulesetHolding(name, rulesets), { name, rulesets });
+  expect(await holding(["nethack-5.0.1", "nethack-5.0.0"])).toBe("nethack-5.0.0");
+  expect(await holding(["nethack-5.0.1"])).toBeNull();
+});
+
 test("a game playing in another tab is asked about, not taken over", async ({ page, context }) => {
   const name = `Tab${Date.now() % 100000}`;
   await startGame(page, name);
