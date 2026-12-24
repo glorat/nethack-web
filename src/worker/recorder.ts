@@ -362,6 +362,7 @@ export class Recorder implements GameHost {
       this.lastInjection = null;
       lines.push(
         `nhrec ${FORMAT}`,
+        `ruleset ${this.m.ruleset}`,
         `session ${resumed ? "unrecorded" : "new"} ${time} tz=${zoneText(this.utcOffset())}`,
       );
     }

@@ -108,9 +108,11 @@ function gameFiles(m: NetHackModule): Record<string, Uint8Array> {
 
 type CreateModule = (config: object) => Promise<NetHackModule>;
 
-async function loadCore(assetBase: string): Promise<CreateModule> {
-  const url = new URL("nethack.js", assetBase).href;
-  return ((await import(/* @vite-ignore */ url)) as { default: CreateModule }).default;
+/** A ruleset's core: each module it makes reads its files from that core's folder, and knows its ruleset. */
+async function loadCore(ruleset: Ruleset): Promise<CreateModule> {
+  const assetBase = coreBase(ruleset);
+  const { default: create } = (await import(/* @vite-ignore */ new URL("nethack.js", assetBase).href)) as { default: CreateModule };
+  return (config) => create({ ...config, ruleset, locateFile: (path: string) => new URL(path, assetBase).href });
 }
 
 const workerMode = (choice: AuthorityChoice, ruleset: Ruleset): WorkerMode => (choice.kind === "online" ? onlineWorker(choice, ruleset) : offlineWorker(choice));
@@ -128,8 +130,7 @@ function askBones(level: string): Promise<Uint8Array | null> {
 }
 
 async function start({ ruleset, options, config, shadowed, authority }: StartOptions): Promise<void> {
-  const assetBase = coreBase(ruleset);
-  const createModule = await loadCore(assetBase);
+  const createModule = await loadCore(ruleset);
   const mode = workerMode(authority, ruleset);
 
   const host = {
@@ -158,7 +159,6 @@ async function start({ ruleset, options, config, shadowed, authority }: StartOpt
   const loadSaved = async (coreOptions: string, coreConfig: string, stopped?: (why: string) => void) => {
     module = await createModule({
       noInitialRun: true,
-      locateFile: (path: string) => new URL(path, assetBase).href,
       print: (s: string) => console.log(s),
       printErr: (s: string) => console.warn(s),
       onExit: () => stopped?.("the core exited before the session's end"),
@@ -302,7 +302,6 @@ const dropCallback = (name: string) => delete (globalThis as Record<string, unkn
 
 /** Boots a fresh core for each session of one playing-through of a recording. */
 function replayBoot(createModule: CreateModule, ruleset: Ruleset, current: () => boolean): BootCore {
-  const assetBase = coreBase(ruleset);
   const run = ++replayRuns;
   for (const name of replayCallbacks.splice(0)) dropCallback(name);
   let sessions = 0;
@@ -310,7 +309,6 @@ function replayBoot(createModule: CreateModule, ruleset: Ruleset, current: () =>
     let host: ReturnType<typeof makeHost> | null = null;
     const m = await createModule({
       noInitialRun: true,
-      locateFile: (path: string) => new URL(path, assetBase).href,
       print: (s: string) => console.log(s),
       printErr: (s: string) => console.warn(s),
       onExit: () => host?.stopped("the core exited before the session's end"),
@@ -350,12 +348,10 @@ function replayBoot(createModule: CreateModule, ruleset: Ruleset, current: () =>
 }
 
 async function startReplay(ruleset: Ruleset, turnsPerSecond: number): Promise<void> {
-  const assetBase = coreBase(ruleset);
-  const createModule = await loadCore(assetBase);
+  const createModule = await loadCore(ruleset);
   // only for reading the bones this browser keeps; it never runs
   module = await createModule({
     noInitialRun: true,
-    locateFile: (path: string) => new URL(path, assetBase).href,
     preRun: [
       (m: NetHackModule) => {
         m.FS.mkdir(SAVE_DIR);
@@ -389,11 +385,9 @@ function toReplay(message: ReplayControl | Extract<UiMessage, { type: "replay_li
 
 /** A core of its own, reading this browser's bones, that follows the game by its recording. */
 async function startShadow(ruleset: Ruleset): Promise<void> {
-  const assetBase = coreBase(ruleset);
-  const createModule = await loadCore(assetBase);
+  const createModule = await loadCore(ruleset);
   module = await createModule({
     noInitialRun: true,
-    locateFile: (path: string) => new URL(path, assetBase).href,
     preRun: [
       (m: NetHackModule) => {
         m.FS.mkdir(SAVE_DIR);

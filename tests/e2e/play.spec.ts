@@ -3246,7 +3246,7 @@ test("a finished game can be replayed from its end screen or its address, reload
   const file = await download;
   expect(file.suggestedFilename()).toMatch(new RegExp(`^nethack-${name}-\\d{4}-\\d\\d-\\d\\d\\.txt$`));
   const { readFile } = await import("node:fs/promises");
-  expect(await readFile((await file.path())!, "utf8")).toMatch(/^\d+ nhrec 1\n\d+ session new /);
+  expect(await readFile((await file.path())!, "utf8")).toMatch(/^\d+ nhrec 1\n\d+ ruleset nethack-5\.0\.0\n\d+ session new /);
   await expect(page.locator(".overlay-note")).toBeHidden();
   await bar.getByLabel("Speed").selectOption({ label: "Max" });
   await expect(bar.locator(".replay-turn")).toHaveText(/^Turn (\d+) of \1$/, { timeout: 20000 });

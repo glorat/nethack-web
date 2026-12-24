@@ -4,7 +4,7 @@ import { RULESET_ID } from "../../src/port/rulesets";
 import { bootOn, parseRecording, replay, ReplayError } from "../../src/worker/replayer";
 import { headlessBoot, replayRecording, Session } from "./harness";
 
-/** A short game, quit at once, as the recorder writes it today: with no ruleset line. */
+/** A short game, quit at once. */
 async function quitGame(): Promise<string> {
   const g = await (await Session.start({ pageSeed: 7, options: "time" })).skipText();
   await g.send("s".repeat(10));
@@ -20,12 +20,14 @@ async function quitGame(): Promise<string> {
   return g.recording!;
 }
 
-const naming = (text: string, ruleset: string) => text.replace(/^(\d+ nhrec 1\n)/, `$11 ruleset ${ruleset}\n`);
+const naming = (text: string, ruleset: string) => text.replace(/^(\d+) ruleset \S+$/m, `$1 ruleset ${ruleset}`);
+/** As recordings were before they named their ruleset. */
+const unnamed = (text: string) => text.replace(/^\d+ ruleset \S+\n/m, "");
 
 test("a recording naming the core's ruleset replays as one naming none", async () => {
   const text = await quitGame();
-  const plain = await replayRecording(text);
-  const named = await replayRecording(naming(text, "nethack-5.0.0"));
+  const plain = await replayRecording(unnamed(text));
+  const named = await replayRecording(text);
   expect(plain.error).toBeNull();
   expect(named.error).toBeNull();
   expect(named.state).toEqual(plain.state);
@@ -43,7 +45,7 @@ test("a recording of another ruleset, known or not, is refused at its ruleset li
 });
 
 test("a recording naming no ruleset is nethack-5.0.0's, which another ruleset's core refuses", async () => {
-  const text = await quitGame();
+  const text = unnamed(await quitGame());
   const boot = (await headlessBoot())(() => true);
   let booted = false;
   const posted: unknown[] = [];
