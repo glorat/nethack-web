@@ -74,7 +74,7 @@ const backFromOnline = () => {
 const continuing = computed(() => {
   const latest = account.latestOnline;
   // online, the game is the account's, whatever name is being typed
-  if (online) return latest && { as: latest.name, go: () => location.assign(onlineAddress(latest.name, latest.game)) };
+  if (online) return latest && { as: latest.name, on: latest.ruleset, go: () => location.assign(onlineAddress(latest.name, latest)) };
   if (changing.value) return null;
   const on = offlineGameUnder(remembered.value);
   return on ? { as: remembered.value, on, go: () => playOffline(on) } : null;
