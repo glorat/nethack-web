@@ -1,4 +1,6 @@
 import { shallowRef, watch } from "vue";
+import { coreBase } from "../../port/cores";
+import type { Ruleset } from "../../port/rulesets";
 import { DEFAULT_TILE_SET, importedTileSet, type TileSet, tileSetFileName, tileSetNamed } from "../../port/tilesets";
 import { loadImportedSheet, loadTileSheet, type TileSheet } from "../../tiles";
 import { forgetTileSet, importedTileSets, keepTileSet, keptThisVisitOnly, tileSetFile } from "../imported-tiles";
@@ -24,8 +26,19 @@ export function sameTileSet(a: TileSet, b: TileSet): boolean {
 /**
  * The tile set the map is drawn in, and its sheet once loaded: the player's choice, or the game's tile_file option.
  * `say` tells the player in the messages; `broken` is for the default set itself failing to load, which ends the game page.
+ * `ruleset` is the game's, for a set served with each core.
  */
-export function useTileSets({ say, broken, tileFile }: { say: (text: string) => void; broken: (error: string) => void; tileFile: () => string | null }) {
+export function useTileSets({
+  say,
+  broken,
+  tileFile,
+  ruleset,
+}: {
+  say: (text: string) => void;
+  broken: (error: string) => void;
+  tileFile: () => string | null;
+  ruleset: () => Ruleset;
+}) {
   const sheet = shallowRef<TileSheet | null>(null);
   const tileSet = shallowRef(savedTileSet());
   const imported = shallowRef<string[]>([]);
@@ -45,8 +58,10 @@ export function useTileSets({ say, broken, tileFile }: { say: (text: string) => 
     setTileSet(DEFAULT_TILE_SET, forget);
   };
   watch(
-    tileSet,
-    (set, _, onCleanup) => {
+    [tileSet, ruleset],
+    ([set, core], before, onCleanup) => {
+      // another core's sheet has its tiles in another order, so none is drawn until this one's comes
+      if (set.core && before && core !== before[1]) sheet.value = null;
       // a choice made while this one loads wins, whichever arrives first
       let live = true;
       onCleanup(() => (live = false));
@@ -65,7 +80,7 @@ export function useTileSets({ say, broken, tileFile }: { say: (text: string) => 
               throw new Error(`The tile set "${set.file}" couldn't be read from this browser just now, so the default tile set is shown instead.`);
             },
           )
-        : loadTileSheet(new URL(`${import.meta.env.BASE_URL}tiles/${set.file}`, location.href).href, set.size, set.height ?? set.size);
+        : loadTileSheet(set.core ? new URL(set.file, coreBase(core)).href : new URL(`${import.meta.env.BASE_URL}tiles/${set.file}`, location.href).href, set.size, set.height ?? set.size);
       loading
         .then((loaded) => live && (sheet.value = loaded))
         .catch((e) => {

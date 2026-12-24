@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import botl from "../../nethack/src/botl.c?raw";
+import botl from "@newest-core/src/botl.c?raw";
 import { conditionSeverity, encumbranceSeverity, hungerSeverity, quietBadges, statusBadges } from "../../src/port/badges";
 
 test("hunger is graded as Cocoa grades it", () => {

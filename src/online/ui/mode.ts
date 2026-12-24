@@ -58,7 +58,7 @@ export function onlineMode(notice: (text: ServerNotice) => void): PageMode {
       const params = new URLSearchParams(location.search);
       // every online game is on UTC, so no player can pick a zone for the moon they want
       const utcOffset = 0;
-      const build = { version: __NETHACK_VERSION__, core: __CORE_COMMIT__ };
+      const build = { version: __CORES__[game.ruleset].version, core: __CORES__[game.ruleset].commit };
       waiting = true;
       show();
       const opened = await session
@@ -93,6 +93,7 @@ export function onlineMode(notice: (text: ServerNotice) => void): PageMode {
         show();
       });
       return {
+        ruleset: game.ruleset,
         assetBase: game.assetBase,
         options: opened.options,
         config: opened.config,

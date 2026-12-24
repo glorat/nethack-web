@@ -1,5 +1,5 @@
 /**
- * The core's events, as nethack/include/nhwebfx.h lists them: each event's fields and their kinds. A test checks this
+ * The core's events, as its include/nhwebfx.h lists them: each event's fields and their kinds. A test checks this
  * matches the core's list, so change both together.
  */
 export const FX_EVENTS = {

@@ -11,6 +11,8 @@ import type {
   UiMessage,
   WorkerMessage,
 } from "./protocol";
+import { coreBase } from "./port/cores";
+import type { Ruleset } from "./port/rulesets";
 
 /** What farlook says about a square, null outside play, and the base numbers of the monster there, if any but the hero. */
 export interface Description {
@@ -67,8 +69,8 @@ export class GameClient {
   }
 
   /** Plays a recorded game instead of a new one. */
-  replay(assetBase: string, turnsPerSecond: number): void {
-    this.send({ type: "replay", assetBase, turnsPerSecond });
+  replay(ruleset: Ruleset, turnsPerSecond: number): void {
+    this.send({ type: "replay", ruleset, assetBase: coreBase(ruleset), turnsPerSecond });
   }
 
   /** Lines of the recording a replay plays, as they come. */
@@ -128,12 +130,12 @@ export class GameClient {
 export class ShadowClient {
   private readonly worker = new Worker(new URL("./worker/worker.ts", import.meta.url), { type: "module" });
 
-  constructor(assetBase: string, status: (status: ShadowStatus) => void) {
+  constructor(ruleset: Ruleset, status: (status: ShadowStatus) => void) {
     this.worker.onmessage = (ev: MessageEvent<WorkerMessage>) => {
       if (ev.data.type === "shadow_status") status(ev.data.status);
     };
     this.worker.onerror = (ev) => status({ state: "mismatch", turn: 0, message: ev.message || "the shadow's worker failed" });
-    this.worker.postMessage({ type: "shadow", assetBase } satisfies UiMessage);
+    this.worker.postMessage({ type: "shadow", ruleset, assetBase: coreBase(ruleset) } satisfies UiMessage);
   }
 
   before(text: string): void {

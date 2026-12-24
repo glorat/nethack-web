@@ -7,7 +7,7 @@ import { ReplayRunner } from "../../src/worker/replay-runner";
 import { type BootCore, bootOn, replay } from "../../src/worker/replayer";
 import { headlessBoot, until } from "./harness";
 
-const TEXT = readFileSync(resolve(__dirname, "golden/valkyrie.txt"), "utf8");
+const TEXT = readFileSync(resolve(__dirname, "golden/nethack-5.0.0/valkyrie.txt"), "utf8");
 // the last turn of the recording's first session, where a pause would take hold if the core never let go
 const FIRST_SESSION_END = Math.max(
   ...[...TEXT.slice(0, TEXT.indexOf(" end save")).matchAll(/^\d+ T (\d+)\b/gm)].map((m) => Number(m[1])),
@@ -217,7 +217,7 @@ test("at 16× the turn still moves on the page as the game plays", async () => {
 }, 30000);
 
 // two sessions, and a dig down to a new level in the second, between turns 201 and 206
-const DIGS = readFileSync(resolve(__dirname, "golden/archeologist.txt"), "utf8");
+const DIGS = readFileSync(resolve(__dirname, "golden/nethack-5.0.0/archeologist.txt"), "utf8");
 
 /** A runner at full speed that keeps what the page would show, and counts the cores it starts. */
 async function watching(text: string, turnsPerSecond = Infinity) {

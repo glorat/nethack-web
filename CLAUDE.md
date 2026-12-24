@@ -22,24 +22,24 @@ pnpm exec playwright test play.spec -g "<test name>"
 
 ## Repos and commits
 
-- `nethack/` is a submodule on the `glorat/NetHack` fork, branch `web`. Commit and push core changes there first, then commit the submodule pointer here, so the pointer never names a commit GitHub lacks.
+- Each `cores/<ruleset>/` is a submodule on the `glorat/NetHack` fork, branch `web-<ruleset>`. Commit and push core changes there first, then commit the submodule pointer here, so the pointer never names a commit GitHub lacks.
 - Keep each fork commit small and self-contained, so it could be offered upstream on its own.
-- Here, a commit that moves the `nethack/` pointer ("Update the core to …") contains nothing else; the front end's changes go in their own commit after it. `.githooks/pre-commit` refuses a mix; `pnpm install` turns it on.
-- Core changes go straight to the fork's `web` branch and are pushed; changes here go on a branch for a pull request.
+- Here, a commit that moves a core's pointer ("Update the core to …") contains nothing else but `.gitmodules`; the front end's changes go in their own commit after it. `.githooks/pre-commit` refuses a mix; `pnpm install` turns it on.
+- Core changes go straight to the fork's `web-<ruleset>` branch and are pushed; changes here go on a branch for a pull request.
 - Commit messages follow `CONTRIBUTING.md` in both repos: subject only, no body. Check `git log` before writing one; don't invent a style.
 - Before changing a core file or adding software that ships to players, follow the Licences section of `CONTRIBUTING.md`.
 
 ## Building
 
 - pnpm only (version pinned in `package.json`); never npm or npx.
-- After any change under `nethack/`, run `pnpm run build:wasm`. Otherwise the front end and tests keep running the old `public/nethack.wasm`, which is gitignored and goes stale silently.
+- After any change under `cores/<ruleset>/`, run `pnpm run build:wasm <ruleset>`. Otherwise the front end and tests keep running the old `public/cores/<ruleset>/nethack.wasm`, which is gitignored and goes stale silently.
 - `build:wasm` needs Emscripten exactly 6.0.13, from `PATH` or `../emsdk`.
 
 ## The core and the shim window port
 
 - The core talks to JS through `win/shim/winshim.c`: each window call reaches `Game.callback` in `src/worker/game.ts`, which returns a Promise only if the core must wait: ASYNCIFY then unwinds the whole stack, far too slow for the hundreds of thousands of calls a long replay makes.
 - A callback that throws or rejects hangs the core for good; `callback()` catches and answers with `fallback()`. Keep it that way.
-- Every build of the core plays every recorded game the same, as builds aren't pinned and the server validates stored games on its own core. The golden games in `tests/headless/golden/` replay on every test run to show it.
+- Every build of the core plays every recorded game the same, as builds aren't pinned and the server validates stored games on its own core. The golden games in `tests/headless/golden/<ruleset>/` replay on every test run to show it.
 - In the shim's argument formats, `i` passes an int's value and `p` a raw pointer; a value read from the wrong one looks plausible and is wrong.
 - Before inventing UI behaviour, check what tty does in the core and what [nethack-cocoa](https://github.com/glorat/nethack-cocoa) does (if checked out, it's at `../nethack-cocoa`); this front end follows Cocoa.
 

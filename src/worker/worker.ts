@@ -12,7 +12,7 @@ import { BonesDb } from "../offline/bones";
 import { Recorder } from "./recorder";
 import { paceTurns, resumeUnseen } from "./resume";
 import { lastTurnIn } from "../port/recording";
-import { LEGACY_RULESET } from "../port/rulesets";
+import type { Ruleset } from "../port/rulesets";
 import { describeSquare, knownTerrain, type NetHackModule } from "./memory";
 
 declare const self: DedicatedWorkerGlobalScope;
@@ -112,7 +112,7 @@ async function loadCore(assetBase: string): Promise<CreateModule> {
   return ((await import(/* @vite-ignore */ url)) as { default: CreateModule }).default;
 }
 
-const workerMode = (choice: AuthorityChoice): WorkerMode => (choice.kind === "online" ? onlineWorker(choice) : offlineWorker(choice));
+const workerMode = (choice: AuthorityChoice, ruleset: Ruleset): WorkerMode => (choice.kind === "online" ? onlineWorker(choice, ruleset) : offlineWorker(choice));
 
 function askSeed(turn?: number): Promise<SeedReply> {
   const id = nextRequestId++;
@@ -126,9 +126,9 @@ function askBones(level: string): Promise<Uint8Array | null> {
   return new Promise((resolve) => bonesWaiters.set(id, resolve));
 }
 
-async function start({ assetBase, options, config, shadowed, authority }: StartOptions): Promise<void> {
+async function start({ ruleset, assetBase, options, config, shadowed, authority }: StartOptions): Promise<void> {
   const createModule = await loadCore(assetBase);
-  const mode = workerMode(authority);
+  const mode = workerMode(authority, ruleset);
 
   const host = {
     ...(await mode.authority(() => module!.FS, askSeed, askBones)),
@@ -228,7 +228,7 @@ async function start({ assetBase, options, config, shadowed, authority }: StartO
     const progress = comingBack(text, false);
     try {
       await resumeUnseen(text, {
-        boot: () => replayBoot(createModule, assetBase, () => true),
+        boot: () => replayBoot(createModule, ruleset, assetBase, () => true),
         bones,
         load: (session, stopped) => loadSaved(session.options, session.config, stopped),
         place: (m, files) => mode.place(m, name, files),
@@ -255,7 +255,7 @@ async function start({ assetBase, options, config, shadowed, authority }: StartO
   const replaySaved = async (text: string) => {
     const progress = comingBack(text, true);
     try {
-      return await replay(text, replayBoot(createModule, assetBase, () => true), {
+      return await replay(text, replayBoot(createModule, ruleset, assetBase, () => true), {
         post: () => {},
         pace: paceTurns(progress.turn),
         delay: () => Promise.resolve(),
@@ -299,11 +299,11 @@ let replayRuns = 0;
 const dropCallback = (name: string) => delete (globalThis as Record<string, unknown>)[name];
 
 /** Boots a fresh core for each session of one playing-through of a recording. */
-function replayBoot(createModule: CreateModule, assetBase: string, current: () => boolean): BootCore {
+function replayBoot(createModule: CreateModule, ruleset: Ruleset, assetBase: string, current: () => boolean): BootCore {
   const run = ++replayRuns;
   for (const name of replayCallbacks.splice(0)) dropCallback(name);
   let sessions = 0;
-  return bootOn(LEGACY_RULESET, async (session, files, makeHost) => {
+  return bootOn(ruleset, async (session, files, makeHost) => {
     let host: ReturnType<typeof makeHost> | null = null;
     const m = await createModule({
       noInitialRun: true,
@@ -346,7 +346,7 @@ function replayBoot(createModule: CreateModule, assetBase: string, current: () =
   });
 }
 
-async function startReplay(assetBase: string, turnsPerSecond: number): Promise<void> {
+async function startReplay(ruleset: Ruleset, assetBase: string, turnsPerSecond: number): Promise<void> {
   const createModule = await loadCore(assetBase);
   // only for reading the bones this browser keeps; it never runs
   module = await createModule({
@@ -363,7 +363,7 @@ async function startReplay(assetBase: string, turnsPerSecond: number): Promise<v
   const db = new BonesDb(module.FS);
   send({ type: "events", events: [{ type: "ready" }] });
   runner = new ReplayRunner(
-    (current) => replayBoot(createModule, assetBase, current),
+    (current) => replayBoot(createModule, ruleset, assetBase, current),
     { events: (events) => send({ type: "events", events }), replay: (message) => send(message) },
     turnsPerSecond,
     // an online game's are the server's, never this browser's
@@ -384,7 +384,7 @@ function toReplay(message: ReplayControl | Extract<UiMessage, { type: "replay_li
 }
 
 /** A core of its own, reading this browser's bones, that follows the game by its recording. */
-async function startShadow(assetBase: string): Promise<void> {
+async function startShadow(ruleset: Ruleset, assetBase: string): Promise<void> {
   const createModule = await loadCore(assetBase);
   module = await createModule({
     noInitialRun: true,
@@ -399,7 +399,7 @@ async function startShadow(assetBase: string): Promise<void> {
   await syncfs(true);
   const db = new BonesDb(module.FS);
   shadow = new Shadow(
-    replayBoot(createModule, assetBase, () => true),
+    replayBoot(createModule, ruleset, assetBase, () => true),
     (hash) => db.get(hash),
     (status) => send({ type: "shadow_status", status }),
   );
@@ -423,7 +423,7 @@ self.onmessage = (ev: MessageEvent<UiMessage>) => {
       );
       break;
     case "replay":
-      startReplay(msg.assetBase, msg.turnsPerSecond).catch((e) =>
+      startReplay(msg.ruleset, msg.assetBase, msg.turnsPerSecond).catch((e) =>
         send({ type: "events", events: [{ type: "error", text: String(e?.stack ?? e) }] }),
       );
       break;
@@ -435,7 +435,7 @@ self.onmessage = (ev: MessageEvent<UiMessage>) => {
       toReplay(msg);
       break;
     case "shadow":
-      startShadow(msg.assetBase).catch((e) =>
+      startShadow(msg.ruleset, msg.assetBase).catch((e) =>
         send({ type: "shadow_status", status: { state: "mismatch", turn: 0, message: String(e?.stack ?? e) } }),
       );
       break;

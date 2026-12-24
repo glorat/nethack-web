@@ -19,7 +19,7 @@ export function offlineMode(notice: (text: string | null) => void): PageMode {
       offlineGameStarted(name);
       // best-effort storage can be cleared by the browser, which would take the game with it
       void navigator.storage?.persist?.().catch(() => false);
-      return { assetBase: game.assetBase, options: game.options, config: game.config, shadowed: game.shadowed, authority: gameAuthority() };
+      return { ruleset: game.ruleset, assetBase: game.assetBase, options: game.options, config: game.config, shadowed: game.shadowed, authority: gameAuthority() };
     },
     events(events) {
       for (const e of events) {

@@ -1,6 +1,6 @@
 <!-- A room on the first level, with today's omens and a rumor, and the hero's status once they've a name. -->
 <script setup lang="ts">
-import RUMORS from "../../../nethack/dat/rumors.tru?raw";
+import RUMORS from "@newest-core/dat/rumors.tru?raw";
 import { cookie, omens, rumors } from "../../port/omens";
 import Scene from "./Scene.vue";
 

@@ -1,11 +1,11 @@
 #!/bin/bash
 # Usage: tools/bot/nhdata/build.sh
-# Writes tools/bot/nhdata.json from the core in nethack/: its glyph layout, map symbols, monsters and objects, for
-# the NLE interface and for bots. Run pnpm run build:wasm first, which generates nethack/src/tile.c and
-# nethack/include/nhlua.h.
+# Writes tools/bot/nhdata.json from the core in cores/nethack-5.0.0/: its glyph layout, map symbols, monsters and
+# objects, for the NLE interface and for bots. Run pnpm run build:wasm first, which generates its src/tile.c and
+# include/nhlua.h.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-NH=$(cd "$HERE/../../../nethack" && pwd)
+NH=$(cd "$HERE/../../../cores/nethack-5.0.0" && pwd)
 OUT_FILE="$HERE/../nhdata.json"
 TMP=$(mktemp -d)
 trap 'rm -r "$TMP"' EXIT

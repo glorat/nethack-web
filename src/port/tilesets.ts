@@ -10,6 +10,8 @@ export interface TileSet {
   height?: number;
   /** One the player imported, kept in the browser. */
   imported?: boolean;
+  /** Served with each core, whose tile order it follows. */
+  core?: boolean;
 }
 
 export const TILES_PER_ROW = 40;
@@ -19,7 +21,7 @@ export const TILES_NEEDED = 2303;
 
 export const TILE_SETS: TileSet[] = [
   { file: "tiles64.png", title: "Painted", size: 64 },
-  { file: "tiles16.bmp", title: "Classic", size: 16 },
+  { file: "tiles16.bmp", title: "Classic", size: 16, core: true },
   { file: "geoduck15x25.bmp", title: "Geoduck", size: 15, height: 25 },
 ];
 

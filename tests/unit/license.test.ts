@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import core from "../../nethack/dat/license?raw";
+import core from "@newest-core/dat/license?raw";
 import repo from "../../LICENSE?raw";
 import served from "../../public/license.txt?raw";
 import apache from "../../licenses/apache-2.0.txt?raw";

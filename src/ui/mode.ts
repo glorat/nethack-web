@@ -1,11 +1,13 @@
 // What the game page leaves to the mode being played. A replay has none.
 import type { GameEvent, SeedReply, StartOptions } from "../protocol";
+import type { Ruleset } from "../port/rulesets";
 
 /** The core's farewell after Save & Quit, the one ending with nothing left to read. */
 export const SAVED_FAREWELL = "Be seeing you...";
 
 export interface GameStart {
   name: string;
+  ruleset: Ruleset;
   assetBase: string;
   options: string;
   config: string;

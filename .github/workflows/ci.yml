@@ -27,23 +27,21 @@ jobs:
 
       - run: pnpm run lint
 
-      - name: Core commit
+      - name: Core commits
         id: core
-        run: echo "sha=$(git -C nethack rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        run: echo "sha=$(git submodule status cores | awk '{ print $2 "@" $1 }' | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
 
-      # the core only changes with the submodule or the build script, and takes minutes to build
-      - name: Cache the WebAssembly core
+      # a core only changes with its submodule or the build script, and takes minutes to build
+      - name: Cache the WebAssembly cores
         id: wasm
         uses: actions/cache@v6
         with:
           path: |
-            public/nethack.js
-            public/nethack.wasm
-            public/tiles/tiles16.bmp
+            public/cores/
             public/sounds/nethack/
-          key: wasm-${{ steps.core.outputs.sha }}-${{ hashFiles('scripts/build-wasm.sh') }}
+          key: wasm-${{ steps.core.outputs.sha }}-${{ hashFiles('scripts/build-wasm.sh', 'src/port/rulesets.ts') }}
 
-      - name: Build the WebAssembly core
+      - name: Build the WebAssembly cores
         if: steps.wasm.outputs.cache-hit != 'true'
         env:
           EMSDK: ${{ runner.temp }}/emsdk

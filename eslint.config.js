@@ -15,7 +15,7 @@ const { default: tseslint } = await import("typescript-eslint");
 
 // only rules that catch bugs, for now
 export default tseslint.config(
-  { ignores: ["nethack/", "dist/", "public/", "functions/"] },
+  { ignores: ["cores/", "dist/", "public/", "functions/"] },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   ...pluginVue.configs["flat/essential"],

@@ -231,7 +231,7 @@ test("a watched game's chronicle gives chapters to jump to, and a link can open 
   await page.route("https://content-firebaseappcheck.googleapis.com/**", (route) =>
     route.request().method() === "OPTIONS" ? route.fulfill({ status: 204, headers: cors }) : route.fulfill({ json: { token: "app-check-token", ttl: "3600s" }, headers: cors }),
   );
-  const recording = readFileSync(new URL("../headless/golden/valkyrie.txt", import.meta.url), "utf8");
+  const recording = readFileSync(new URL("../headless/golden/nethack-5.0.0/valkyrie.txt", import.meta.url), "utf8");
   const lines = recording.split("\n");
   const lineOfTurn = (turn: number) => lines.findIndex((l) => new RegExp(`^\\d+ T ${turn}\\b`).test(l)) + 1;
   const game = "3f9c2a7e-5b1d-4c8e-9a62-7d0e4b81c3f5";
@@ -280,7 +280,7 @@ test("a watched game that can't be followed says new moves have stopped coming i
     route.request().method() === "OPTIONS" ? route.fulfill({ status: 204, headers: cors }) : route.fulfill({ json: { token: "app-check-token", ttl: "3600s" }, headers: cors }),
   );
   // still being played: up to a key well before its end
-  const all = readFileSync(new URL("../headless/golden/valkyrie.txt", import.meta.url), "utf8").split("\n");
+  const all = readFileSync(new URL("../headless/golden/nethack-5.0.0/valkyrie.txt", import.meta.url), "utf8").split("\n");
   const recording = `${all.slice(0, all.findIndex((l, i) => i > 200 && / k /.test(l))).join("\n")}\n`;
   const game = "3f9c2a7e-5b1d-4c8e-9a62-7d0e4b81c3f6";
   await page.route(`**/v1/games/${game}/recording.txt`, (route) =>

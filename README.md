@@ -10,7 +10,7 @@ NetHack and this web port are under the NetHack General Public License ([LICENSE
 
 ## Layout
 
-- `nethack/`: upstream NetHack, as a git submodule. Its `web` branch has the fixes for the WebAssembly build and the `nhweb_*` helpers in `sys/libnh/libnhmain.c`.
+- `cores/<ruleset>/`: upstream NetHack, one git submodule for each ruleset (`src/port/rulesets.ts` lists them). Its fork branch `web-<ruleset>` has the fixes for the WebAssembly build and the `nhweb_*` helpers in `sys/libnh/libnhmain.c`.
 - `src/worker/`: runs the game in a Web Worker, with the window port in `win/shim/winshim.c`.
 - `src/protocol.ts`: the messages between the worker and the page.
 - `src/port/`: the page's game state, with no DOM code.
@@ -33,7 +33,7 @@ NetHack Modern's sounds.
 ```sh
 git submodule update --init
 pnpm install
-pnpm run build:wasm      # nethack/ -> public/nethack.{js,wasm}
+pnpm run build:wasm      # cores/<ruleset>/ -> public/cores/<ruleset>/, every core or those named
 pnpm run build:sounds    # NetHack Modern's sounds -> public/sounds/modern/
 pnpm run dev             # http://localhost:5173
 pnpm run build           # dist/, a static site that works offline
