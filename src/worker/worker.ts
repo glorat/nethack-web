@@ -5,13 +5,14 @@ import { offlineWorker } from "../offline/worker";
 import { onlineWorker } from "../online/worker";
 import type { WorkerMode } from "./mode";
 import { ReplayRunner } from "./replay-runner";
-import { type BootCore, never, replay, saveFiles, writeSaveFiles } from "./replayer";
+import { type BootCore, bootOn, never, replay, saveFiles, writeSaveFiles } from "./replayer";
 import { Shadow } from "./shadow";
 import { CONFIG_FILE, Game, type Input } from "./game";
 import { BonesDb } from "../offline/bones";
 import { Recorder } from "./recorder";
 import { paceTurns, resumeUnseen } from "./resume";
 import { lastTurnIn } from "../port/recording";
+import { LEGACY_RULESET } from "../port/rulesets";
 import { describeSquare, knownTerrain, type NetHackModule } from "./memory";
 
 declare const self: DedicatedWorkerGlobalScope;
@@ -302,7 +303,7 @@ function replayBoot(createModule: CreateModule, assetBase: string, current: () =
   const run = ++replayRuns;
   for (const name of replayCallbacks.splice(0)) dropCallback(name);
   let sessions = 0;
-  return async (session, files, makeHost) => {
+  return bootOn(LEGACY_RULESET, async (session, files, makeHost) => {
     let host: ReturnType<typeof makeHost> | null = null;
     const m = await createModule({
       noInitialRun: true,
@@ -342,7 +343,7 @@ function replayBoot(createModule: CreateModule, assetBase: string, current: () =
     } catch (e) {
       if ((e as { name?: string })?.name !== "ExitStatus") throw e;
     }
-  };
+  });
 }
 
 async function startReplay(assetBase: string, turnsPerSecond: number): Promise<void> {

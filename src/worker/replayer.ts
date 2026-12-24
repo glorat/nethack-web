@@ -2,6 +2,7 @@
 // from the recording instead of the player. See docs/recording.md.
 import type { Answer, GameEvent, GameRequest, MenuItem, MenuSelection } from "../protocol";
 import { CONFIG_FILE, type CoreEvent, type Game, type GameHost, type GameSnapshot, type Input } from "./game";
+import { LEGACY_RULESET, type Ruleset } from "../port/rulesets";
 import type { NetHackModule } from "./memory";
 import { ALIGNS, ANSWER_TAGS, checkLine, FORMAT, GENDERS, levelsHash, turnSum, zoneSeconds } from "./recorder";
 
@@ -28,6 +29,8 @@ const ESC = 27;
 const MARKS = new Set(["ckpt", "T", "=", "lv", "asc", "back", "now", "reseed"]);
 // as long as Game pauses for the core's delay_output
 const DELAY_MS = 50;
+// `<variant>-<version>`, and a revision of our fork's after it
+const RULESET_ID = /^[a-z][a-z0-9]*-\d+(?:\.\d+)*(?:-\d+)?$/;
 
 export interface Line {
   /** Its place in the recording, counting from 1. */
@@ -123,6 +126,13 @@ export class Recording {
   private pushed: (() => void)[] = [];
 
   private readonly index: LineIndex = { text: "", starts: new Uint32Array(0), ats: new Uint32Array(0), count: 0 };
+  /** The `ruleset` line, if the recording has one. */
+  rulesetLine: Line | null = null;
+
+  /** The ruleset the game was played on: one this build may not have, if the recording names it. */
+  get ruleset(): string {
+    return this.rulesetLine?.rest ?? LEGACY_RULESET;
+  }
 
   /** Seconds east of UTC, fixed when the game started. */
   get utcOffset(): number {
@@ -164,6 +174,11 @@ export class Recording {
     const session = this.opening ?? this.sessions[this.sessions.length - 1];
     if (line.tag === "nhrec") {
       if (Number(line.rest) !== FORMAT) throw new ReplayError(`recording format ${line.rest}, not ${FORMAT}`);
+    } else if (line.tag === "ruleset") {
+      if (session) throw new ReplayError(`line ${line.at} names the ruleset after the game started`);
+      if (this.rulesetLine) throw new ReplayError(`line ${line.at} names the ruleset again`);
+      if (!RULESET_ID.test(line.rest)) throw new ReplayError(`line ${line.at} names no ruleset: ${line.rest}`);
+      this.rulesetLine = line;
     } else if (line.tag === "session") {
       const [kind] = line.rest.split(" ");
       if (kind !== "new" && kind !== "restore" && kind !== "unrecorded") throw new ReplayError(`unknown session: ${line.rest}`);
@@ -768,15 +783,18 @@ export function writeSaveFiles(m: NetHackModule, files: Map<string, Uint8Array>)
   }
 }
 
+export type StartCore = (session: RecordedSession, files: Map<string, Uint8Array>, host: (m: NetHackModule) => ReplayHost) => Promise<void>;
+
 /**
  * Starts a core for a session, with the session's options and config and
  * these /save files, its window calls answered by the host `host` makes.
  */
-export type BootCore = (
-  session: RecordedSession,
-  files: Map<string, Uint8Array>,
-  host: (m: NetHackModule) => ReplayHost,
-) => Promise<void>;
+export type BootCore = StartCore & {
+  /** The ruleset of the core it starts, the only one whose recordings it replays. */
+  readonly ruleset: Ruleset;
+};
+
+export const bootOn = (ruleset: Ruleset, start: StartCore): BootCore => Object.assign(start, { ruleset });
 
 /**
  * A replay as a state machine: lines pushed to its recording move it on, a session at a time, and a request from the
@@ -824,6 +842,11 @@ export class Replay {
       while (!sessions[i]) {
         hooks.waiting?.();
         await recording.next();
+      }
+      if (i === first && recording.ruleset !== boot.ruleset) {
+        const named = recording.rulesetLine;
+        const where = named ? `line ${named.at} (ruleset ${named.rest})` : `the recording names no ruleset, so it's ${recording.ruleset}`;
+        throw new ReplayError(`${where}: this core plays ${boot.ruleset}`);
       }
       const session = sessions[i];
       if (session.kind === "unrecorded") throw new ReplayError("the game's start wasn't recorded");

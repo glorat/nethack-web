@@ -1,4 +1,5 @@
 // Reading and saving a recording, whichever mode it came from.
+import { LEGACY_RULESET } from "./rulesets";
 
 // not ^ with the m flag, which also matches after a U+2028 in typed text
 const TURN_LINE = /(?:^|\n)\d+ T (\d+)/g;
@@ -25,6 +26,13 @@ export function lastInjectionIn(text: string): string | null {
   let last: string | undefined;
   for (const found of text.matchAll(/(?:^|\n)\d+ reseed \d+ ?([^\n]*)/g)) last = found[1];
   return last ?? null;
+}
+
+/** The ruleset the recording names before its first session, which this build may not have; LEGACY_RULESET if it names none. */
+export function rulesetOf(text: string): string {
+  const firstSession = text.search(/(?:^|\n)\d+ session /);
+  const head = firstSession < 0 ? text : text.slice(0, firstSession);
+  return /(?:^|\n)\d+ ruleset (\S+)\r?(?:\n|$)/.exec(head)?.[1] ?? LEGACY_RULESET;
 }
 
 /** False for a game whose start wasn't recorded, or one continued from a checkpoint, which never replay. */

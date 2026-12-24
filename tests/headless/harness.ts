@@ -11,8 +11,9 @@ import { type Dying, dyingFor } from "../../src/port/dying";
 import { type Motion, motionsFor } from "../../src/port/motion";
 import { type Walk, walksFor } from "../../src/port/walk";
 import { BonesDb } from "../../src/offline/bones";
+import { LEGACY_RULESET } from "../../src/port/rulesets";
 import { Recorder } from "../../src/worker/recorder";
-import { type BootCore, never, replay, ReplayError, type ReplayedEvent, saveFiles, writeSaveFiles } from "../../src/worker/replayer";
+import { type BootCore, bootOn, never, replay, ReplayError, type ReplayedEvent, saveFiles, writeSaveFiles } from "../../src/worker/replayer";
 import { replayWatched as watchReplay, type Watched } from "../../src/worker/watch";
 
 export type { Watched };
@@ -524,7 +525,7 @@ export async function replayWatched(text: string, watch: (seen: Watched) => Prom
 export async function headlessBoot(): Promise<(current: () => boolean) => BootCore> {
   const { default: createModule } = await import(pathToFileURL(resolve(ROOT, "public/nethack.js")).href);
   return (current) => {
-    return async (session, files, makeHost) => {
+    return bootOn(LEGACY_RULESET, async (session, files, makeHost) => {
       let host: ReturnType<typeof makeHost> | null = null;
       const printed: string[] = [];
       const m: Module = await createModule({
@@ -562,7 +563,7 @@ export async function headlessBoot(): Promise<(current: () => boolean) => BootCo
       } catch (e) {
         if ((e as { name?: string }).name !== "ExitStatus") throw e;
       }
-    };
+    });
   };
 }
 
@@ -574,11 +575,12 @@ export async function replayCore(text: string): Promise<{ files: Map<string, Uin
   try {
     await replay(
       text,
-      (session, files, makeHost) =>
+      bootOn(boot.ruleset, (session, files, makeHost) =>
         boot(session, files, (m) => {
           core = m;
           return makeHost(m);
         }),
+      ),
       { post: () => {}, pace: () => Promise.resolve(), delay: () => Promise.resolve() },
     );
   } catch (e) {

@@ -4,7 +4,7 @@ import { afterEach, expect, test } from "vitest";
 import type { GameEvent, ReplayMessage, ReplayProgress } from "../../src/protocol";
 import { applyEvents, type GameState, initialState } from "../../src/port/state";
 import { ReplayRunner } from "../../src/worker/replay-runner";
-import { type BootCore, replay } from "../../src/worker/replayer";
+import { type BootCore, bootOn, replay } from "../../src/worker/replayer";
 import { headlessBoot, until } from "./harness";
 
 const TEXT = readFileSync(resolve(__dirname, "golden/valkyrie.txt"), "utf8");
@@ -26,13 +26,17 @@ type Boots = (current: () => boolean) => BootCore;
 
 /** Changes what the core posts, or how long it takes, as a long game's core would. */
 function postingThrough(wrap: (post: (events: GameEvent[]) => void, events: GameEvent[]) => void) {
-  return (boots: Boots): Boots => (current) => (session, files, makeHost) =>
-    boots(current)(session, files, (m) => {
-      const host = makeHost(m);
-      const post = host.post.bind(host);
-      host.post = (events) => wrap(post, events);
-      return host;
-    });
+  return (boots: Boots): Boots => (current) => {
+    const boot = boots(current);
+    return bootOn(boot.ruleset, (session, files, makeHost) =>
+      boot(session, files, (m) => {
+        const host = makeHost(m);
+        const post = host.post.bind(host);
+        host.post = (events) => wrap(post, events);
+        return host;
+      }),
+    );
+  };
 }
 
 // the recording's first session can otherwise finish within one of the runner's yields
@@ -222,9 +226,12 @@ async function watching(text: string, turnsPerSecond = Infinity) {
   const seen: { progress: ReplayProgress } = { progress: { turn: 0, line: 0, playing: true, seeking: false, error: null } };
   const boots = await headlessBoot();
   const r = new ReplayRunner(
-    (current) => (session, files, makeHost) => {
-      cores++;
-      return boots(current)(session, files, makeHost);
+    (current) => {
+      const boot = boots(current);
+      return bootOn(boot.ruleset, (session, files, makeHost) => {
+        cores++;
+        return boot(session, files, makeHost);
+      });
     },
     {
       events: (events) => (shown = applyEvents(shown, events)),
