@@ -33,9 +33,11 @@ build() {
     [ -f "$NH/sys/unix/setup.sh" ] || { echo "no core checked out in cores/$ruleset (git submodule update --init)" >&2; exit 1; }
 
     # what differs from one core to the next
-    local hints
+    local hints lua_submodule
     case "$ruleset" in
-        nethack-5.0.0) hints=500 ;;
+        nethack-5.0.0) hints=500 lua_submodule=1 ;;
+        # 5.0.1 bundles Lua's sources in nhlua/lua/src
+        nethack-5.0.1) hints=501 lua_submodule= ;;
         *) echo "build-wasm.sh doesn't know how to build $ruleset" >&2; exit 1 ;;
     esac
     case "$(uname -s)" in
@@ -46,17 +48,19 @@ build() {
     cd "$NH"
     # setup.sh copies the hints into the Makefiles, so rerun it to pick up hint edits
     (cd sys/unix && sh setup.sh "$hints" >/dev/null)
-    # Lua from the core's pinned submodule, which git checks by hash, rather than a download, put where the core's build
-    # reads the release tarball's sources
-    local want have
-    want="$(sed -n 's/^LUA_VERSION = //p' sys/unix/Makefile.top)"
-    git submodule update --init submodules/lua >/dev/null
-    have="$(awk -F'"' '/^#define LUA_VERSION_(MAJOR|MINOR|RELEASE)[ \t]/ { printf "%s%s", sep, $2; sep = "." }' submodules/lua/lua.h)"
-    [ "$have" = "$want" ] || { echo "cores/$ruleset/submodules/lua is Lua $have, but the core's build wants $want" >&2; exit 1; }
-    if [ "$(readlink "lib/lua-$want/src" || true)" != ../../submodules/lua ]; then
-        rm -rf "lib/lua-$want"
-        mkdir -p "lib/lua-$want"
-        ln -s ../../submodules/lua "lib/lua-$want/src"
+    if [ -n "$lua_submodule" ]; then
+        # Lua from the core's pinned submodule, which git checks by hash, rather than a download, put where the core's
+        # build reads the release tarball's sources
+        local want have
+        want="$(sed -n 's/^LUA_VERSION = //p' sys/unix/Makefile.top)"
+        git submodule update --init submodules/lua >/dev/null
+        have="$(awk -F'"' '/^#define LUA_VERSION_(MAJOR|MINOR|RELEASE)[ \t]/ { printf "%s%s", sep, $2; sep = "." }' submodules/lua/lua.h)"
+        [ "$have" = "$want" ] || { echo "cores/$ruleset/submodules/lua is Lua $have, but the core's build wants $want" >&2; exit 1; }
+        if [ "$(readlink "lib/lua-$want/src" || true)" != ../../submodules/lua ]; then
+            rm -rf "lib/lua-$want"
+            mkdir -p "lib/lua-$want"
+            ln -s ../../submodules/lua "lib/lua-$want/src"
+        fi
     fi
     # several targets each build makedefs if it's missing, and overwrite it and hacklib.a under each other
     make CROSS_TO_WASM=1 makedefs
