@@ -1,8 +1,9 @@
-// Long recorded games that replay exactly on every build. GOLDEN=write pnpm test golden
-// records each game in GAMES that has no file yet.
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+// Long recorded games, in a folder for each ruleset, that replay exactly on every build of its core.
+// GOLDEN=write pnpm test golden records each game in GAMES that has no file yet.
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "vitest";
+import { isRuleset, type Ruleset } from "../../src/port/rulesets";
 import { replayRecording, Session, type SessionOptions } from "./harness";
 
 const DIR = resolve(__dirname, "golden");
@@ -79,9 +80,10 @@ async function record(options: SessionOptions, seed: number): Promise<string> {
   return third.recording!;
 }
 
-const GAMES: { file: string; options: SessionOptions; seed: number }[] = [
-  { file: "valkyrie.txt", options: { pageSeed: 1000, seedsVary: true, options: "time" }, seed: 1 },
+const GAMES: { ruleset: Ruleset; file: string; options: SessionOptions; seed: number }[] = [
+  { ruleset: "nethack-5.0.0", file: "valkyrie.txt", options: { pageSeed: 1000, seedsVary: true, options: "time" }, seed: 1 },
   {
+    ruleset: "nethack-5.0.0",
     file: "archeologist.txt",
     options: { pageSeed: 2000, seedsVary: true, character: "role:Archeologist,race:dwarf,gender:male,align:lawful", options: "time" },
     seed: 7,
@@ -91,13 +93,17 @@ const GAMES: { file: string; options: SessionOptions; seed: number }[] = [
 if (process.env.GOLDEN === "write")
   test("record the new golden games", async () => {
     for (const game of GAMES) {
-      const file = resolve(DIR, game.file);
-      if (!existsSync(file)) writeFileSync(file, await record(game.options, game.seed));
+      const dir = resolve(DIR, game.ruleset);
+      const file = resolve(dir, game.file);
+      mkdirSync(dir, { recursive: true });
+      if (!existsSync(file)) writeFileSync(file, await record({ ...game.options, ruleset: game.ruleset }, game.seed));
     }
   }, 120000);
 
-for (const file of readdirSync(DIR).filter((f) => f.endsWith(".txt")))
-  test(`the golden game ${file} replays exactly`, async () => {
-    const replayed = await replayRecording(readFileSync(resolve(DIR, file), "utf8"));
-    expect(replayed.error).toBeNull();
-  }, 60000);
+for (const folder of readdirSync(DIR))
+  for (const file of readdirSync(resolve(DIR, folder)).filter((f) => f.endsWith(".txt")))
+    test(`the golden game ${folder}/${file} replays exactly`, async () => {
+      if (!isRuleset(folder)) throw new Error(`golden/${folder} is named for no ruleset this build has`);
+      const replayed = await replayRecording(readFileSync(resolve(DIR, folder, file), "utf8"), undefined, folder);
+      expect(replayed.error).toBeNull();
+    }, 60000);

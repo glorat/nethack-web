@@ -2736,7 +2736,7 @@ test("Settings switches between the painted and classic tiles, and the choice is
 test("an imported tile set is kept in the browser, used, and can be removed", async ({ page }) => {
   const name = `Imp${Date.now() % 100000}`;
   await startGame(page, name);
-  const classic = readFileSync("public/tiles/tiles16.bmp");
+  const classic = readFileSync("public/cores/nethack-5.0.0/tiles16.bmp");
   const icon = page.locator(".inv-icon").first();
   const importSets = async (files: { name: string; mimeType: string; buffer: Buffer }[]) => {
     const settings = await openSettings(page, "Display");
@@ -2773,7 +2773,7 @@ test("an imported tile set the browser can't read this time stays the saved choi
   const settings = await openSettings(page, "Display");
   const chooser = page.waitForEvent("filechooser");
   await settings.getByRole("button", { name: "Import Tile Set…" }).click();
-  await (await chooser).setFiles({ name: "mine.bmp", mimeType: "image/bmp", buffer: readFileSync("public/tiles/tiles16.bmp") });
+  await (await chooser).setFiles({ name: "mine.bmp", mimeType: "image/bmp", buffer: readFileSync("public/cores/nethack-5.0.0/tiles16.bmp") });
   await expect(page.locator(".inv-icon").first()).toHaveCSS("background-image", /blob:/);
 
   await page.addInitScript(() => {
@@ -2801,7 +2801,7 @@ test("a tile set the browser won't keep is used until the page closes, and says 
   const settings = await openSettings(page, "Display");
   const chooser = page.waitForEvent("filechooser");
   await settings.getByRole("button", { name: "Import Tile Set…" }).click();
-  await (await chooser).setFiles({ name: "mine.bmp", mimeType: "image/bmp", buffer: readFileSync("public/tiles/tiles16.bmp") });
+  await (await chooser).setFiles({ name: "mine.bmp", mimeType: "image/bmp", buffer: readFileSync("public/cores/nethack-5.0.0/tiles16.bmp") });
   await expect(page.locator(".messages")).toContainText(/the tile set "mine\.bmp" will be gone when you close this page/);
   await expect(page.locator(".inv-icon").first()).toHaveCSS("background-image", /blob:/);
   await expect(settings.getByRole("radio", { name: "mine.bmp (until you close this page)" })).toBeChecked();
@@ -3321,7 +3321,7 @@ test("a finished game can be replayed from its end screen or its address, reload
 });
 
 test("a replay sent back from its end to before a save and a dig down plays on to the same end", async ({ page }) => {
-  const text = readFileSync("tests/headless/golden/archeologist.txt", "utf8");
+  const text = readFileSync("tests/headless/golden/nethack-5.0.0/archeologist.txt", "utf8");
   await page.addInitScript((recording) => localStorage.setItem("nethack.lastGame", recording), text);
   await page.goto("/offline/watch/");
   const bar = page.getByRole("toolbar", { name: "Replay" });

@@ -17,6 +17,8 @@ import { lastGame } from "../offline/last-game";
 import { offlineMode } from "../offline/ui/mode";
 import { downloadRecording, downloadText, lastTurnIn, linesIn, replayable } from "../port/recording";
 import { shadowWanted } from "../port/shadow";
+import { coreBase, coreFor } from "../port/cores";
+import { NEWEST_RULESET } from "../port/rulesets";
 import { onlineMode } from "../online/ui/mode";
 import SignInNote from "../online/ui/SignInNote.vue";
 import { watchedGame } from "../online/results";
@@ -129,6 +131,8 @@ const shadowing = !replay.value && shadowWanted();
 const notice = ref<string | null>(null);
 const setNotice = (text: string | null) => (notice.value = text);
 const mode: PageMode | null = replay.value ? null : PLACE.mode === "online" ? onlineMode(setNotice) : offlineMode(setNotice);
+/** The ruleset of the game shown: the one a replay's recording names, or the newest for a game played here. */
+const ruleset = computed(() => (replay.value?.text ? coreFor(replay.value.text) : NEWEST_RULESET));
 const gameLost = ref(false);
 let unseen = !!mode?.dropsUnseenKeys;
 const state = shallowRef(initialState());
@@ -137,6 +141,7 @@ const { sheet, tileSet, imported, setTileSet, importTileSets, removeTileSet } = 
   say,
   broken: (error) => (state.value = { ...state.value, error }),
   tileFile: () => state.value.tileFile,
+  ruleset: () => ruleset.value,
 });
 // shown only once the wait is long enough to notice, so a quick return doesn't flash it
 const comingBackShown = ref(false);
@@ -486,11 +491,10 @@ const start = async (name: string) => {
   wakeBeep();
   wakeSounds();
   playing.value = true;
-  const assetBase = new URL(import.meta.env.BASE_URL, location.href).href;
   const options = `name:${name}`;
   const config = configFile(`${BASE_OPTIONS}${ascii.value ? ",ascii_map" : ""}`, savedOptions());
   if (!mode) return;
-  const started = await mode.start({ name, assetBase, options, config, shadowed: shadowing });
+  const started = await mode.start({ name, ruleset: ruleset.value, assetBase: coreBase(ruleset.value), options, config, shadowed: shadowing });
   if (started) client.start(started);
 };
 
@@ -515,7 +519,7 @@ watch(
             : Promise.resolve(undefined);
         const follow = r.follow;
         void bones.then((given) => {
-          client.replay(new URL(import.meta.env.BASE_URL, location.href).href, replaySpeed.value);
+          client.replay(ruleset.value, replaySpeed.value);
           if (text) client.replayLines(text.replace(/\n$/, "").split("\n"), given);
           if (watched && follow !== undefined)
             followGame(watched, follow, text).catch((e: unknown) => {
@@ -532,7 +536,7 @@ watch(
     const name = playerName(new URLSearchParams(location.search).get("name") ?? savedName(PLACE.mode));
     if (!name) location.replace(LANDING_PATH);
     else if (loaded && !playing.value) {
-      if (shadowing) shadow = new ShadowClient(new URL(import.meta.env.BASE_URL, location.href).href, (s) => (shadowStatus.value = s));
+      if (shadowing) shadow = new ShadowClient(ruleset.value, (s) => (shadowStatus.value = s));
       void start(name);
     }
   },

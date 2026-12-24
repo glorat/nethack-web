@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { DISCORD_URL } from "../../port/community";
 import { newsAddress } from "../../port/modes";
+import { NEWEST_RULESET } from "../../port/rulesets";
 
 defineProps<{ online: boolean }>();
-const version = __NETHACK_VERSION__;
+const version = __CORES__[NEWEST_RULESET].version;
 const base = import.meta.env.BASE_URL;
 </script>
 

@@ -6,7 +6,7 @@ Only read and report: don't edit, commit or push.
 
 ## Steps
 
-1. Read `CLAUDE.md` and `CONTRIBUTING.md`, then the pull request's description (`gh pr view <number>`) and its change (`gh pr diff <number>`, or `git diff origin/main...` on its branch). Read whatever else the change touches or depends on, such as the core's source in `nethack/` for anything that mirrors it.
+1. Read `CLAUDE.md` and `CONTRIBUTING.md`, then the pull request's description (`gh pr view <number>`) and its change (`gh pr diff <number>`, or `git diff origin/main...` on its branch). Read whatever else the change touches or depends on, such as the core's source in `cores/<ruleset>/` for anything that mirrors it.
 2. Check what the change does, as below, and write the findings.
 3. Fill in the test table below for every test the change adds or changes. Don't skip it, and don't summarise it.
 

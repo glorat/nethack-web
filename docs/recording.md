@@ -61,7 +61,7 @@ The server's replay ends a game at its first wait with the game over, as at the 
 
 The sum on each `T` covers the main random generator and the hero's position, so a game that goes differently stops within a turn or so. A `=` also compares the figures on the status line (HP, AC, attributes, gold, turn and so on) by name, leaving out wording, glyph numbers and any field one side lacks. A difference elsewhere, such as a stored value no roll has used yet, shows once it reaches one of these.
 
-`tests/headless/golden/` holds long recorded games that every test run replays exactly. To add one, add it to `GAMES` in `tests/headless/golden.test.ts` and run `GOLDEN=write pnpm test golden`, which records each game that has no file yet.
+`tests/headless/golden/<ruleset>/` holds long recorded games that every test run replays exactly, each on its own ruleset's core. To add one, add it to `GAMES` in `tests/headless/golden.test.ts` and run `GOLDEN=write pnpm test golden`, which records each game that has no file yet.
 
 ## Bones
 

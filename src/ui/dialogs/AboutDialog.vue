@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from "vue";
+import { NEWEST_RULESET } from "../../port/rulesets";
 
 const emit = defineEmits<{ close: [] }>();
 
-const version = __NETHACK_VERSION__;
+const version = __CORES__[NEWEST_RULESET].version;
 const base = import.meta.env.BASE_URL;
 // the game doesn't hear keys while this is open; Escape or Return closes it
 const onKey = (e: KeyboardEvent) => {

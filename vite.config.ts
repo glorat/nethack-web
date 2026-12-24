@@ -3,10 +3,12 @@ import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import vue from "@vitejs/plugin-vue";
 import { parse as parseYaml } from "yaml";
 import { type Head, pageHeads } from "./src/port/site-pages";
+import { NEWEST_RULESET, RULESETS, type Ruleset } from "./src/port/rulesets";
 import { DEFAULT_TILE_SET, TILE_SETS } from "./src/port/tilesets";
 import { type BundledPackage, thirdPartyNotices, unshippable } from "./scripts/third-party-notices";
 
@@ -20,7 +22,10 @@ function publicFiles(dir: string): string[] {
 }
 
 /** Few players use these, so the worker keeps each once it's used rather than fetching them all in advance. */
-const ON_USE = [...TILE_SETS.filter((s) => s !== DEFAULT_TILE_SET).map((s) => `tiles/${s.file}`), "fonts/JuliaMono-Regular.ttf"];
+const ON_USE = [
+  ...TILE_SETS.filter((s) => s !== DEFAULT_TILE_SET).flatMap((s) => (s.core ? RULESETS.map((r) => `cores/${r}/${s.file}`) : [`tiles/${s.file}`])),
+  "fonts/JuliaMono-Regular.ttf",
+];
 /** And every sound, as a game plays few of them. */
 const onUse = (f: string) => ON_USE.includes(f) || f.startsWith("sounds/");
 
@@ -157,16 +162,18 @@ function yamlData(): Plugin {
   };
 }
 
+const coreFile = (ruleset: Ruleset, path: string) => readFileSync(new URL(`./cores/${ruleset}/${path}`, import.meta.url), "utf8");
+
 /** "5.0.0", from the core's patchlevel.h. */
-function nethackVersion(): string {
-  const header = readFileSync(new URL("./nethack/include/patchlevel.h", import.meta.url), "utf8");
+function nethackVersion(ruleset: Ruleset): string {
+  const header = coreFile(ruleset, "include/patchlevel.h");
   const level = (name: string) => header.match(new RegExp(`#define ${name} (\\d+)`))?.[1] ?? "0";
   return [level("VERSION_MAJOR"), level("VERSION_MINOR"), level("PATCHLEVEL")].join(".");
 }
 
 /** The Guidebook's paragraph on each role and race, by the name it opens with ("Valkyries"), from "What is going on here?". */
 function guidebookCharacters(): [string, string][] {
-  const guidebook = readFileSync(new URL("./nethack/doc/Guidebook.mn", import.meta.url), "utf8");
+  const guidebook = coreFile(NEWEST_RULESET, "doc/Guidebook.mn");
   const section = guidebook.split(/^\.hn 1$/m).find((s) => s.startsWith("\nWhat is going on here?"));
   if (!section) throw new Error("the Guidebook has no \"What is going on here?\" section");
   return section.split(/^\.pg.*$/m).flatMap((paragraph): [string, string][] => {
@@ -175,9 +182,9 @@ function guidebookCharacters(): [string, string][] {
   });
 }
 
-function coreCommit(): string {
+function coreCommit(ruleset: Ruleset): string {
   try {
-    return execSync("git -C nethack rev-parse --short HEAD", { cwd: new URL(".", import.meta.url), encoding: "utf8" }).trim();
+    return execSync(`git -C cores/${ruleset} rev-parse --short HEAD`, { cwd: new URL(".", import.meta.url), encoding: "utf8" }).trim();
   } catch {
     return "unknown";
   }
@@ -219,11 +226,12 @@ function thirdPartyLicenses(): Plugin {
 
 export default defineConfig({
   define: {
-    __NETHACK_VERSION__: JSON.stringify(nethackVersion()),
-    __CORE_COMMIT__: JSON.stringify(coreCommit()),
+    __CORES__: JSON.stringify(Object.fromEntries(RULESETS.map((r) => [r, { version: nethackVersion(r), commit: coreCommit(r) }]))),
     __GUIDEBOOK_CHARACTERS__: JSON.stringify(guidebookCharacters()),
   },
   plugins: [vue(), yamlData(), shareFonts(), preloadFonts(), thirdPartyLicenses(), serviceWorker(), appCopies()],
+  // the core sources the front end and tests read, from the newest core
+  resolve: { alias: { "@newest-core": fileURLToPath(new URL(`./cores/${NEWEST_RULESET}`, import.meta.url)) } },
   worker: { format: "es" },
   // in production the site's Pages Functions put the server's public data here; in development, the emulator's
   server: { proxy: { "/v1/": { target: "http://127.0.0.1:5299", rewrite: (path) => `/demo-nethack/europe-west1/publicData${path}` } } },

@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { replayRecording, replayWatched } from "./harness";
 
 test("a watched replay stops at each answer, with the answer about to be given", async () => {
-  const text = readFileSync(resolve(__dirname, "golden/archeologist.txt"), "utf8");
+  const text = readFileSync(resolve(__dirname, "golden/nethack-5.0.0/archeologist.txt"), "utf8");
   const keys: number[] = [];
   let stops = 0;
   let last = "";
@@ -21,7 +21,7 @@ test("a watched replay stops at each answer, with the answer about to be given",
 }, 10_000);
 
 test("an error thrown by the watcher comes back as itself, not as the recording's", async () => {
-  const text = readFileSync(resolve(__dirname, "golden/archeologist.txt"), "utf8");
+  const text = readFileSync(resolve(__dirname, "golden/nethack-5.0.0/archeologist.txt"), "utf8");
   const oops = new Error("watcher failed");
   await expect(replayWatched(text, () => { throw oops; })).rejects.toBe(oops);
 });

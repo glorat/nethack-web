@@ -2,11 +2,12 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import type { FxEvent } from "../../src/port/fx";
 import { AD, EARSHOT, MODERN, MODERN_MESSAGE_SOUNDS, MODERN_PLACE_SOUNDS, SKILL } from "../../src/port/modern-sounds";
+import { NEWEST_RULESET } from "../../src/port/rulesets";
 import { SoundChooser, unpackNotes } from "../../src/port/sound-packs";
 
-const WAV = new URL("../../nethack/sound/wav/", import.meta.url);
+const WAV = new URL(`../../cores/${NEWEST_RULESET}/sound/wav/`, import.meta.url);
 const MODERN_FILES = new URL("../../public/sounds/modern/files.json", import.meta.url);
-const EFFECTS = [...readFileSync(new URL("../../nethack/include/seffects.h", import.meta.url), "utf8").matchAll(/seffect\((\w+)\)/g)].map((m) => m[1]);
+const EFFECTS = [...readFileSync(new URL(`../../cores/${NEWEST_RULESET}/include/seffects.h`, import.meta.url), "utf8").matchAll(/seffect\((\w+)\)/g)].map((m) => m[1]);
 
 const effect = (name: string, volume = 100): FxEvent => ({ kind: "sound_effect", turn: 1, effect: 1, volume, name });
 const achievement = (name: string): FxEvent => ({ kind: "sound_achievement", turn: 1, achievement: 0, sa2: 4, value: 2, name });
@@ -147,12 +148,12 @@ test("every sound Modern's pack names is one its files have", () => {
 });
 
 test("the skill and damage numbers are the core's", () => {
-  const skills = readFileSync(new URL("../../nethack/include/skills.h", import.meta.url), "utf8");
+  const skills = readFileSync(new URL(`../../cores/${NEWEST_RULESET}/include/skills.h`, import.meta.url), "utf8");
   for (const [name, n] of Object.entries(SKILL)) {
     const core = `P_${name.replace(/[A-Z]/g, (c) => `_${c}`).toUpperCase()}`;
     expect(skills, core).toMatch(new RegExp(`${core}\\s*=\\s*${n},`));
   }
-  const attacks = readFileSync(new URL("../../nethack/include/monattk.h", import.meta.url), "utf8");
+  const attacks = readFileSync(new URL(`../../cores/${NEWEST_RULESET}/include/monattk.h`, import.meta.url), "utf8");
   for (const [name, n] of Object.entries(AD)) expect(attacks).toMatch(new RegExp(`#define AD_${name.toUpperCase()} ${n}\\b`));
 });
 

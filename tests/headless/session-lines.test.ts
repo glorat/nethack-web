@@ -5,7 +5,7 @@ import { runInNewContext } from "node:vm";
 import { expect, test } from "vitest";
 import { type Line, parseLine, parseRecording } from "../../src/worker/replayer";
 
-const golden = (name: string) => readFileSync(resolve(__dirname, `golden/${name}.txt`), "utf8");
+const golden = (name: string) => readFileSync(resolve(__dirname, `golden/nethack-5.0.0/${name}.txt`), "utf8");
 const head = '1 nhrec 1\n2 session new 2026-01-26T12:00:00.000Z tz=+00:00\n3 opt "name:A"\n4 rc ""\n5 alone 1\n';
 
 /** Each session's lines as parsing every line up front gives them. */

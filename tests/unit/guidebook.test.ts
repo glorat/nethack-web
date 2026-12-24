@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import roleC from "../../nethack/src/role.c?raw";
+import roleC from "@newest-core/src/role.c?raw";
 import { guidebookMatches, guidebookText } from "../../src/port/guidebook";
 
 const roles = [...roleC.matchAll(/^ {4}\{ \{ "([A-Za-z]+)", (?:0|"[A-Za-z]+") \},/gm)].map((m) => m[1]!);

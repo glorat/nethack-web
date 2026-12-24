@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
+import { NEWEST_RULESET } from "../../src/port/rulesets";
 import { ROOM, TILE_NAMES, TILES, type TileName } from "../../src/port/scene";
 
 /** Every tile's name in tile2bmp's order, as the sheets are drawn. */
 function sheetOrder(): string[] {
   return ["monsters", "objects", "other"].flatMap((file) =>
-    [...readFileSync(new URL(`../../nethack/win/share/${file}.txt`, import.meta.url), "utf8").matchAll(/^# tile \d+ \((.*)\)$/gm)].map((m) => m[1]),
+    [...readFileSync(new URL(`../../cores/${NEWEST_RULESET}/win/share/${file}.txt`, import.meta.url), "utf8").matchAll(/^# tile \d+ \((.*)\)$/gm)].map((m) => m[1]),
   );
 }
 
