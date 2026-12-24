@@ -62,7 +62,7 @@ export function onlineMode(notice: (text: ServerNotice) => void): PageMode {
       waiting = true;
       show();
       const opened = await session
-        .open({ name: game.name, utcOffset, options: game.options, config: game.config, build }, { game: params.get("game") ?? undefined, fresh: params.has("new") })
+        .open({ name: game.name, ruleset: game.ruleset, utcOffset, options: game.options, config: game.config, build }, { game: params.get("game") ?? undefined, fresh: params.has("new") })
         .catch((e) => {
           console.warn("the server refused the game", e);
           return null;
@@ -75,6 +75,7 @@ export function onlineMode(notice: (text: ServerNotice) => void): PageMode {
       }
       // a reload comes back to this game, not to whichever is latest
       params.set("game", opened.game);
+      params.set("ruleset", opened.ruleset);
       params.delete("new");
       history.replaceState(history.state, "", `${location.pathname}?${params}`);
       document.documentElement.dataset.serverGame = opened.game;
@@ -93,7 +94,7 @@ export function onlineMode(notice: (text: ServerNotice) => void): PageMode {
         show();
       });
       return {
-        ruleset: game.ruleset,
+        ruleset: opened.ruleset,
         options: opened.options,
         config: opened.config,
         shadowed: game.shadowed,

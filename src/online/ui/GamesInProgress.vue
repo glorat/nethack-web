@@ -1,10 +1,12 @@
 <!-- The player's online games still in flight, the latest played first. -->
 <script setup lang="ts">
 import { computed } from "vue";
+import { rulesetLabel, rulesetsShown } from "../../port/ruleset-choice";
 import { type GameSummary, onlineAddress } from "../session";
 
 const props = defineProps<{ games: GameSummary[] }>();
 
+const on = (g: GameSummary) => (rulesetsShown ? `, ${rulesetLabel(g.ruleset)}` : "");
 const playedOn = (at: number) => new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 const sorted = computed(() => [...props.games].sort((a, b) => b.lastPlayedAt - a.lastPlayedAt));
 </script>
@@ -15,8 +17,8 @@ const sorted = computed(() => [...props.games].sort((a, b) => b.lastPlayedAt - a
     <ol class="device-scores in-progress">
       <li v-for="g in sorted" :key="g.game">
         <strong>{{ g.name }}</strong>
-        <small>Last played {{ playedOn(g.lastPlayedAt) }}</small>
-        <a :href="onlineAddress(g.name, g.game)" :aria-label="`Continue ${g.name}, last played ${playedOn(g.lastPlayedAt)}`">Continue</a>
+        <small>Last played {{ playedOn(g.lastPlayedAt) }}{{ on(g) }}</small>
+        <a :href="onlineAddress(g.name, g)" :aria-label="`Continue ${g.name}${on(g)}, last played ${playedOn(g.lastPlayedAt)}`">Continue</a>
       </li>
     </ol>
   </section>

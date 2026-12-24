@@ -1,14 +1,16 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { appCheckRefused, onlineAddress, type OnlineDeps, type OnlineGame, OnlineSession } from "../../src/online/session";
+import { appCheckRefused, loadGames, onlineAddress, type OnlineDeps, OnlineSession } from "../../src/online/session";
 import { lastTurnIn, linesIn, replayable, turnBefore } from "../../src/port/recording";
-import { RULESETS } from "../../src/port/rulesets";
+import { LEGACY_RULESET, NEWEST_RULESET, RULESETS } from "../../src/port/rulesets";
 
-const START = { name: "Agnes", utcOffset: 3600, options: "name:Agnes", config: "rc", build: { version: "5.0.0", core: "abc" } };
-const inFlight = (recording: string, game = "old"): OnlineGame => ({ game, utcOffset: 0, options: "o", config: "c", recording, now: 4000 });
+const START = { name: "Agnes", ruleset: NEWEST_RULESET, utcOffset: 3600, options: "name:Agnes", config: "rc", build: { version: "5.0.0", core: "abc" } };
+type Resumed = Awaited<ReturnType<OnlineDeps["resumeGame"]>>;
+const inFlight = (recording: string, game = "old", ruleset?: string): NonNullable<Resumed> => ({ game, utcOffset: 0, options: "o", config: "c", recording, now: 4000, ...(ruleset ? { ruleset } : {}) });
 
 let starts: number;
 let resumes: { game?: string; name: string }[];
-let found: OnlineGame | null;
+let found: Resumed;
+let started: Parameters<OnlineDeps["startGame"]>[0][];
 let asks: { game: string; turn: number; inject?: boolean; sentAt: number }[];
 let down: number;
 let refuse: string | null;
@@ -30,6 +32,7 @@ const deps = (): OnlineDeps => ({
   async startGame(input) {
     fail();
     starts++;
+    started.push(input);
     return { game: `game-${starts}`, utcOffset: input.utcOffset, options: input.options, config: input.config, now: 4000 };
   },
   async resumeGame(input) {
@@ -68,6 +71,7 @@ beforeEach(() => {
   starts = 0;
   resumes = [];
   found = null;
+  started = [];
   asks = [];
   down = 0;
   refuse = null;
@@ -82,15 +86,35 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test("with no game in flight, a new one starts from nothing", async () => {
+test("with no game in flight, a new one starts from nothing, on the ruleset asked for", async () => {
   const game = await new OnlineSession(deps()).open(START, {});
-  expect(game).toMatchObject({ game: "game-1", recording: "" });
+  expect(game).toMatchObject({ game: "game-1", recording: "", ruleset: START.ruleset });
+  expect(started[0]).toMatchObject({ ruleset: START.ruleset });
 });
 
-test("a game in flight comes back with its recording, rather than another starting", async () => {
-  found = inFlight("1 T 3 abcd\n");
+test("a game in flight comes back with its recording, on its own ruleset, rather than another starting", async () => {
+  found = inFlight("1 T 3 abcd\n", "old", LEGACY_RULESET);
   expect(await new OnlineSession(deps()).open(START, {})).toEqual(found);
   expect(starts).toBe(0);
+});
+
+test("a game the server names no ruleset for is on the one games had before there were others", async () => {
+  found = inFlight("1 T 3 abcd\n");
+  expect(await new OnlineSession(deps()).open(START, {})).toMatchObject({ ruleset: LEGACY_RULESET });
+});
+
+test("a game on a ruleset this page can't play doesn't come back on another", async () => {
+  found = inFlight("1 T 3 abcd\n", "old", "nethack-9.9.9");
+  await expect(new OnlineSession(deps()).open(START, {})).rejects.toThrow(/nethack-9\.9\.9/);
+});
+
+test("the games to go back to are those this page can play, each on its ruleset", async () => {
+  const listed = { name: "A", startedAt: 1, lastPlayedAt: 2 };
+  const games = await loadGames({
+    now: () => 1,
+    listGames: async () => ({ games: [{ ...listed, game: "old" }, { ...listed, game: "named", ruleset: LEGACY_RULESET }, { ...listed, game: "newer", ruleset: "nethack-9.9.9" }] }),
+  });
+  expect(games.map((g) => [g.game, g.ruleset])).toEqual([["old", LEGACY_RULESET], ["named", LEGACY_RULESET]]);
 });
 
 test("the game asked for is the one asked about", async () => {
@@ -204,9 +228,9 @@ test("lines are counted by their ends", () => {
   expect(linesIn("a\nb\n")).toBe(2);
 });
 
-test("the address says which mode and which game", () => {
-  expect(onlineAddress("A b", "g1")).toBe("/online/play/?name=A+b&game=g1");
-  expect(onlineAddress("A")).toBe("/online/play/?name=A&new=");
+test("the address says which mode, which game, and what a new one is played on", () => {
+  expect(onlineAddress("A b", { game: "g1", ruleset: LEGACY_RULESET })).toBe(`/online/play/?name=A+b&ruleset=${LEGACY_RULESET}&game=g1`);
+  expect(onlineAddress("A", { ruleset: LEGACY_RULESET })).toBe(`/online/play/?name=A&ruleset=${LEGACY_RULESET}&new=`);
 });
 
 test.each([

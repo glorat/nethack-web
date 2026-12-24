@@ -4,7 +4,7 @@
 import { fromBase64, namedBones } from "../port/debug-package";
 import { homeAddress, playAddress } from "../port/modes";
 import { lastTurnIn } from "../port/recording";
-import { RULESETS } from "../port/rulesets";
+import { isRuleset, LEGACY_RULESET, RULESETS, type Ruleset } from "../port/rulesets";
 import type { SeedReply } from "../protocol";
 
 const RETRY_MS = 5000;
@@ -18,6 +18,8 @@ export interface Build {
 
 export interface GameStart {
   name: string;
+  /** What a new game is played on; a game coming back is on its own. */
+  ruleset: Ruleset;
   utcOffset: number;
   options: string;
   config: string;
@@ -26,6 +28,7 @@ export interface GameStart {
 
 export interface OnlineGame {
   game: string;
+  ruleset: Ruleset;
   utcOffset: number;
   options: string;
   config: string;
@@ -35,21 +38,25 @@ export interface OnlineGame {
   now: number;
 }
 
+/** A game as the server sends it back, naming its ruleset since servers knew of them. */
+type ServerGame = Omit<OnlineGame, "ruleset"> & { ruleset?: string };
+
 export interface GameSummary {
   game: string;
   name: string;
+  ruleset: Ruleset;
   startedAt: number;
   lastPlayedAt: number;
 }
 
 export interface OnlineDeps {
-  listGames(input: { sentAt: number }): Promise<{ games: GameSummary[] }>;
+  listGames(input: { sentAt: number }): Promise<{ games: (Omit<GameSummary, "ruleset"> & { ruleset?: string })[] }>;
   startGame(input: GameStart & { sentAt: number }): Promise<{ game: string; utcOffset: number; options: string; config: string; now: number }>;
   /**
    * The game named, or the player's latest unfinished one under this name; null if there isn't one. `rulesets` are
    * those this page can play: the server refuses a game on a ruleset not among them.
    */
-  resumeGame(input: { game?: string; name: string; build: Build; rulesets: string[]; sentAt: number }): Promise<OnlineGame | null>;
+  resumeGame(input: { game?: string; name: string; build: Build; rulesets: string[]; sentAt: number }): Promise<ServerGame | null>;
   seed(input: { game: string; turn: number; inject?: boolean; sentAt: number }): Promise<{ seed: number; now: number; validTurns: number; askAheadTurns: number }>;
   bones(input: { game: string; level: string; sentAt: number }): Promise<{ bones: string | null }>;
   bonesFile(input: { hash: string; sentAt: number }): Promise<{ bones: string } | null>;
@@ -71,7 +78,9 @@ export class OnlineSession {
   async open(start: GameStart, want: { game?: string; fresh?: boolean }): Promise<OnlineGame> {
     const { name, build } = start;
     const found = want.fresh ? null : await this.untilAnswered(() => this.deps.resumeGame({ ...(want.game ? { game: want.game } : {}), name, build, rulesets: [...RULESETS], sentAt: this.deps.now() }));
-    const game = found ?? { ...(await this.untilAnswered(() => this.deps.startGame({ ...start, sentAt: this.deps.now() }))), recording: "" };
+    const game = found
+      ? { ...found, ruleset: playable(found.ruleset) }
+      : { ...(await this.untilAnswered(() => this.deps.startGame({ ...start, sentAt: this.deps.now() }))), ruleset: start.ruleset, recording: "" };
     this.game = game.game;
     this.turn = lastTurnIn(game.recording) ?? 0;
     return game;
@@ -126,6 +135,13 @@ export class OnlineSession {
   }
 }
 
+/** The ruleset of a game the server sent back, which names none for a game from before rulesets. */
+function playable(ruleset: string | undefined): Ruleset {
+  const named = ruleset ?? LEGACY_RULESET;
+  if (!isRuleset(named)) throw new Error(`the game is played on ${named}, which this page can't play`);
+  return named;
+}
+
 /** App Check said no, as opposed to not being reached. The SDK won't ask again for a day after a 403 or 404; other answers it retries. */
 export function appCheckRefused(e: unknown): boolean {
   const { code, customData } = (e ?? {}) as { code?: string; customData?: { httpStatus?: unknown } };
@@ -138,15 +154,17 @@ export function refusedAddress(): string {
   return `${homeAddress("online")}?refused`;
 }
 
-/** An address for the online game page: a new game, or `game` to go back to one. */
-export function onlineAddress(name: string, game?: string): string {
-  const params = new URLSearchParams({ name });
-  if (game) params.set("game", game);
+/** An address for the online game page: a new game on a ruleset, or `game` to go back to one. */
+export function onlineAddress(name: string, to: { ruleset: Ruleset; game?: string }): string {
+  const params = new URLSearchParams({ name, ruleset: to.ruleset });
+  if (to.game) params.set("game", to.game);
   else params.set("new", "");
   return `${playAddress("online")}?${params}`;
 }
 
-/** The games a player can go back to; asking waits for no one, as the page can offer to try again. */
+/** The games a player can go back to on this page; asking waits for no one, as the page can offer to try again. */
 export function loadGames(deps: Pick<OnlineDeps, "listGames" | "now">): Promise<GameSummary[]> {
-  return deps.listGames({ sentAt: deps.now() }).then((answer) => answer.games);
+  return deps.listGames({ sentAt: deps.now() }).then((answer) =>
+    answer.games.flatMap(({ ruleset = LEGACY_RULESET, ...game }) => (isRuleset(ruleset) ? [{ ...game, ruleset }] : [])),
+  );
 }

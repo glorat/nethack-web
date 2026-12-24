@@ -1,6 +1,7 @@
 <!-- Where an online game starts: the player's games still in flight, or a new one. -->
 <script setup lang="ts">
 import { onMounted, ref, watch } from "vue";
+import { chosenRuleset, rulesetLabel, rulesetsShown } from "../../port/ruleset-choice";
 import { listOnlineGames, loadProfile } from "../server/api";
 import { type GameSummary, onlineAddress } from "../session";
 
@@ -34,7 +35,8 @@ const panel = ref<HTMLDivElement | null>(null);
 const focus = () => panel.value?.focus();
 onMounted(focus);
 watch([games, failed], focus, { flush: "post" });
-const start = () => location.assign(onlineAddress(props.name));
+const start = () => location.assign(onlineAddress(props.name, { ruleset: chosenRuleset() }));
+const on = (g: GameSummary) => (rulesetsShown ? `, ${rulesetLabel(g.ruleset)}` : "");
 </script>
 
 <template>
@@ -52,7 +54,7 @@ const start = () => location.assign(onlineAddress(props.name));
       <h2>Your games in progress</h2>
       <ul class="online-games">
         <li v-for="g in games" :key="g.game">
-          <a :href="onlineAddress(g.name, g.game)"><strong>{{ g.name }}</strong><small>Last played {{ playedOn(g.lastPlayedAt) }}</small></a>
+          <a :href="onlineAddress(g.name, g)"><strong>{{ g.name }}</strong><small>Last played {{ playedOn(g.lastPlayedAt) }}{{ on(g) }}</small></a>
         </li>
       </ul>
     </template>
