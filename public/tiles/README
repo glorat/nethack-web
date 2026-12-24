@@ -5,10 +5,10 @@ c3ddf07e99b2d9ddfb9077f405f80dfec0480362.
 Copyright (c) 2026 Kevin Tam (glorat, https://github.com/glorat)
 
 Derived from the NetHack tiles and distributed under the NetHack General
-Public License (see nethack/dat/license).
+Public License (see any core's dat/license, such as cores/nethack-5.0.0/dat/license).
 
-tiles16.bmp: the classic tiles, which scripts/build-wasm.sh draws from the
-core's win/share/*.txt with its tile2bmp tool.
+The classic tiles aren't here: scripts/build-wasm.sh draws each core's own from
+its win/share/*.txt with its tile2bmp tool, into public/cores/<ruleset>/tiles16.bmp.
 
 geoduck15x25.bmp: Geoduck's WinHack Tile Set, version 7 for NetHack 5.0.0,
 by Robert M. Cook (Geoduck).
