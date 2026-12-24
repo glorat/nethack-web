@@ -364,7 +364,7 @@ test("a game with no recording of its start asks, and one saved without one stil
 
   await left.send("S");
   const restored = await (await Session.start({ saves: without(left.saves()) })).skipText();
-  expect(restored.recorded.some((l) => / session unrecorded /.test(l))).toBe(true);
+  expect(restored.recorded.slice(0, 3).map((l) => l.replace(/^\d+ /, "").split(" ").slice(0, 2).join(" "))).toEqual(["nhrec 1", "ruleset nethack-5.0.0", "session unrecorded"]);
   expect(restored.messages.some((t) => /welcome back/i.test(t))).toBe(true);
 });
 

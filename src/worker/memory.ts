@@ -69,6 +69,8 @@ export interface NetHackModule {
   _nhweb_dungeon_level(): number;
   _nhweb_rogue_level(): number;
   _main(argc: number, argv: number): number;
+  /** The ruleset whose core this is, which whatever loaded its files gave it. */
+  ruleset: string;
   ENV: Record<string, string>;
   FS: EmscriptenFS;
   IDBFS: unknown;

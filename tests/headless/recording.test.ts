@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { Session } from "./harness";
+import { CORES, Session } from "./harness";
 
 /** The lines without their times. */
 const bare = (lines: string[]) => lines.map((l) => l.replace(/^\d+ /, ""));
@@ -22,7 +22,7 @@ test("a new game is recorded from its start, each line with its time, and kept n
   await g.send("s");
 
   const lines = bare(g.recorded);
-  expect(lines.slice(0, 2)).toEqual(["nhrec 1", expect.stringMatching(/^session new \d{4}-\d\d-\d\dT[\d:.]+Z tz=\+11:00$/)]);
+  expect(lines.slice(0, 3)).toEqual(["nhrec 1", "ruleset nethack-5.0.0", expect.stringMatching(/^session new \d{4}-\d\d-\d\dT[\d:.]+Z tz=\+11:00$/)]);
   expect(lines.some((l) => /^opt ".*name:Tester.*"$/.test(l))).toBe(true);
   expect(lines).toContain("alone 1");
   expect(lines).toContain("seed 5");
@@ -34,6 +34,14 @@ test("a new game is recorded from its start, each line with its time, and kept n
   const now = Date.now() / 1000;
   expect(g.recorded.every((l) => Math.abs(Number(l.split(" ")[0]) - now) < 60)).toBe(true);
   expect(file(g)).toBe(g.recorded.map((l) => `${l}\n`).join(""));
+});
+
+test.each(CORES)("a game on the %s core names that core's ruleset, once, before its first session", async (ruleset) => {
+  const g = await (await Session.start({ ruleset, pageSeed: 5 })).skipText();
+  await g.send("s");
+  const lines = bare(g.recorded);
+  expect(lines.filter((l) => l.startsWith("ruleset "))).toEqual([`ruleset ${ruleset}`]);
+  expect(lines[1]).toBe(`ruleset ${ruleset}`);
 });
 
 test("each turn's time is written once, before the command that starts it", async () => {
@@ -86,7 +94,7 @@ test("a new game started over an old one leaves out the answer that destroyed it
   await next.yn("y");
   await next.skipText();
   const lines = bare(next.recorded);
-  expect(lines[1]).toMatch(/^session new /);
+  expect(lines[2]).toMatch(/^session new /);
   expect(lines.filter((l) => l.startsWith("y "))).toEqual([]);
 });
 

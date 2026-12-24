@@ -11,7 +11,6 @@ import { type Dying, dyingFor } from "../../src/port/dying";
 import { type Motion, motionsFor } from "../../src/port/motion";
 import { type Walk, walksFor } from "../../src/port/walk";
 import { BonesDb } from "../../src/offline/bones";
-import { rulesetOf } from "../../src/port/recording";
 import { LEGACY_RULESET, type Ruleset } from "../../src/port/rulesets";
 import { Recorder } from "../../src/worker/recorder";
 import { type BootCore, bootOn, never, replay, ReplayError, type ReplayedEvent, saveFiles, writeSaveFiles } from "../../src/worker/replayer";
@@ -32,19 +31,6 @@ export type CoreName = Ruleset | (string & {});
 export const CORES: CoreName[] = readdirSync(resolve(ROOT, "cores"), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
-
-/** A recording naming the core it was played on, as the recorder will once a page can play more than one. */
-function naming(text: string, core: CoreName): string {
-  if (core === LEGACY_RULESET || rulesetOf(text) !== LEGACY_RULESET) return text;
-  return text.replace(/^(\d+) nhrec 1\n/, (head, time: string) => `${head}${time} ruleset ${core}\n`);
-}
-
-/** A batch of a recording's lines, naming the core as `naming` does if it starts the recording. */
-function namingLines(lines: string[], core: CoreName): string[] {
-  const start = /^(\d+) nhrec 1$/.exec(lines[0] ?? "");
-  if (core === LEGACY_RULESET || !start || / ruleset /.test(lines[1] ?? "")) return lines;
-  return [lines[0], `${start[1]} ruleset ${core}`, ...lines.slice(1)];
-}
 
 /** A file of a core, as build:wasm leaves it. */
 const coreFile = (core: CoreName, file: string) => resolve(ROOT, "public/cores", core, file);
@@ -223,6 +209,7 @@ export class Session {
     const ruleset = options.ruleset ?? LEGACY_RULESET;
     const { default: createModule } = await import(pathToFileURL(coreFile(ruleset, "nethack.js")).href);
     const m: Module = await createModule({
+      ruleset,
       noInitialRun: true,
       wasmBinary: readFileSync(coreFile(ruleset, "nethack.wasm")),
       print: (line: string) => this.output.push(line),
@@ -261,19 +248,17 @@ export class Session {
   }
 
   private recorder(options: SessionOptions, m: Module, nethackOptions: string, config: string): Recorder {
-    const core = options.ruleset ?? LEGACY_RULESET;
     return new Recorder(this.liveHost ??= this.host(options), m, {
       options: nethackOptions,
       config,
-      stream: (streamed, atPrompt, over) => {
-        const lines = namingLines(streamed, core);
+      stream: (lines, atPrompt, over) => {
         this.recorded.push(...lines);
         this.batches.push({ lines, atPrompt, over });
       },
-      before: (text) => (this.before = naming(text, core)),
+      before: (text) => (this.before = text),
       shadowed: options.shadowed,
-      finished: (text) => (this.recording = naming(text, core)),
-      saved: (text) => (this.saved = { text: naming(text, core), files: this.saves() }),
+      finished: (text) => (this.recording = text),
+      saved: (text) => (this.saved = { text, files: this.saves() }),
       resume: options.resume !== false && this.resumeFailure === null ? (text, name) => this.resume(options, text, name) : undefined,
     });
   }
@@ -301,7 +286,7 @@ export class Session {
   private async resume(options: SessionOptions, text: string, name: string): Promise<boolean> {
     const db = new BonesDb(this.m.FS);
     try {
-      await resumeUnseen(naming(text, options.ruleset ?? LEGACY_RULESET), {
+      await resumeUnseen(text, {
         boot: async () => (await headlessBoot(options.ruleset))(() => true),
         bones: (hash) => db.get(hash),
         load: (session, stopped) => this.load(options, session.options, session.config, this.persisted, stopped),
@@ -566,6 +551,7 @@ export async function headlessBoot(ruleset: CoreName = LEGACY_RULESET): Promise<
       let host: ReturnType<typeof makeHost> | null = null;
       const printed: string[] = [];
       const m: Module = await createModule({
+        ruleset,
         noInitialRun: true,
         wasmBinary: readFileSync(coreFile(ruleset, "nethack.wasm")),
         print: (line: string) => printed.push(line),
@@ -611,7 +597,7 @@ export async function replayCore(text: string, ruleset: CoreName = LEGACY_RULESE
   let error: ReplayError | null = null;
   try {
     await replay(
-      naming(text, ruleset),
+      text,
       bootOn(boot.ruleset, (session, files, makeHost) =>
         boot(session, files, (m) => {
           core = m;
