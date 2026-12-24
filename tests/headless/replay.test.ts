@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { replayCore, replayRecording, Session } from "./harness";
+import { CORES, replayCore, replayRecording, Session } from "./harness";
 import { sameCheck } from "../../src/worker/replayer";
 import { lastTurnIn } from "../../src/port/recording";
 
@@ -238,13 +238,13 @@ test("a replay on another build goes by its checks, not the bytes of its files",
   expect((await replayRecording(g.recording!.replace(/^(\d+ lv) \S+$/gm, `$1 ${"0".repeat(16)}`))).error).toBeNull();
 });
 
-test("a replay leaves the game's files byte for byte as the game did", async () => {
-  const g = await (await Session.start({ pageSeed: 7, seedsVary: true, options: "time" })).skipText();
+test.each(CORES)("a replay on the %s core leaves the game's files byte for byte as the game did", async (ruleset) => {
+  const g = await (await Session.start({ ruleset, pageSeed: 7, seedsVary: true, options: "time" })).skipText();
   await play(g);
   await g.send("s".repeat(10));
   const text = [...g.persisted].filter(([k]) => k.startsWith("replay/")).map(([, v]) => new TextDecoder().decode(v)).join("");
 
-  const { files, error } = await replayCore(text);
+  const { files, error } = await replayCore(text, ruleset);
   expect(error).toBeNull();
   const game = [...g.persisted.keys()].filter((k) => k.startsWith("0Tester"));
   expect(game.length).toBeGreaterThan(1);
@@ -252,8 +252,8 @@ test("a replay leaves the game's files byte for byte as the game did", async () 
   expect(differing).toEqual([]);
 });
 
-test("hovering over the map during a game leaves the replay byte for byte the same", async () => {
-  const g = await (await Session.start({ pageSeed: 7, seedsVary: true, options: "time" })).skipText();
+test.each(CORES)("hovering over the map during a game on the %s core leaves the replay byte for byte the same", async (ruleset) => {
+  const g = await (await Session.start({ ruleset, pageSeed: 7, seedsVary: true, options: "time" })).skipText();
   await play(g);
   for (let x = 1; x < 79; x += 3) for (let y = 1; y < 20; y += 3) g.describe(x, y);
   await g.send("s".repeat(25));
@@ -261,7 +261,7 @@ test("hovering over the map during a game leaves the replay byte for byte the sa
   await g.send("s".repeat(25));
   const text = [...g.persisted].filter(([k]) => k.startsWith("replay/")).map(([, v]) => new TextDecoder().decode(v)).join("");
 
-  const { files, error } = await replayCore(text);
+  const { files, error } = await replayCore(text, ruleset);
   expect(error).toBeNull();
   const game = [...g.persisted.keys()].filter((k) => k.startsWith("0Tester"));
   expect(game.filter((k) => Buffer.compare(Buffer.from(g.persisted.get(k)!), Buffer.from(files.get(k) ?? new Uint8Array())) !== 0)).toEqual([]);

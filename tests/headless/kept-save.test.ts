@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { gameFiles } from "../../src/online/kept-save";
-import { replayCore, Session } from "./harness";
+import { CORES, replayCore, Session } from "./harness";
 
 async function settle(g: Session) {
   while (g.prompt && g.prompt.kind !== "poskey" && !g.ended) {
@@ -38,24 +38,27 @@ function serverSeeds(base: number) {
   };
 }
 
-for (const [seed, wizard] of [
+const GAMES = [
   [11, false],
   [12, false],
   [21, true],
-] as const) {
-  test(`a game's save, kept as it's saved, is the one replaying its recording makes${wizard ? ", over several levels" : ""}`, async () => {
-    const g = await (await Session.start({ seeds: serverSeeds(seed), wizard, options: "time" })).skipText();
-    await play(g, seed, wizard);
-    expect(g.ended).toBe(false);
-    await g.send("S");
-    await settle(g);
-    const { text, files } = g.saved!;
-    expect(text).toMatch(/\d+ end save\n$/);
+] as const;
 
-    const replayed = await replayCore(text);
-    expect(replayed.error).toBeNull();
-    const kept = gameFiles(files);
-    expect([...kept.keys()].some((f) => /^\d+/.test(f))).toBe(true);
-    expect(kept).toEqual(gameFiles(replayed.files));
-  }, 60000);
-}
+for (const ruleset of CORES)
+  for (const [seed, wizard] of GAMES) {
+    test(`a game's save on the ${ruleset} core, kept as it's saved, is the one replaying its recording makes${wizard ? ", over several levels" : ""}`, async () => {
+      const g = await (await Session.start({ ruleset, seeds: serverSeeds(seed), wizard, options: "time" })).skipText();
+      await play(g, seed, wizard);
+      expect(g.ended).toBe(false);
+      await g.send("S");
+      await settle(g);
+      const { text, files } = g.saved!;
+      expect(text).toMatch(/\d+ end save\n$/);
+
+      const replayed = await replayCore(text, ruleset);
+      expect(replayed.error).toBeNull();
+      const kept = gameFiles(files);
+      expect([...kept.keys()].some((f) => /^\d+/.test(f))).toBe(true);
+      expect(kept).toEqual(gameFiles(replayed.files));
+    }, 60000);
+  }
