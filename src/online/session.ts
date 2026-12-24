@@ -4,6 +4,7 @@
 import { fromBase64, namedBones } from "../port/debug-package";
 import { homeAddress, playAddress } from "../port/modes";
 import { lastTurnIn } from "../port/recording";
+import { RULESETS } from "../port/rulesets";
 import type { SeedReply } from "../protocol";
 
 const RETRY_MS = 5000;
@@ -45,7 +46,8 @@ export interface OnlineDeps {
   listGames(input: { sentAt: number }): Promise<{ games: GameSummary[] }>;
   startGame(input: GameStart & { sentAt: number }): Promise<{ game: string; utcOffset: number; options: string; config: string; now: number }>;
   /** The game named, or the player's latest unfinished one under this name; null if there isn't one. */
-  resumeGame(input: { game?: string; name: string; build: Build; sentAt: number }): Promise<OnlineGame | null>;
+  /** `rulesets` are those this page can play; the server refuses a game whose recording this page can't. */
+  resumeGame(input: { game?: string; name: string; build: Build; rulesets: string[]; sentAt: number }): Promise<OnlineGame | null>;
   seed(input: { game: string; turn: number; inject?: boolean; sentAt: number }): Promise<{ seed: number; now: number; validTurns: number; askAheadTurns: number }>;
   bones(input: { game: string; level: string; sentAt: number }): Promise<{ bones: string | null }>;
   bonesFile(input: { hash: string; sentAt: number }): Promise<{ bones: string } | null>;
@@ -66,7 +68,7 @@ export class OnlineSession {
   /** The game asked for, or the player's latest unfinished one, or if there's none or `fresh` is set, a new one. */
   async open(start: GameStart, want: { game?: string; fresh?: boolean }): Promise<OnlineGame> {
     const { name, build } = start;
-    const found = want.fresh ? null : await this.untilAnswered(() => this.deps.resumeGame({ ...(want.game ? { game: want.game } : {}), name, build, sentAt: this.deps.now() }));
+    const found = want.fresh ? null : await this.untilAnswered(() => this.deps.resumeGame({ ...(want.game ? { game: want.game } : {}), name, build, rulesets: [...RULESETS], sentAt: this.deps.now() }));
     const game = found ?? { ...(await this.untilAnswered(() => this.deps.startGame({ ...start, sentAt: this.deps.now() }))), recording: "" };
     this.game = game.game;
     this.turn = lastTurnIn(game.recording) ?? 0;

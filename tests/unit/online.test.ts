@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { appCheckRefused, onlineAddress, type OnlineDeps, type OnlineGame, OnlineSession } from "../../src/online/session";
 import { lastTurnIn, linesIn, replayable, turnBefore } from "../../src/port/recording";
+import { RULESETS } from "../../src/port/rulesets";
 
 const START = { name: "Agnes", utcOffset: 3600, options: "name:Agnes", config: "rc", build: { version: "5.0.0", core: "abc" } };
 const inFlight = (recording: string, game = "old"): OnlineGame => ({ game, utcOffset: 0, options: "o", config: "c", recording, now: 4000 });
@@ -95,6 +96,11 @@ test("a game in flight comes back with its recording, rather than another starti
 test("the game asked for is the one asked about", async () => {
   await opened({ game: "wanted" });
   expect(resumes[0]).toMatchObject({ game: "wanted", name: "Agnes" });
+});
+
+test("coming back says which rulesets this page can play, so the server can refuse a game it can't", async () => {
+  await opened();
+  expect(resumes[0]).toMatchObject({ rulesets: [...RULESETS] });
 });
 
 test("a new game always starts one, whatever's in flight", async () => {
