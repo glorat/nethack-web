@@ -4,8 +4,8 @@ import { computed, onBeforeUnmount, onMounted, ref, type Ref } from "vue";
 import type { GameMode } from "../../port/modes";
 import { playerName } from "../../port/name";
 import { PITCH } from "../../port/pitch";
-import { chooseRuleset, chosenRuleset, rulesetLabel, rulesetsShown } from "../../port/ruleset-choice";
-import { isRuleset, RULESETS } from "../../port/rulesets";
+import { OFFERED_RULESETS } from "../../port/offered-rulesets";
+import { chooseRuleset, chosenRuleset, isOffered, rulesetLabel, rulesetsShown } from "../../port/ruleset-choice";
 import { PLAY_ANYWAY_KEY, screenAdvice } from "../../port/screen-fit";
 import Keyed from "./Keyed.vue";
 import type { NameState } from "./name";
@@ -62,7 +62,7 @@ const submit = () => {
 const version = ref(chosenRuleset());
 const chooseVersion = (e: Event) => {
   const chosen = (e.target as HTMLSelectElement).value;
-  if (!isRuleset(chosen)) return;
+  if (!isOffered(chosen)) return;
   version.value = chosen;
   chooseRuleset(chosen);
 };
@@ -124,7 +124,7 @@ function useScreenAdvice() {
         <label v-if="rulesetsShown" class="start-version">
           Version
           <select :value="version" @change="chooseVersion">
-            <option v-for="r in RULESETS" :key="r" :value="r">{{ rulesetLabel(r) }}</option>
+            <option v-for="r in OFFERED_RULESETS" :key="r" :value="r">{{ rulesetLabel(r) }}</option>
           </select>
         </label>
         <div class="start-links">

@@ -5,13 +5,13 @@ import { expect, test } from "vitest";
 import { BASE_OPTIONS, configFile, OPTIONS_TEMPLATE } from "../../src/port/options";
 import { checkConfig, configProblems } from "../../src/config-check";
 import type { CreateCore } from "../../src/worker/memory";
-import { NEWEST_RULESET } from "../../src/port/rulesets";
+import { DEFAULT_RULESET } from "../../src/port/offered-rulesets";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
 async function check(config: string) {
-  const { default: createModule } = (await import(pathToFileURL(resolve(ROOT, `public/cores/${NEWEST_RULESET}/nethack.js`)).href)) as { default: CreateCore };
-  return checkConfig(createModule, { ruleset: NEWEST_RULESET, wasmBinary: readFileSync(resolve(ROOT, `public/cores/${NEWEST_RULESET}/nethack.wasm`)) }, config);
+  const { default: createModule } = (await import(pathToFileURL(resolve(ROOT, `public/cores/${DEFAULT_RULESET}/nethack.js`)).href)) as { default: CreateCore };
+  return checkConfig(createModule, { ruleset: DEFAULT_RULESET, wasmBinary: readFileSync(resolve(ROOT, `public/cores/${DEFAULT_RULESET}/nethack.wasm`)) }, config);
 }
 
 test("the core finds nothing wrong with the template, with the game's own options after it", async () => {

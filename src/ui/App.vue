@@ -19,7 +19,8 @@ import { downloadRecording, downloadText, lastTurnIn, linesIn, replayable } from
 import { shadowWanted } from "../port/shadow";
 import { coreFor } from "../port/cores";
 import { askedRuleset } from "../port/ruleset-choice";
-import { isRuleset, NEWEST_RULESET, type Ruleset } from "../port/rulesets";
+import { DEFAULT_RULESET } from "../port/offered-rulesets";
+import { isRuleset, type Ruleset } from "../port/rulesets";
 import { onlineMode } from "../online/ui/mode";
 import SignInNote from "../online/ui/SignInNote.vue";
 import { watchedGame } from "../online/results";
@@ -139,9 +140,9 @@ const notice = ref<string | null>(null);
 const setNotice = (text: string | null) => (notice.value = text);
 const mode: PageMode | null = replay.value ? null : PLACE.mode === "online" ? onlineMode(setNotice) : offlineMode(setNotice);
 // null for an address naming a ruleset this build can't play
-const asked = replay.value ? NEWEST_RULESET : askedRuleset(location.search);
+const asked = replay.value ? DEFAULT_RULESET : askedRuleset(location.search);
 /** What a game played here is on: the one asked for, until the mode says which the game it opened is on. */
-const played = ref<Ruleset>(asked ?? NEWEST_RULESET);
+const played = ref<Ruleset>(asked ?? DEFAULT_RULESET);
 /** The ruleset of the game shown: a replay's, or the one played here. */
 const ruleset = computed(() => replay.value?.ruleset ?? (replay.value?.text ? coreFor(replay.value.text) : played.value));
 const gameLost = ref(false);
