@@ -93,7 +93,7 @@ async function untilGameOver(page: Page) {
   }
 }
 
-/** The database holding the /save of the game this page plays, or a new game's on the landing page. */
+/** The database holding the /save of the game this page plays; on the landing page, the default's, as no test chooses a version. */
 const gameDatabase = (page: Page) => saveDatabase(new URL(page.url()).searchParams.get("ruleset") ?? DEFAULT_RULESET);
 
 /** The game's recording as it's kept: what a reload would find. */
