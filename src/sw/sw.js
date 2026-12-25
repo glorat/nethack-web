@@ -1,24 +1,73 @@
 // Service worker for offline play. The build prepends PRECACHE (every file
-// the game needs, relative to this script), ON_USE (files kept only once used),
-// VERSION (a hash of them) and HOST_PATHS (where the host's Pages Functions answer).
-/* global PRECACHE, ON_USE, VERSION, HOST_PATHS */
+// the game needs, relative to this script), PRECACHE_BYTES (each one's size),
+// ON_USE (files kept only once used), VERSION (a hash of them) and HOST_PATHS
+// (where the host's Pages Functions answer).
+/* global PRECACHE, PRECACHE_BYTES, ON_USE, VERSION, HOST_PATHS */
 
 const CACHE = `nethack-${VERSION}`;
 // kept from one version to the next, as these are only fetched when used
 const KEPT = "nethack-on-use";
 const ON_USE_PATHS = new Set(ON_USE.map((path) => new URL(path, self.location).pathname));
 
+const PROGRESS_MS = 250;
+/** How much of this version has arrived, for a page that asks after the download began. */
+const download = { done: 0, total: PRECACHE_BYTES.reduce((sum, bytes) => sum + bytes, 0) };
+let downloading = false;
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(PRECACHE.map((path) => new Request(path, { cache: "reload" })))),
-  );
+  event.waitUntil(precache());
 });
 
-// a new version waits for the landing page to ask, so that it never takes over from a game in progress
+/** Every file the game needs, in this version's cache, telling the pages how far it's got. Fails as a whole if any file does. */
+async function precache() {
+  downloading = true;
+  const cache = await caches.open(CACHE);
+  const stop = new AbortController();
+  const arrived = PRECACHE_BYTES.map(() => 0);
+  let told = 0;
+  const count = (i, bytes) => {
+    // a file's size at build time caps its share, so the total is reached only once every file is in
+    const before = arrived[i];
+    arrived[i] = Math.min(bytes, PRECACHE_BYTES[i]);
+    download.done += arrived[i] - before;
+    if (Date.now() - told >= PROGRESS_MS) {
+      told = Date.now();
+      void tell({ type: "download", ...download });
+    }
+  };
+  try {
+    await Promise.all(
+      PRECACHE.map(async (path, i) => {
+        const request = new Request(path, { cache: "reload", signal: stop.signal });
+        const response = await fetch(request);
+        if (!response.ok) throw new Error(`${path}: ${response.status}`);
+        const reading = response.clone().body?.getReader();
+        let bytes = 0;
+        const counting = (async () => {
+          for (let chunk = await reading?.read(); chunk && !chunk.done; chunk = await reading.read()) count(i, (bytes += chunk.value.byteLength));
+        })();
+        await Promise.all([cache.put(request, response), counting]);
+        count(i, PRECACHE_BYTES[i]);
+      }),
+    );
+  } catch (e) {
+    downloading = false;
+    stop.abort();
+    await tell({ type: "failed" });
+    throw e;
+  }
+  downloading = false;
+  await tell({ type: "downloaded" });
+}
+
+async function tell(message) {
+  for (const client of await self.clients.matchAll({ includeUncontrolled: true, type: "window" })) client.postMessage(message);
+}
+
 self.addEventListener("message", (event) => {
+  // a new version waits for the landing page to ask, so that it never takes over from a game in progress
   if (event.data === "activate") self.skipWaiting();
+  else if (event.data === "download?" && downloading) event.source?.postMessage({ type: "download", ...download });
 });
 
 self.addEventListener("activate", (event) => {
