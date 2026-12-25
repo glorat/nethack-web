@@ -2992,7 +2992,7 @@ test("a new game is on the version picked, which is the default on a device that
   await expect(version).toHaveValue(other);
 });
 
-test("a game to continue says which version it's on, while there's a choice of versions, and there's no version to pick", async ({ page }) => {
+test("a game to continue shows which version it's on, while there's a choice of versions, and there's no version to pick", async ({ page }) => {
   const ruleset = RULESETS.find((r) => r !== DEFAULT_RULESET)!;
   const name = `On${Date.now() % 100000}`;
   await page.goto("/offline/");
@@ -3000,6 +3000,11 @@ test("a game to continue says which version it's on, while there's a choice of v
   await startGame(page, name, ruleset);
   await page.keyboard.press("S");
   await expect(page.getByRole("button", { name: /^Continue/ })).toHaveAccessibleName(`Continue Offline as ${name}${rulesetsShown ? ` (${rulesetLabel(ruleset)})` : ""}`);
+  const play = page.locator(".start-frame");
+  await expect(play.getByText(rulesetLabel(ruleset), { exact: true })).toHaveCount(rulesetsShown ? 1 : 0);
+  if (rulesetsShown) await expect(play.getByText(rulesetLabel(ruleset), { exact: true })).toBeVisible();
+  // a screen reader hears it once, in Continue's name
+  expect((await play.ariaSnapshot()).split(rulesetLabel(ruleset)).length - 1).toBe(rulesetsShown ? 1 : 0);
   await expect(page.getByLabel("Version")).toHaveCount(0);
 });
 

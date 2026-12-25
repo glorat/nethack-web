@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { DEFAULT_RULESET } from "../../src/port/offered-rulesets";
+import { DEFAULT_RULESET, OFFERED_RULESETS } from "../../src/port/offered-rulesets";
 import { rulesetLabel, rulesetsShown } from "../../src/port/ruleset-choice";
 import { RULESETS } from "../../src/port/rulesets";
 import { cors, fakeAppCheck, FAKE_RECAPTCHA, fakeServer, PROD, RECAPTCHA } from "./fake-server";
@@ -163,7 +163,7 @@ test("the home shows the latest few finished games beside Play, each opening its
   await expect(page.locator("section", { has: page.getByRole("heading", { name: "Finished games" }) }).getByRole("listitem")).toHaveCount(7);
 });
 
-test("the player's games in progress each say which version they're on, while there's a choice of versions", async ({ page }) => {
+test("the player's games in progress each show which version they're on, and a new one is on the version picked beside Start New Game", async ({ page }) => {
   await fakeServer(page);
   await fakeAppCheck(page);
   const at = Date.parse("2026-12-01T12:00:00Z");
@@ -184,6 +184,13 @@ test("the player's games in progress each say which version they're on, while th
   const latest = games.reduce((a, b) => (b.lastPlayedAt > a.lastPlayedAt ? b : a));
   await page.goto(`${PROD}online/`);
   await expect(page.getByRole("button", { name: /^Continue/ })).toHaveAccessibleName(`Continue Online as ${latest.name}${rulesetsShown ? ` (${rulesetLabel(latest.ruleset)})` : ""}`);
+  const play = page.locator(".start-frame");
+  await expect(play.getByText(rulesetLabel(latest.ruleset), { exact: true })).toHaveCount(rulesetsShown ? 1 : 0);
+  if (rulesetsShown) await expect(play.getByText(rulesetLabel(latest.ruleset), { exact: true })).toBeVisible();
+  // a screen reader hears it once, in Continue's name
+  expect((await play.ariaSnapshot()).split(rulesetLabel(latest.ruleset)).length - 1).toBe(rulesetsShown ? 1 : 0);
+  // Continue and Enter ignore it, so it waits for a new game
+  await expect(page.getByLabel("Version")).toHaveCount(0);
   const inProgress = page.locator("section", { has: page.getByRole("heading", { name: "Your games in progress" }) }).getByRole("listitem");
   await expect(inProgress).toHaveCount(games.length);
   for (const g of games) await saysVersion(inProgress, g);
@@ -193,6 +200,15 @@ test("the player's games in progress each say which version they're on, while th
   const choice = page.locator(".online-choice").getByRole("listitem");
   await expect(choice).toHaveCount(games.length);
   for (const g of games) await saysVersion(choice, g);
+
+  const version = page.getByLabel("Version");
+  if (!rulesetsShown) return void (await expect(version).toHaveCount(0));
+  await expect(version.locator("option")).toHaveText(OFFERED_RULESETS.map(rulesetLabel));
+  await expect(version).toHaveValue(DEFAULT_RULESET);
+  const other = OFFERED_RULESETS.find((r) => r !== DEFAULT_RULESET)!;
+  await version.selectOption(other);
+  await page.getByRole("button", { name: "Start New Game as Agnes" }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("ruleset")).toBe(other);
 });
 
 test("Your Games says so when the player hasn't finished an online game, and the home shows none of them", async ({ page }) => {
