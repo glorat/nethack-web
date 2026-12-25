@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { rulesetOf } from "../../src/port/recording";
+import { DEFAULT_RULESET, OFFERED_RULESETS } from "../../src/port/offered-rulesets";
 import { RULESET_ID } from "../../src/port/rulesets";
 import { bootOn, parseRecording, replay, ReplayError } from "../../src/worker/replayer";
 import { headlessBoot, replayRecording, Session } from "./harness";
@@ -88,4 +89,8 @@ test("a ruleset line that's malformed, repeated or after the game's start fails 
 test("a ruleset id is a variant and its release's three-part version", () => {
   for (const id of ["nethack-5.0.0", "nethack-5.0.1", "xnethack-9.0.0", "nethack-10.12.3"]) expect(RULESET_ID.test(id)).toBe(true);
   for (const id of ["NetHack-5.0.0", "nethack-5.0.0-2", "5.0.0", "nethack-5.0", "nethack", "nethack-5.0.0.1", ""]) expect(RULESET_ID.test(id)).toBe(false);
+});
+
+test("a new game's default is one of the rulesets a player may choose", () => {
+  expect(OFFERED_RULESETS).toContain(DEFAULT_RULESET);
 });

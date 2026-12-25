@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { DISCORD_URL } from "../../port/community";
 import { newsAddress } from "../../port/modes";
-import { NEWEST_RULESET } from "../../port/rulesets";
+import { DEFAULT_RULESET } from "../../port/offered-rulesets";
 
 defineProps<{ online: boolean }>();
-const version = __CORES__[NEWEST_RULESET].version;
+const version = __CORES__[DEFAULT_RULESET].version;
 const base = import.meta.env.BASE_URL;
 </script>
 

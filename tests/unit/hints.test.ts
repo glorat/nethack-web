@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import dungeons from "@newest-core/dat/dungeon.lua?raw";
-import shknam from "@newest-core/src/shknam.c?raw";
+import dungeons from "@default-core/dat/dungeon.lua?raw";
+import shknam from "@default-core/src/shknam.c?raw";
 import { dungeonHint, hintTip, HINTS, leavesDungeon, messageHint, parseSeen, tipParts } from "../../src/port/hints";
 
 test("every kind of shop's welcome gives the shop hint", () => {

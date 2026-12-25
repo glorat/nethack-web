@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { appCheckRefused, loadGames, onlineAddress, type OnlineDeps, OnlineSession } from "../../src/online/session";
 import { lastTurnIn, linesIn, replayable, turnBefore } from "../../src/port/recording";
-import { LEGACY_RULESET, NEWEST_RULESET, RULESETS } from "../../src/port/rulesets";
+import { DEFAULT_RULESET, OFFERED_RULESETS } from "../../src/port/offered-rulesets";
+import { LEGACY_RULESET, RULESETS } from "../../src/port/rulesets";
 
-vi.mock("../../src/port/rulesets", () => import("./two-rulesets"));
+vi.mock("../../src/port/rulesets", () => import("./test-rulesets"));
+vi.mock("../../src/port/offered-rulesets", () => import("./test-rulesets"));
 
-const START = { name: "Agnes", ruleset: NEWEST_RULESET, utcOffset: 3600, options: "name:Agnes", config: "rc", build: { version: "5.0.0", core: "abc" } };
+const UNOFFERED = RULESETS.find((r) => !OFFERED_RULESETS.includes(r))!;
+const START = { name: "Agnes", ruleset: DEFAULT_RULESET, utcOffset: 3600, options: "name:Agnes", config: "rc", build: { version: "5.0.0", core: "abc" } };
 type Resumed = Awaited<ReturnType<OnlineDeps["resumeGame"]>>;
 const inFlight = (recording: string, game = "old", ruleset?: string): NonNullable<Resumed> => ({ game, utcOffset: 0, options: "o", config: "c", recording, now: 4000, ...(ruleset ? { ruleset } : {}) });
 
@@ -94,8 +97,8 @@ test("with no game in flight, a new one starts from nothing, on the ruleset aske
   expect(started[0]).toMatchObject({ ruleset: START.ruleset });
 });
 
-test("a game in flight comes back with its recording, on its own ruleset, rather than another starting", async () => {
-  found = inFlight("1 T 3 abcd\n", "old", LEGACY_RULESET);
+test("a game in flight comes back with its recording, on its own ruleset, offered or not, rather than another starting", async () => {
+  found = inFlight("1 T 3 abcd\n", "old", UNOFFERED);
   expect(await new OnlineSession(deps()).open(START, {})).toEqual(found);
   expect(starts).toBe(0);
 });
@@ -110,13 +113,20 @@ test("a game on a ruleset this page can't play doesn't come back on another", as
   await expect(new OnlineSession(deps()).open(START, {})).rejects.toThrow(/nethack-9\.9\.9/);
 });
 
-test("the games to go back to are those this page can play, each on its ruleset", async () => {
+test("the games to go back to are those this page can play, offered or not, each on its ruleset", async () => {
   const listed = { name: "A", startedAt: 1, lastPlayedAt: 2 };
   const games = await loadGames({
     now: () => 1,
-    listGames: async () => ({ games: [{ ...listed, game: "old" }, { ...listed, game: "named", ruleset: LEGACY_RULESET }, { ...listed, game: "newer", ruleset: "nethack-9.9.9" }] }),
+    listGames: async () => ({
+      games: [
+        { ...listed, game: "old" },
+        { ...listed, game: "named", ruleset: LEGACY_RULESET },
+        { ...listed, game: "unoffered", ruleset: UNOFFERED },
+        { ...listed, game: "newer", ruleset: "nethack-9.9.9" },
+      ],
+    }),
   });
-  expect(games.map((g) => [g.game, g.ruleset])).toEqual([["old", LEGACY_RULESET], ["named", LEGACY_RULESET]]);
+  expect(games.map((g) => [g.game, g.ruleset])).toEqual([["old", LEGACY_RULESET], ["named", LEGACY_RULESET], ["unoffered", UNOFFERED]]);
 });
 
 test("the game asked for is the one asked about", async () => {

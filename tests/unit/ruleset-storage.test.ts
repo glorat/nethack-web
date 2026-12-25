@@ -1,14 +1,18 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { offlineGameEnded, offlineGameStarted, offlineGameUnder } from "../../src/offline/progress";
 import { keepLastEnding, keepScores, lastEnding, savedScores } from "../../src/offline/scores";
-import { askedRuleset, chooseRuleset, chosenRuleset, saveDatabase } from "../../src/port/ruleset-choice";
-import { LEGACY_RULESET, NEWEST_RULESET } from "../../src/port/rulesets";
+import { DEFAULT_RULESET, OFFERED_RULESETS } from "../../src/port/offered-rulesets";
+import { askedRuleset, chooseRuleset, chosenRuleset, rulesetsShown, saveDatabase } from "../../src/port/ruleset-choice";
+import { LEGACY_RULESET, type Ruleset, RULESETS } from "../../src/port/rulesets";
 
-vi.mock("../../src/port/rulesets", () => import("./two-rulesets"));
+vi.mock("../../src/port/rulesets", () => import("./test-rulesets"));
+vi.mock("../../src/port/offered-rulesets", () => import("./test-rulesets"));
 
 const SCORE = "5.0.0 1234 0 3 3 0 16 1 20261102 20261101 0 Val Hum Fem Law Agnes,killed by a newt, while sleeping";
 const ENDING = "version=5.0.0\tpoints=1234\tdeathdnum=0\tdeathlev=3\tname=Agnes\tdeath=killed by a newt\tdeathdate=20261102\tbirthdate=20261101";
-const OTHER = NEWEST_RULESET;
+const OTHER: Ruleset = RULESETS.find((r) => r !== LEGACY_RULESET)!;
+const UNOFFERED = RULESETS.find((r) => !OFFERED_RULESETS.includes(r))!;
+const OFFERED = OFFERED_RULESETS.find((r) => r !== DEFAULT_RULESET)!;
 const UNKNOWN = "nethack-9.9.9";
 
 let stored: Map<string, string>;
@@ -49,16 +53,36 @@ test("the scores shown are every ruleset's in one list, best first, and the last
   expect(lastEnding()).toMatchObject({ name: "Bert" });
 });
 
-test("a new game is on the ruleset its address names, else the one last chosen here, else the newest", () => {
-  expect(askedRuleset("?name=A")).toBe(NEWEST_RULESET);
-  chooseRuleset(LEGACY_RULESET);
-  expect(askedRuleset("")).toBe(LEGACY_RULESET);
-  expect(askedRuleset(`?ruleset=${NEWEST_RULESET}`)).toBe(NEWEST_RULESET);
+test("a new game is on the ruleset its address names, else the one last chosen here, else the default", () => {
+  expect(askedRuleset("?name=A")).toBe(DEFAULT_RULESET);
+  chooseRuleset(OFFERED);
+  expect(askedRuleset("")).toBe(OFFERED);
+  expect(askedRuleset(`?ruleset=${DEFAULT_RULESET}`)).toBe(DEFAULT_RULESET);
+});
+
+test("an address may name a ruleset this page plays but doesn't offer, which isn't kept as the choice", () => {
+  expect(askedRuleset(`?ruleset=${UNOFFERED}`)).toBe(UNOFFERED);
+  expect(chosenRuleset()).toBe(DEFAULT_RULESET);
+});
+
+test("a choice kept here that's no longer offered gives way to the default", () => {
+  stored.set("nethack-web.ruleset", UNOFFERED);
+  expect(chosenRuleset()).toBe(DEFAULT_RULESET);
+  expect(askedRuleset("")).toBe(DEFAULT_RULESET);
 });
 
 test("a ruleset this build can't play is never played, whether asked for or kept", () => {
   expect(askedRuleset(`?ruleset=${UNKNOWN}`)).toBeNull();
   expect(askedRuleset("?ruleset=")).toBeNull();
   stored.set("nethack-web.ruleset", UNKNOWN);
-  expect(chosenRuleset()).toBe(NEWEST_RULESET);
+  expect(chosenRuleset()).toBe(DEFAULT_RULESET);
+});
+
+test("the choice is shown while more than one ruleset is offered, however many are played", async () => {
+  expect(rulesetsShown).toBe(true);
+  vi.resetModules();
+  vi.doMock("../../src/port/offered-rulesets", () => ({ OFFERED_RULESETS: [DEFAULT_RULESET], DEFAULT_RULESET }));
+  const one = await import("../../src/port/ruleset-choice");
+  vi.doUnmock("../../src/port/offered-rulesets");
+  expect(one.rulesetsShown).toBe(false);
 });
