@@ -1,4 +1,4 @@
-import { type Page } from "@playwright/test";
+import { type BrowserContext, type Page } from "@playwright/test";
 
 export const PROD = "http://127.0.0.1:5198/";
 export const RECAPTCHA = "https://www.google.com/recaptcha/enterprise.js*";
@@ -11,7 +11,7 @@ export const FAKE_RECAPTCHA = `window.grecaptcha = { enterprise: {
 export const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
 
 /** Answers for the real project, so that a production build can play. Returns the App Check header each service got. */
-export async function fakeServer(page: Page): Promise<Map<string, string | undefined>> {
+export async function fakeServer(page: Page | BrowserContext): Promise<Map<string, string | undefined>> {
   const seen = new Map<string, string | undefined>();
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
   const answer = (pattern: string, service: string, body: (call: { method?: string; input?: { options?: string; config?: string } }) => object) =>
@@ -41,7 +41,7 @@ export async function fakeServer(page: Page): Promise<Map<string, string | undef
 }
 
 /** A reCAPTCHA that passes, and the App Check token it earns. */
-export async function fakeAppCheck(page: Page): Promise<void> {
+export async function fakeAppCheck(page: Page | BrowserContext): Promise<void> {
   await page.route(RECAPTCHA, (route) => route.fulfill({ contentType: "text/javascript", body: FAKE_RECAPTCHA }));
   await page.route("https://content-firebaseappcheck.googleapis.com/**", (route) =>
     route.request().method() === "OPTIONS" ? route.fulfill({ status: 204, headers: cors }) : route.fulfill({ json: { token: "app-check-token", ttl: "3600s" }, headers: cors }),

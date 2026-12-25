@@ -24,8 +24,8 @@ function addressWithout(...names: string[]): string {
 export type AccountState = ReturnType<typeof useAccount>;
 
 /**
- * The online home's player: who they are, their games, and how signing in and out went. Asks nothing offline, and a
- * page is one mode or the other for as long as it's open.
+ * The online home's player: who they are, their games, how signing in and out went, and whether a game page sent them
+ * here for a new version. Asks nothing offline, and a page is one mode or the other for as long as it's open.
  */
 export const useAccount = defineStore("account", () => {
   const online = placeOf(location.pathname)?.mode === "online";
@@ -33,8 +33,10 @@ export const useAccount = defineStore("account", () => {
   const refused = online && params.has("refused");
   const askedToSignIn = online && params.has("signin");
   const signedOut = online && params.has("signedout");
+  const outdated = online && params.has("outdated");
   // these notes are for how the page was reached, not for a reload later
-  if (params.has("signedout") || params.has("refused") || params.has("signin")) history.replaceState(history.state, "", addressWithout("signedout", "refused", "signin"));
+  if (params.has("signedout") || params.has("refused") || params.has("signin") || params.has("outdated"))
+    history.replaceState(history.state, "", addressWithout("signedout", "refused", "signin", "outdated"));
 
   const inProgress = ref<GameSummary[]>([]);
   const profile = ref<Profile | null>(null);
@@ -130,6 +132,7 @@ export const useAccount = defineStore("account", () => {
   });
   return {
     refused,
+    outdated,
     unreachable,
     finishing,
     known,

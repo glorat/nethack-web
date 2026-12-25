@@ -2,6 +2,7 @@
 // Offline games never come here. Asking waits as long as it takes, and never makes up an answer.
 
 import { fromBase64, namedBones } from "../port/debug-package";
+import { OUTDATED } from "./compat";
 import { homeAddress, playAddress } from "../port/modes";
 import { lastTurnIn } from "../port/recording";
 import { isRuleset, LEGACY_RULESET, RULESETS, type Ruleset } from "../port/rulesets";
@@ -152,6 +153,17 @@ export function appCheckRefused(e: unknown): boolean {
 /** The online home, saying why an online game ended there. */
 export function refusedAddress(): string {
   return `${homeAddress("online")}?refused`;
+}
+
+/** The server won't start or resume a game for a page this old. */
+export function outdated(e: unknown): boolean {
+  const { code, details } = (e ?? {}) as { code?: string; details?: { reason?: unknown } };
+  return code === "functions/invalid-argument" && details?.reason === OUTDATED;
+}
+
+/** The online home, which moves to the new version, saying why the game page sent the player there. */
+export function outdatedAddress(): string {
+  return `${homeAddress("online")}?outdated`;
 }
 
 /** An address for the online game page: a new game on a ruleset, or `game` to go back to one. */

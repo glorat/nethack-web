@@ -1,4 +1,4 @@
-<!-- What came of signing in or out, and whether the server can be reached; the `leave` slot offers offline play instead. -->
+<!-- What came of signing in or out, whether the server can be reached, and whether the player was sent here for a new version; the `leave` slot offers offline play instead. -->
 <script setup lang="ts">
 import type { AccountState } from "./account";
 
@@ -9,6 +9,9 @@ defineSlots<{ leave(props: { label: string }): unknown }>();
 <template>
   <p v-if="account.signInFailed" class="landing-note" role="alert">Couldn't sign in. Try again, or keep playing as you are.</p>
   <p v-if="account.signOutFailed" class="landing-note" role="alert">Couldn't sign out. Try again.</p>
+  <p v-if="account.outdated" class="landing-note" role="status">
+    There's a new version of nethack.app. It loads by itself in a moment. If it doesn't, reload the page. Close any other tab with a game open first. Your games are safe.
+  </p>
   <p v-if="account.signedOut" class="landing-note" role="status">You're signed out. Your games and handle are kept for when you sign in again.</p>
   <p v-if="account.refused" class="landing-note" role="alert">
     Online play isn't available in this browser right now, and your latest moves may not have been saved. Offline play still works. <slot name="leave" label="Go Offline" />

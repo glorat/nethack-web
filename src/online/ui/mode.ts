@@ -6,7 +6,7 @@ import { expectedScoringMs, scoreGame } from "../score";
 import { createOnlineSession, createUploader, loadProfile, scoreFinishedGame } from "../server/api";
 import { homeAddress } from "../../port/modes";
 import { type GameResult, gameWatchAddress } from "../results";
-import type { OnlineSession } from "../session";
+import { type OnlineSession, outdated, outdatedAddress } from "../session";
 import type { LogUploader, UploadNotice } from "../upload";
 import { JUST_FINISHED, type JustFinished } from "../share";
 import { warmUpGamePage } from "../story";
@@ -61,12 +61,19 @@ export function onlineMode(notice: (text: ServerNotice) => void): PageMode {
       const build = { version: __CORES__[game.ruleset].version, core: __CORES__[game.ruleset].commit };
       waiting = true;
       show();
+      let updating = false;
       const opened = await session
         .open({ name: game.name, ruleset: game.ruleset, utcOffset, options: game.options, config: game.config, build }, { game: params.get("game") ?? undefined, fresh: params.has("new") })
         .catch((e) => {
           console.warn("the server refused the game", e);
+          // a game page holds off a new version, so the player is sent where it can arrive
+          if (outdated(e)) {
+            updating = true;
+            location.replace(outdatedAddress());
+          }
           return null;
         });
+      if (updating) return null;
       waiting = false;
       show();
       if (!opened) {
