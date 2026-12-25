@@ -3006,6 +3006,18 @@ test("a game to continue shows which version it's on, while there's a choice of 
   // a screen reader hears it once, in Continue's name
   expect((await play.ariaSnapshot()).split(rulesetLabel(ruleset)).length - 1).toBe(rulesetsShown ? 1 : 0);
   await expect(page.getByLabel("Version")).toHaveCount(0);
+
+  // a name typed that has a game carries it on, so its version shows, not one to pick
+  await page.getByRole("button", { name: "Change Name" }).click();
+  await page.getByLabel("Who are you?").fill(`${name}x`);
+  await expect(page.getByLabel("Version")).toHaveCount(rulesetsShown ? 1 : 0);
+  await page.getByLabel("Who are you?").fill(name);
+  await expect(page.getByLabel("Version")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Play/ })).toHaveAccessibleName(`Play Offline${rulesetsShown ? ` (${rulesetLabel(ruleset)})` : ""}`);
+  await expect(play.getByText(rulesetLabel(ruleset), { exact: true })).toHaveCount(rulesetsShown ? 1 : 0);
+  expect((await play.ariaSnapshot()).split(rulesetLabel(ruleset)).length - 1).toBe(rulesetsShown ? 1 : 0);
+  await page.getByRole("button", { name: /^Play/ }).click();
+  await expect(page).toHaveURL(new RegExp(`ruleset=${ruleset}`));
 });
 
 test("the high score file and game log a finished game leaves show on the landing page, the latest game as a tombstone", async ({ page }) => {

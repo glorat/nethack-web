@@ -24,6 +24,8 @@ const props = defineProps<{
   signedIn: boolean;
   /** The game to carry on, its character's name, and the NetHack it's played on, if known. */
   continuing: { as: string; on?: string; go: () => void } | null;
+  /** The NetHack of the game the name typed already has, which Play carries on. */
+  savedOn?: string | null;
   /** The player is choosing how to play, in the `choice` slot in place of the buttons. */
   choosing: boolean;
   /** Whether who's playing is known, without which there's nothing to offer yet. */
@@ -58,6 +60,7 @@ const submit = () => {
   if (continueFirst.value) props.continuing!.go();
   else emit("play");
 };
+const playingOn = computed(() => (rulesetsShown && props.savedOn ? rulesetLabel(props.savedOn) : null));
 const continuingOn = computed(() => (rulesetsShown && props.continuing?.on ? rulesetLabel(props.continuing.on) : null));
 const playAnywayNow = () => {
   localStorage.setItem(PLAY_ANYWAY_KEY, "1");
@@ -113,11 +116,13 @@ function useScreenAdvice() {
             :ref="(el) => (refs.playButton.value = el as HTMLButtonElement | null)"
             @click="continueFirst && emit('play')"
           >
-            <Keyed label="Play" :hidden="changing ? ` ${as}` : ` ${as} as ${remembered}`" />
+            <Keyed label="Play" :hidden="(changing ? ` ${as}` : ` ${as} as ${remembered}`) + (playingOn ? ` (${playingOn})` : '')" />
           </button>
         </div>
+        <!-- already in Play's name -->
+        <small v-if="playingOn" class="start-on" aria-hidden="true">{{ playingOn }}</small>
         <!-- online, it's on the new-game step, beside the only button it affects -->
-        <VersionPicker v-if="!online && !continuing" />
+        <VersionPicker v-else-if="!online && !continuing && !savedOn" />
         <div class="start-links">
           <button v-if="!changing" type="button" @click="change">Change Name</button>
           <button type="button" :ref="(el) => (refs.settingsButton.value = el as HTMLButtonElement | null)" @click="emit('settings')">Game <Keyed label="Settings…" /></button>
