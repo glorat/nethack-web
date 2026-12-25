@@ -121,7 +121,7 @@ function useScreenAdvice() {
             <Keyed label="Play" :hidden="changing ? ` ${as}` : ` ${as} as ${remembered}`" />
           </button>
         </div>
-        <label v-if="rulesetsShown" class="start-version">
+        <label v-if="rulesetsShown && (online || !continuing)" class="start-version">
           Version
           <select :value="version" @change="chooseVersion">
             <option v-for="r in OFFERED_RULESETS" :key="r" :value="r">{{ rulesetLabel(r) }}</option>
