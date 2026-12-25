@@ -3,6 +3,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { letterAt } from "../../src/port/letters";
 import { DEFAULT_RULESET } from "../../src/port/offered-rulesets";
 import { saveDatabase } from "../../src/port/ruleset-choice";
+import type { Ruleset } from "../../src/port/rulesets";
 import { PLAY_ANYWAY_KEY } from "../../src/port/screen-fit";
 import { sortKey } from "../../src/port/sort";
 import { clipAround } from "../../src/ui/scroll";
@@ -11,13 +12,14 @@ import { Session } from "../headless/harness";
 import { openSettings } from "./settings";
 
 /** Answers the character-creation prompts until the map is showing. */
-async function startGame(page: Page, name: string) {
-  await enterGame(page, name);
+async function startGame(page: Page, name: string, ruleset?: Ruleset) {
+  await enterGame(page, name, ruleset);
   await untilPlaying(page);
 }
 
-/** Goes through the landing page as this character, whatever name it remembers. */
-async function enterGame(page: Page, name: string) {
+/** Goes through the landing page as this character, whatever name it remembers; or by the address, for a ruleset. */
+async function enterGame(page: Page, name: string, ruleset?: Ruleset) {
+  if (ruleset) return void (await page.goto(`/offline/play/?${new URLSearchParams({ ruleset, name })}`));
   await page.goto("/offline/");
   const play = page.getByRole("button", { name: /^(Play|Continue) Offline/ });
   await play.waitFor();
@@ -1035,7 +1037,8 @@ test("clicking a stat explains it, with a link to the wiki, until a click elsewh
 });
 
 test("the toolbar offers what you can do where you stand, and runs it", async ({ page }) => {
-  await startGame(page, `Tool${Date.now() % 100000}`);
+  // 5.0.1's toolbar always offers Pray and Engrave too
+  await startGame(page, `Tool${Date.now() % 100000}`, "nethack-5.0.0");
   const toolbar = page.getByRole("group", { name: "What you can do here" });
   // the game starts on the up stairs, which would leave the dungeon, so Go up isn't offered
   await expect(toolbar.getByRole("button")).toHaveText(["Searchs", "Rest."]);
@@ -2942,7 +2945,7 @@ test("the landing page's marked letters work as keys, but not while typing a nam
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog", { name: "Choose your character" })).toBeVisible({ timeout: 15_000 });
   await page.goBack();
-  await expect(page.getByRole("button", { name: /Offline as gasp$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Offline as gasp( \(NetHack [\d.]+\))?$/ })).toBeVisible();
   await page.keyboard.press("g");
   await expect(page).toHaveURL(/\/online\/$/);
 });
@@ -2966,7 +2969,7 @@ test("a saved game is what the landing page offers first, and a new visitor sees
   await startGame(page, name);
   await page.keyboard.press("S");
   const first = page.locator("form button").first();
-  await expect(first).toHaveText(`Continue Offline as ${name}`);
+  await expect(first).toHaveText(new RegExp(`^Continue Offline as ${name}( \\(NetHack [\\d.]+\\))?$`));
   await first.focus();
   await page.keyboard.press("Enter");
   await expect(page.locator(".messages")).toContainText(/welcome back/i, { timeout: 15_000 });
