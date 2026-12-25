@@ -23,8 +23,6 @@ if [ "$actual" != "$EMSCRIPTEN_VERSION" ]; then
 fi
 
 JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
-# the sounds are the front end's, one set for every core, so they come from the newest
-NEWEST="$(cd "$ROOT" && node -e 'import("./src/port/rulesets.ts").then((m) => console.log(m.NEWEST_RULESET))')"
 
 build() {
     local ruleset="$1"
@@ -73,11 +71,10 @@ build() {
     make -C util CROSS_TO_WASM=1 tile2bmp >/dev/null
     (cd util && ./tile2bmp "$OUT/tiles16.bmp" >/dev/null)
 
-    if [ "$ruleset" = "$NEWEST" ]; then
-        # NetHack's own sounds, which the core keeps uuencoded, with their credits
-        node "$ROOT/scripts/uudecode.mjs" "$ROOT/public/sounds/nethack" sound/wav/*.uu
-        cp sound/wav/attributions.txt "$ROOT/public/sounds/nethack/"
-    fi
+    # NetHack's own sounds, which the core keeps uuencoded, with their credits: one set for every core, as every core
+    # has the same files, so whichever is built writes them
+    node "$ROOT/scripts/uudecode.mjs" "$ROOT/public/sounds/nethack" sound/wav/*.uu
+    cp sound/wav/attributions.txt "$ROOT/public/sounds/nethack/"
 
     ls -lh "$OUT"
 }
