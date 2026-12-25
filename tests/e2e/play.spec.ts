@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { letterAt } from "../../src/port/letters";
-import { DEFAULT_RULESET } from "../../src/port/offered-rulesets";
-import { saveDatabase } from "../../src/port/ruleset-choice";
-import type { Ruleset } from "../../src/port/rulesets";
+import { DEFAULT_RULESET, OFFERED_RULESETS } from "../../src/port/offered-rulesets";
+import { rulesetLabel, rulesetsShown, saveDatabase } from "../../src/port/ruleset-choice";
+import { type Ruleset, RULESETS } from "../../src/port/rulesets";
 import { PLAY_ANYWAY_KEY } from "../../src/port/screen-fit";
 import { sortKey } from "../../src/port/sort";
 import { clipAround } from "../../src/ui/scroll";
@@ -2973,6 +2973,34 @@ test("a saved game is what the landing page offers first, and a new visitor sees
   await first.focus();
   await page.keyboard.press("Enter");
   await expect(page.locator(".messages")).toContainText(/welcome back/i, { timeout: 15_000 });
+});
+
+test("a new game is on the version picked, which is the default on a device that hasn't picked one, and is kept", async ({ page }) => {
+  await page.goto("/offline/");
+  await page.evaluate(() => localStorage.setItem("nethack-web.name", "Picker"));
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Play Offline as Picker" })).toBeVisible();
+  const version = page.getByLabel("Version");
+  if (!rulesetsShown) return void (await expect(version).toHaveCount(0));
+  await expect(version.locator("option")).toHaveText(OFFERED_RULESETS.map(rulesetLabel));
+  await expect(version).toHaveValue(DEFAULT_RULESET);
+  const other = OFFERED_RULESETS.find((r) => r !== DEFAULT_RULESET)!;
+  await version.selectOption(other);
+  await page.getByRole("button", { name: "Play Offline as Picker" }).click();
+  await expect(page).toHaveURL(new RegExp(`/offline/play/\\?ruleset=${other.replaceAll(".", "\\.")}$`));
+  await page.goBack();
+  await expect(version).toHaveValue(other);
+});
+
+test("a game to continue says which version it's on, while there's a choice of versions, and there's no version to pick", async ({ page }) => {
+  const ruleset = RULESETS.find((r) => r !== DEFAULT_RULESET)!;
+  const name = `On${Date.now() % 100000}`;
+  await page.goto("/offline/");
+  await page.evaluate((name) => localStorage.setItem("nethack-web.name", name), name);
+  await startGame(page, name, ruleset);
+  await page.keyboard.press("S");
+  await expect(page.getByRole("button", { name: /^Continue/ })).toHaveAccessibleName(`Continue Offline as ${name}${rulesetsShown ? ` (${rulesetLabel(ruleset)})` : ""}`);
+  await expect(page.getByLabel("Version")).toHaveCount(0);
 });
 
 test("the high score file and game log a finished game leaves show on the landing page, the latest game as a tombstone", async ({ page }) => {

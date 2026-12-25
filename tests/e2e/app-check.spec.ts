@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
-import { expect, type Page, test } from "@playwright/test";
-import { cors, FAKE_RECAPTCHA, fakeServer, PROD, RECAPTCHA } from "./fake-server";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { DEFAULT_RULESET } from "../../src/port/offered-rulesets";
+import { rulesetLabel, rulesetsShown } from "../../src/port/ruleset-choice";
+import { RULESETS } from "../../src/port/rulesets";
+import { cors, fakeAppCheck, FAKE_RECAPTCHA, fakeServer, PROD, RECAPTCHA } from "./fake-server";
 
 test.use({ serviceWorkers: "block" });
 
@@ -158,6 +161,38 @@ test("the home shows the latest few finished games beside Play, each opening its
   await expect(page).toHaveURL(/\/online\/games\/$/);
   await expect(page).toHaveTitle("Your Games · nethack.app · Online");
   await expect(page.locator("section", { has: page.getByRole("heading", { name: "Finished games" }) }).getByRole("listitem")).toHaveCount(7);
+});
+
+test("the player's games in progress each say which version they're on, while there's a choice of versions", async ({ page }) => {
+  await fakeServer(page);
+  await fakeAppCheck(page);
+  const at = Date.parse("2026-12-01T12:00:00Z");
+  // the default's played first, so the game to continue isn't on it
+  const games = RULESETS.map((ruleset, n) => ({ game: `0000000${n}-0000-4000-8000-00000000000${n}`, name: `Hero${n}`, ruleset, startedAt: at, lastPlayedAt: at + (ruleset === DEFAULT_RULESET ? 0 : n + 1) * 60_000 }));
+  await page.route("https://europe-west1-nethack-web-server.cloudfunctions.net/{user,publicApi}", (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fallback();
+    if (request.postDataJSON().data.method === "listGames") return route.fulfill({ json: { result: { games } }, headers: cors });
+    return route.fallback();
+  });
+  // each list's line for a game ends with its version, if any is shown
+  const saysVersion = async (row: Locator, g: (typeof games)[number]) => {
+    const line = row.filter({ hasText: g.name }).locator("small");
+    if (rulesetsShown) await expect(line).toHaveText(new RegExp(`^Last played .*, ${rulesetLabel(g.ruleset).replaceAll(".", "\\.")}$`));
+    else await expect(line).not.toContainText("NetHack");
+  };
+  const latest = games.reduce((a, b) => (b.lastPlayedAt > a.lastPlayedAt ? b : a));
+  await page.goto(`${PROD}online/`);
+  await expect(page.getByRole("button", { name: /^Continue/ })).toHaveAccessibleName(`Continue Online as ${latest.name}${rulesetsShown ? ` (${rulesetLabel(latest.ruleset)})` : ""}`);
+  const inProgress = page.locator("section", { has: page.getByRole("heading", { name: "Your games in progress" }) }).getByRole("listitem");
+  await expect(inProgress).toHaveCount(games.length);
+  for (const g of games) await saysVersion(inProgress, g);
+
+  await page.getByLabel("Who are you?").fill("Agnes");
+  await page.getByRole("button", { name: /^Play Online/ }).click();
+  const choice = page.locator(".online-choice").getByRole("listitem");
+  await expect(choice).toHaveCount(games.length);
+  for (const g of games) await saysVersion(choice, g);
 });
 
 test("Your Games says so when the player hasn't finished an online game, and the home shows none of them", async ({ page }) => {
