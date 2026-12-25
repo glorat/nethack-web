@@ -2,7 +2,7 @@
 // Offline games never come here. Asking waits as long as it takes, and never makes up an answer.
 
 import { fromBase64, namedBones } from "../port/debug-package";
-import { OUTDATED } from "./compat";
+import { COMPAT_VERSION, OUTDATED } from "./compat";
 import { homeAddress, playAddress } from "../port/modes";
 import { lastTurnIn } from "../port/recording";
 import { isRuleset, LEGACY_RULESET, RULESETS, type Ruleset } from "../port/rulesets";
@@ -52,12 +52,13 @@ export interface GameSummary {
 
 export interface OnlineDeps {
   listGames(input: { sentAt: number }): Promise<{ games: (Omit<GameSummary, "ruleset"> & { ruleset?: string })[] }>;
-  startGame(input: GameStart & { sentAt: number }): Promise<{ game: string; utcOffset: number; options: string; config: string; now: number }>;
+  /** `compat`, here and in `resumeGame`, is this page's `COMPAT_VERSION`. */
+  startGame(input: GameStart & { compat: number; sentAt: number }): Promise<{ game: string; utcOffset: number; options: string; config: string; now: number }>;
   /**
    * The game named, or the player's latest unfinished one under this name; null if there isn't one. `rulesets` are
    * those this page can play: the server refuses a game on a ruleset not among them.
    */
-  resumeGame(input: { game?: string; name: string; build: Build; rulesets: string[]; sentAt: number }): Promise<ServerGame | null>;
+  resumeGame(input: { game?: string; name: string; build: Build; rulesets: string[]; compat: number; sentAt: number }): Promise<ServerGame | null>;
   seed(input: { game: string; turn: number; inject?: boolean; sentAt: number }): Promise<{ seed: number; now: number; validTurns: number; askAheadTurns: number }>;
   bones(input: { game: string; level: string; sentAt: number }): Promise<{ bones: string | null }>;
   bonesFile(input: { hash: string; sentAt: number }): Promise<{ bones: string } | null>;
@@ -78,10 +79,10 @@ export class OnlineSession {
   /** The game asked for, or the player's latest unfinished one, or if there's none or `fresh` is set, a new one. */
   async open(start: GameStart, want: { game?: string; fresh?: boolean }): Promise<OnlineGame> {
     const { name, build } = start;
-    const found = want.fresh ? null : await this.untilAnswered(() => this.deps.resumeGame({ ...(want.game ? { game: want.game } : {}), name, build, rulesets: [...RULESETS], sentAt: this.deps.now() }));
+    const found = want.fresh ? null : await this.untilAnswered(() => this.deps.resumeGame({ ...(want.game ? { game: want.game } : {}), name, build, rulesets: [...RULESETS], compat: COMPAT_VERSION, sentAt: this.deps.now() }));
     const game = found
       ? { ...found, ruleset: playable(found.ruleset) }
-      : { ...(await this.untilAnswered(() => this.deps.startGame({ ...start, sentAt: this.deps.now() }))), ruleset: start.ruleset, recording: "" };
+      : { ...(await this.untilAnswered(() => this.deps.startGame({ ...start, compat: COMPAT_VERSION, sentAt: this.deps.now() }))), ruleset: start.ruleset, recording: "" };
     this.game = game.game;
     this.turn = lastTurnIn(game.recording) ?? 0;
     return game;
