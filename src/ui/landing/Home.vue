@@ -79,6 +79,8 @@ const continuing = computed(() => {
   const on = offlineGameUnder(remembered.value);
   return on ? { as: remembered.value, on, go: () => playOffline(on) } : null;
 });
+// a name typed that already has a game carries that game on, on its own version
+const savedOn = computed(() => (online || !changing.value ? null : offlineGameUnder(playerName(name.name.value))));
 const settingsDone = (text: string | null) => {
   if (text !== null && !saveOptions(text)) return false;
   editingOptions.value = false;
@@ -95,12 +97,13 @@ const settingsDone = (text: string | null) => {
         :name="name"
         :signed-in="!!account.shown?.signedIn"
         :continuing="continuing"
+        :saved-on="savedOn"
         :choosing="choosingOnline"
         :ready="ready"
         :slow-to-ready="slowToKnow"
         :offline-ready="frame.offlineReady"
         :refs="refs"
-        @play="online ? chooseOnline() : playOffline()"
+        @play="online ? chooseOnline() : playOffline(savedOn ?? undefined)"
         @settings="editingOptions = true"
       >
         <template #choice><OnlineChoice :name="playerName(name.name.value)" @back="backFromOnline" @sign-in="account.signIn" /></template>
