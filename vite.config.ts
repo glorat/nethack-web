@@ -91,11 +91,18 @@ function serviceWorker(): Plugin {
     // after Vite's own, which drops the empty chunk of each page whose script another page shares
     generateBundle: { order: "post", handler(_options, bundle) {
       const publicPaths = publicFiles(publicDir).map((f) => relative(publicDir, f).split("\\").join("/"));
-      const files = [
-        ...[...PAGES, ...APP_COPIES.map(([directory]) => directory)].map((page) => `./${page}`),
-        ...Object.keys(bundle).filter((f) => !/\.(map|html)$/.test(f)).map((f) => `./${f}`),
-        ...publicPaths.filter((f) => !onUse(f)).map((f) => `./${f}`),
-      ];
+      const bytes = (f: string) => {
+        const output = bundle[f];
+        if (!output) return statSync(join(publicDir, f)).size;
+        return output.type === "chunk" ? Buffer.byteLength(output.code) : typeof output.source === "string" ? Buffer.byteLength(output.source) : output.source.byteLength;
+      };
+      // each copy of the app is about the size of the app, as only its head differs
+      const pages: [string, number][] = [...PAGES.map((page): [string, number] => [page, bytes(`${page}index.html`)]), ...APP_COPIES.map(([directory]): [string, number] => [directory, bytes("index.html")])];
+      const precache = new Map<string, number>([
+        ...pages.map(([page, size]): [string, number] => [`./${page}`, size]),
+        ...Object.keys(bundle).filter((f) => !/\.(map|html)$/.test(f)).map((f): [string, number] => [`./${f}`, bytes(f)]),
+        ...publicPaths.filter((f) => !onUse(f)).map((f): [string, number] => [`./${f}`, bytes(f)]),
+      ]);
       const hash = createHash("sha256");
       for (const f of Object.values(bundle)) hash.update(f.type === "chunk" ? f.code : f.source);
       for (const f of publicFiles(publicDir)) hash.update(readFileSync(f));
@@ -107,7 +114,7 @@ function serviceWorker(): Plugin {
       this.emitFile({
         type: "asset",
         fileName: "sw.js",
-        source: `const PRECACHE = ${JSON.stringify([...new Set(files)])};\nconst ON_USE = ${JSON.stringify(publicPaths.filter(onUse).map((f) => `./${f}`))};\nconst VERSION = "${hash.digest("hex").slice(0, 12)}";\nconst HOST_PATHS = ${JSON.stringify(hostPaths)};\n${source}`,
+        source: `const PRECACHE = ${JSON.stringify([...precache.keys()])};\nconst PRECACHE_BYTES = ${JSON.stringify([...precache.values()])};\nconst ON_USE = ${JSON.stringify(publicPaths.filter(onUse).map((f) => `./${f}`))};\nconst VERSION = "${hash.digest("hex").slice(0, 12)}";\nconst HOST_PATHS = ${JSON.stringify(hostPaths)};\n${source}`,
       });
     } },
   };
