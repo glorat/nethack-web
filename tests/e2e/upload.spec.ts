@@ -8,6 +8,9 @@ const EMULATORS = /^http:\/\/127\.0\.0\.1:(8299|9299|5299)\//;
 
 const online = (page: Page) => page.addInitScript(() => localStorage.removeItem("nethack.fixedInputs"));
 
+/** A Continue button's text, which names the game's version while there's a choice of versions. */
+const continueText = (name: string) => new RegExp(`^Continue Online as ${name}( \\(NetHack [\\d.]+\\))?$`);
+
 const gameId = (page: Page) => page.evaluate(() => document.documentElement.dataset.serverGame!);
 
 async function untilPlaying(page: Page, name: string, mode: "online" | "offline" = "online") {
@@ -701,7 +704,7 @@ test.describe("in Tokyo", () => {
 
     await page.goto("/online/");
     const first = page.locator(".start-card button").first();
-    await expect(first).toHaveText(`Continue Online as ${name}`);
+    await expect(first).toHaveText(continueText(name));
     await expect(first).toHaveClass(/primary/);
     await page.getByRole("button", { name: `Play Online as ${name}` }).click();
     await page.locator(".online-games").getByRole("link", { name: new RegExp(name) }).click();
@@ -948,7 +951,7 @@ test("signing in keeps the anonymous player's games, and the name they chose", a
   await expect(page.getByLabel("Handle")).toHaveCount(0);
 
   // the same uid, so the game played before signing in is still there to go back to
-  await expect(page.locator(".start-card button").first()).toHaveText(`Continue Online as ${name}`);
+  await expect(page.locator(".start-card button").first()).toHaveText(continueText(name));
   // a name was kept from before, so it stays the player's choice
   await page.getByRole("button", { name: "Change Name" }).click();
   await expect(page.getByLabel("Who are you?")).toHaveValue(name);
@@ -1539,12 +1542,12 @@ test("the landing page lists every online game in progress, latest first, once t
   });
   const heading = page.getByRole("heading", { name: "Your games in progress" });
   await page.goto("/online/");
-  await expect(page.locator(".start-card button").first()).toHaveText("Continue Online as Older");
+  await expect(page.locator(".start-card button").first()).toHaveText(continueText("Older"));
   await expect(heading).toHaveCount(0);
 
   games = [game(1, "Older"), game(3, "Latest"), game(2, "Middle")];
   await page.goto("/online/");
-  await expect(page.locator(".start-card button").first()).toHaveText("Continue Online as Latest");
+  await expect(page.locator(".start-card button").first()).toHaveText(continueText("Latest"));
   const links = page.locator("section", { has: heading }).getByRole("link");
   await expect(page.locator("section", { has: heading }).getByRole("listitem").locator("strong")).toHaveText(["Latest", "Middle", "Older"]);
   await expect(links).toHaveText(["Continue", "Continue", "Continue"]);
