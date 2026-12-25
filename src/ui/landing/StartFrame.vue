@@ -58,7 +58,7 @@ const submit = () => {
   if (continueFirst.value) props.continuing!.go();
   else emit("play");
 };
-const continuingOn = computed(() => (rulesetsShown && props.continuing?.on ? ` (${rulesetLabel(props.continuing.on)})` : ""));
+const continuingOn = computed(() => (rulesetsShown && props.continuing?.on ? rulesetLabel(props.continuing.on) : null));
 const playAnywayNow = () => {
   localStorage.setItem(PLAY_ANYWAY_KEY, "1");
   playAnyway.value = true;
@@ -91,16 +91,19 @@ function useScreenAdvice() {
           <input id="name" v-model="name" autofocus maxlength="31" />
         </template>
         <div class="start-buttons">
-          <button
-            v-if="continuing"
-            :type="continueFirst ? 'submit' : 'button'"
-            :class="continueFirst ? 'primary' : undefined"
-            :disabled="!online && !valid"
-            :ref="(el) => (refs.continueButton.value = el as HTMLButtonElement | null)"
-            @click="!continueFirst && continuing.go()"
-          >
-            <Keyed label="Continue" :hidden="` ${as} as ${continuing.as}${continuingOn}`" />
-          </button>
+          <span v-if="continuing" class="start-continue">
+            <button
+              :type="continueFirst ? 'submit' : 'button'"
+              :class="continueFirst ? 'primary' : undefined"
+              :disabled="!online && !valid"
+              :ref="(el) => (refs.continueButton.value = el as HTMLButtonElement | null)"
+              @click="!continueFirst && continuing.go()"
+            >
+              <Keyed label="Continue" :hidden="` ${as} as ${continuing.as}${continuingOn ? ` (${continuingOn})` : ''}`" />
+            </button>
+            <!-- already in Continue's name -->
+            <small v-if="continuingOn" class="start-on" aria-hidden="true">{{ continuingOn }}</small>
+          </span>
           <!-- offline, the game here is the one to carry on, so there's no other to start -->
           <button
             v-if="online || !continuing"
@@ -130,4 +133,7 @@ function useScreenAdvice() {
 .start-card h1 { margin: 0; font: 400 38px/1.05 var(--display); color: var(--bright); }
 /* about the buttons' height, so they come in without moving what's below */
 .start-loading { min-height: 40px; color: var(--muted); }
+.start-buttons { align-items: flex-start; }
+.start-continue { display: flex; flex-direction: column; gap: 4px; }
+.start-on { color: var(--muted); font-size: 12.5px; }
 </style>
