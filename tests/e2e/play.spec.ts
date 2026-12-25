@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { letterAt } from "../../src/port/letters";
+import { DEFAULT_RULESET } from "../../src/port/offered-rulesets";
+import { saveDatabase } from "../../src/port/ruleset-choice";
 import { PLAY_ANYWAY_KEY } from "../../src/port/screen-fit";
 import { sortKey } from "../../src/port/sort";
 import { clipAround } from "../../src/ui/scroll";
@@ -89,19 +91,22 @@ async function untilGameOver(page: Page) {
   }
 }
 
+/** The database holding the /save of the game this page plays, or a new game's on the landing page. */
+const gameDatabase = (page: Page) => saveDatabase(new URL(page.url()).searchParams.get("ruleset") ?? DEFAULT_RULESET);
+
 /** The game's recording as it's kept: what a reload would find. */
 const recording = (page: Page, name: string) =>
   page.evaluate(
-    (key) =>
+    ({ database, key }) =>
       new Promise<string>((resolve, reject) => {
-        const open = indexedDB.open("/save");
+        const open = indexedDB.open(database);
         open.onerror = reject;
         open.onsuccess = () => {
           const get = open.result.transaction("FILE_DATA").objectStore("FILE_DATA").get(key);
           get.onsuccess = () => resolve(get.result ? new TextDecoder().decode(get.result.contents) : "");
         };
       }),
-    `/save/replay/0${name}/000001`,
+    { database: gameDatabase(page), key: `/save/replay/0${name}/000001` },
   );
 
 /** Starts a game as the role picked in the character picker. */
@@ -459,9 +464,9 @@ test("a game whose replay goes differently is the player's to destroy or continu
   await expect.poll(() => recording(page, name)).toMatch(/^\d+ k 115\b/m);
 
   await page.evaluate(
-    (key) =>
+    ({ database, key }) =>
       new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open("/save");
+        const open = indexedDB.open(database);
         open.onerror = reject;
         open.onsuccess = () => {
           const store = open.result.transaction("FILE_DATA", "readwrite").objectStore("FILE_DATA");
@@ -473,7 +478,7 @@ test("a game whose replay goes differently is the player's to destroy or continu
           };
         };
       }),
-    `/save/replay/0${name}/000001`,
+    { database: gameDatabase(page), key: `/save/replay/0${name}/000001` },
   );
 
   await page.reload();
@@ -2980,12 +2985,12 @@ test("the high score file and game log a finished game leaves show on the landin
   await quit();
   // a fresh hero scores nothing, which the core wouldn't list, so the file gets an earlier game's line
   await page.evaluate(
-    (files) =>
+    ({ database, files }) =>
       Promise.all(
         Object.entries(files).map(
           ([file, line]) =>
             new Promise((resolve, reject) => {
-              const open = indexedDB.open("/save");
+              const open = indexedDB.open(database);
               open.onsuccess = () => {
                 const contents = new TextEncoder().encode(line);
                 const put = open.result.transaction("FILE_DATA", "readwrite").objectStore("FILE_DATA").put({ timestamp: new Date(), mode: 33188, contents }, `/save/${file}`);
@@ -2996,7 +3001,8 @@ test("the high score file and game log a finished game leaves show on the landin
         ),
       ),
     {
-      record: "5.0.0 1234 0 3 3 0 16 1 20261102 20261101 0 Val Hum Fem Law Agnes,killed by a newt\n",
+      database: gameDatabase(page),
+      files: { record: "5.0.0 1234 0 3 3 0 16 1 20261102 20261101 0 Val Hum Fem Law Agnes,killed by a newt\n" },
     },
   );
   await page.keyboard.press("Enter");
@@ -3255,7 +3261,7 @@ test("a finished game can be replayed from its end screen or its address, reload
   const file = await download;
   expect(file.suggestedFilename()).toMatch(new RegExp(`^nethack-${name}-\\d{4}-\\d\\d-\\d\\d\\.txt$`));
   const { readFile } = await import("node:fs/promises");
-  expect(await readFile((await file.path())!, "utf8")).toMatch(/^\d+ nhrec 1\n\d+ ruleset nethack-5\.0\.0\n\d+ session new /);
+  expect(await readFile((await file.path())!, "utf8")).toMatch(new RegExp(`^\\d+ nhrec 1\n\\d+ ruleset ${DEFAULT_RULESET.replaceAll(".", "\\.")}\n\\d+ session new `));
   await expect(page.locator(".overlay-note")).toBeHidden();
   await bar.getByLabel("Speed").selectOption({ label: "Max" });
   await expect(bar.locator(".replay-turn")).toHaveText(/^Turn (\d+) of \1$/, { timeout: 20000 });
@@ -3503,9 +3509,9 @@ test.describe("shadowing a game", () => {
     const play = page.getByRole("button", { name: `Continue Offline as ${name}` });
     await expect(play).toBeVisible();
     await page.evaluate(
-      (key) =>
+      ({ database, key }) =>
         new Promise<void>((resolve, reject) => {
-          const open = indexedDB.open("/save");
+          const open = indexedDB.open(database);
           open.onerror = reject;
           open.onsuccess = () => {
             const store = open.result.transaction("FILE_DATA", "readwrite").objectStore("FILE_DATA");
@@ -3517,7 +3523,7 @@ test.describe("shadowing a game", () => {
             };
           };
         }),
-      `/save/replay/0${name}/000001`,
+      { database: gameDatabase(page), key: `/save/replay/0${name}/000001` },
     );
     await page.reload();
     await play.click();
@@ -3537,7 +3543,7 @@ test.describe("shadowing a game", () => {
 
 /** Real bones from a debug-mode death on the first level, made on the core in Node as the headless bones tests make them. */
 async function firstLevelBones(): Promise<Map<string, Uint8Array>> {
-  const g = await (await Session.start({ name: "Ghost", wizard: true, keepWizardBones: true, pageSeed: 5, seedsVary: true })).skipText();
+  const g = await (await Session.start({ ruleset: DEFAULT_RULESET, name: "Ghost", wizard: true, keepWizardBones: true, pageSeed: 5, seedsVary: true })).skipText();
   await g.send("\x17");
   await g.getlin("wand of death");
   while (g.prompt && g.prompt.kind !== "poskey") await (g.prompt.kind === "text" ? g.dismiss() : g.yn("n"));
@@ -3557,9 +3563,9 @@ async function firstLevelBones(): Promise<Map<string, Uint8Array>> {
 /** Puts files under /save where the next game page will read them. */
 const putSaves = (page: Page, files: Map<string, Uint8Array>) =>
   page.evaluate(
-    (entries) =>
+    ({ database, entries }) =>
       new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open("/save");
+        const open = indexedDB.open(database);
         open.onerror = reject;
         open.onsuccess = () => {
           const tx = open.result.transaction("FILE_DATA", "readwrite");
@@ -3570,7 +3576,7 @@ const putSaves = (page: Page, files: Map<string, Uint8Array>) =>
           tx.onerror = reject;
         };
       }),
-    [...files].map(([path, data]) => [path, [...data]] as [string, number[]]),
+    { database: gameDatabase(page), entries: [...files].map(([path, data]) => [path, [...data]] as [string, number[]]) },
   );
 
 test("a game that met bones comes back after the page closes, by its replay reading them", async ({ page }) => {
