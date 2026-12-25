@@ -102,6 +102,7 @@ const settingsDone = (text: string | null) => {
         :ready="ready"
         :slow-to-ready="slowToKnow"
         :version="frame.version"
+        :blocked="online && account.outdated && frame.version.behind"
         :refs="refs"
         @play="online ? chooseOnline() : playOffline(savedOn ?? undefined)"
         @settings="editingOptions = true"

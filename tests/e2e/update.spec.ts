@@ -174,6 +174,7 @@ async function recordProgress(page: Page) {
 }
 const recorded = (page: Page, key: "shares" | "states") => page.evaluate((k) => JSON.parse(sessionStorage.getItem(k) ?? "[]") as (number | string)[], key);
 const NOTE = /new version of nethack\.app/;
+const PLAY = /^Play Online/;
 
 test.afterEach(async ({ request }) => {
   await request.get(`${SITE}__pace`);
@@ -205,6 +206,8 @@ test("the home a page too old was sent to shows the new version coming down, the
   await page.request.get(`${SITE}__pace?ms=80`);
   await refusedAsOutdated(page, context);
   await expect(page.getByRole("progressbar")).toBeVisible({ timeout: 15_000 });
+  // this page is the old version, which the server would only refuse again
+  await expect(page.getByRole("button", { name: PLAY })).toBeDisabled();
 
   await expect.poll(async () => (await cacheNames(page))?.includes(oldCache) ?? true, { timeout: 30_000 }).toBe(false);
   await expect(page.getByText(NOTE)).toHaveCount(0, { timeout: 15_000 });
@@ -214,8 +217,9 @@ test("the home a page too old was sent to shows the new version coming down, the
   // the cores are over a third of it, and must come in by parts, not all at once
   expect(Math.max(...shares.map((s, i) => s - (shares[i - 1] ?? 0)))).toBeLessThan(25);
   const states = await recorded(page, "states");
-  expect(states.at(-1)).toMatch(/is ready/);
+  expect(shares.at(-1)).toBe(100);
   expect(states.every((s) => !/Couldn't/.test(String(s)))).toBe(true);
+  await expect(page.getByRole("button", { name: PLAY })).toBeEnabled();
 });
 
 test("a new version that fails to download leaves the old one in place, and Try Again gets it", async ({ page, context }) => {
@@ -225,6 +229,7 @@ test("a new version that fails to download leaves the old one in place, and Try 
   const retry = page.getByRole("button", { name: "Try Again" });
   await expect(retry).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("Couldn't download the new version of nethack.app.")).toBeVisible();
+  await expect(page.getByRole("button", { name: PLAY })).toBeDisabled();
   await expect(page.getByRole("progressbar")).toHaveCount(0);
   // the browser looks again by itself a moment after loading a page: that one fails too, so only Try Again can get it
   const failures = async () => Number(await (await page.request.get(`${SITE}__failed`)).text());
@@ -248,6 +253,7 @@ test("a new version that fails to download leaves the old one in place, and Try 
   await retry.click();
   await expect.poll(async () => (await cacheNames(page))?.includes(oldCache) ?? true, { timeout: 30_000 }).toBe(false);
   await expect(page.getByText(NOTE)).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByRole("button", { name: PLAY })).toBeEnabled();
 });
 
 test("a home reached once the new version is down says a game in another tab holds it, then loads it", async ({ page, context }) => {
@@ -263,6 +269,10 @@ test("a home reached once the new version is down says a game in another tab hol
   await page.goto(`${SITE}online/?outdated`);
   await expect(page.getByText("The new version of nethack.app is ready. Close any other tab with a game open, and it loads.")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("progressbar")).toHaveCount(0);
+  const name = page.getByLabel("Who are you?");
+  await name.fill("Waiting");
+  await expect(page.getByRole("button", { name: PLAY })).toBeDisabled();
+  await name.fill("");
   expect(await cacheNames(page)).toContain(oldCache);
 
   await game.close();
@@ -285,4 +295,19 @@ test("the offline home's first visit shows the game coming down, and Try Again a
   await expect.poll(async () => Number(await bar.getAttribute("aria-valuenow").catch(() => 0)), { timeout: 15_000 }).toBeGreaterThan(0);
   await expect(page.getByText("Ready to play offline")).toBeVisible({ timeout: 30_000 });
   await expect(bar).toHaveCount(0);
+});
+
+test("a page sent home for a new version that is already the newest shows no note, and plays", async ({ page, context }) => {
+  await fakeServer(context);
+  await fakeAppCheck(context);
+  await page.request.get(`${SITE}__next-version`);
+  // from the network, with no worker yet: the first download then takes the page over
+  await page.goto(`${SITE}online/?outdated`);
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 15_000 }).toBe(true);
+  await holdsOff(page);
+  await expect(page.getByText(NOTE)).toHaveCount(0);
+
+  await page.getByLabel("Who are you?").fill(`New${Date.now() % 100000}`);
+  await page.getByRole("button", { name: PLAY }).click();
+  await expect(page.getByRole("button", { name: /^Start New Game/ })).toBeVisible();
 });

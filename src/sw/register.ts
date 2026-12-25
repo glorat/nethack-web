@@ -116,7 +116,10 @@ export function updateWhenIdle(busy: () => boolean, changed: (update: SiteUpdate
         void check().then(() => (document.documentElement.dataset.updateChecks = String(++checks)));
       }, RETRY_MS);
     })
-    .catch((e) => console.warn("offline support unavailable", e));
+    .catch((e) => {
+      console.warn("offline support unavailable", e);
+      told({ kind: "nothing" });
+    });
   return {
     stop: () => {
       stopped = true;
