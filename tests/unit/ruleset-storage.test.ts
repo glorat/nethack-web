@@ -23,25 +23,30 @@ test("what this browser kept before there were rulesets is the legacy ruleset's,
   stored.set("nethack-web.scores", SCORE);
   stored.set("nethack-web.lastEnding", ENDING);
   expect(offlineGameUnder("Agnes")).toBe(LEGACY_RULESET);
-  expect(savedScores(LEGACY_RULESET)).toMatchObject([{ name: "Agnes", points: 1234 }]);
-  expect(lastEnding(LEGACY_RULESET)).toMatchObject({ name: "Agnes", points: 1234 });
+  expect(savedScores()).toMatchObject([{ name: "Agnes", points: 1234 }]);
+  expect(lastEnding()).toMatchObject({ name: "Agnes", points: 1234 });
   expect(saveDatabase(LEGACY_RULESET)).toBe("/save");
 });
 
-test("each ruleset keeps its own games and scores, apart from the others'", () => {
+test("each ruleset keeps its own unfinished games, apart from the others'", () => {
   offlineGameStarted("Agnes", LEGACY_RULESET);
   offlineGameStarted("Bert", OTHER);
-  keepScores(OTHER, SCORE);
-  keepLastEnding(OTHER, ENDING);
-  expect(savedScores(LEGACY_RULESET)).toEqual([]);
-  expect(lastEnding(LEGACY_RULESET)).toBeNull();
-  expect(savedScores(OTHER)).toHaveLength(1);
   expect(offlineGameUnder("Bert")).toBe(OTHER);
   offlineGameEnded("Agnes", OTHER);
   expect(offlineGameUnder("Agnes")).toBe(LEGACY_RULESET);
   offlineGameEnded("Agnes", LEGACY_RULESET);
   expect(offlineGameUnder("Agnes")).toBeNull();
   expect(saveDatabase(OTHER)).toBe(`/save@${OTHER}`);
+});
+
+test("the scores shown are every ruleset's in one list, best first, and the last game is the last on any", () => {
+  keepScores(LEGACY_RULESET, SCORE);
+  keepScores(OTHER, SCORE.replace("Agnes,", "Bert,").replace(" 1234 ", " 5678 "));
+  keepScores(LEGACY_RULESET, SCORE.replace("Agnes,", "Cora,").replace(" 1234 ", " 99 "));
+  expect(savedScores().map((s) => [s.name, s.points])).toEqual([["Bert", 5678], ["Cora", 99]]);
+  keepLastEnding(ENDING);
+  keepLastEnding(ENDING.replace("name=Agnes", "name=Bert"));
+  expect(lastEnding()).toMatchObject({ name: "Bert" });
 });
 
 test("a new game is on the ruleset its address names, else the one last chosen here, else the newest", () => {

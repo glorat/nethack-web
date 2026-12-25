@@ -1,7 +1,7 @@
 // The core's high score file, kept where the landing page can read it without loading the core.
 // The core keeps only the best few games, so this can't say how many were played.
 import { rulesetKey } from "../port/ruleset-choice";
-import type { Ruleset } from "../port/rulesets";
+import { RULESETS, type Ruleset } from "../port/rulesets";
 
 const SCORES_KEY = "nethack-web.scores";
 
@@ -38,9 +38,10 @@ export function keepScores(ruleset: Ruleset, record: string): void {
   } catch {}
 }
 
-export function savedScores(ruleset: Ruleset): Score[] {
+/** Every ruleset's, best first, as each ruleset's core keeps a file of its own. */
+export function savedScores(): Score[] {
   try {
-    return parseScores(localStorage.getItem(rulesetKey(SCORES_KEY, ruleset)) ?? "");
+    return RULESETS.flatMap((ruleset) => parseScores(localStorage.getItem(rulesetKey(SCORES_KEY, ruleset)) ?? "")).sort((a, b) => b.points - a.points);
   } catch {
     return [];
   }
@@ -67,15 +68,15 @@ export function parseEnding(line: string): Ending | null {
   return { name, points, death: fields.get("death") ?? "", date };
 }
 
-export function keepLastEnding(ruleset: Ruleset, line: string): void {
+export function keepLastEnding(line: string): void {
   try {
-    localStorage.setItem(rulesetKey(LAST_KEY, ruleset), line);
+    localStorage.setItem(LAST_KEY, line);
   } catch {}
 }
 
-export function lastEnding(ruleset: Ruleset): Ending | null {
+export function lastEnding(): Ending | null {
   try {
-    const line = localStorage.getItem(rulesetKey(LAST_KEY, ruleset));
+    const line = localStorage.getItem(LAST_KEY);
     return line ? parseEnding(line) : null;
   } catch {
     return null;
