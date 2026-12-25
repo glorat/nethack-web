@@ -32,7 +32,7 @@ export function offlineMode(notice: (text: string | null) => void): PageMode {
         if (!ruleset) continue;
         if (e.type === "scores") {
           keepScores(ruleset, e.text);
-          if (e.last) keepLastEnding(ruleset, e.last);
+          if (e.last) keepLastEnding(e.last);
         }
         if (e.type === "game_over" && e.text !== SAVED_FAREWELL) offlineGameEnded(name, ruleset);
       }
