@@ -1,17 +1,35 @@
-<!-- What came of signing in or out, whether the server can be reached, and whether the player was sent here for a new version; the `leave` slot offers offline play instead. -->
+<!-- What came of signing in or out, whether the server can be reached, and whether the player was sent here for a new version and how it's arriving; the `leave` slot offers offline play instead. -->
 <script setup lang="ts">
+import { computed } from "vue";
+import type { SiteUpdate } from "../../port/site-update";
+import UpdateProgress from "../../ui/landing/UpdateProgress.vue";
 import type { AccountState } from "./account";
 
-defineProps<{ account: AccountState }>();
+const props = defineProps<{ account: AccountState; update: SiteUpdate; retry: () => void }>();
+
+const SAFE = "Your games are safe.";
+const updateText = computed(() => {
+  switch (props.update.stage) {
+    case "downloading":
+      return `There's a new version of nethack.app. Downloading it… ${SAFE}`;
+    case "ready":
+      return `The new version of nethack.app is ready. Loading it… ${SAFE}`;
+    case "held":
+      return `The new version of nethack.app is ready. Close any other tab with a game open, and it loads. ${SAFE}`;
+    case "failed":
+      return `Couldn't download the new version of nethack.app. ${SAFE}`;
+    case "none":
+      return `There's a new version of nethack.app. Reload the page to get it. ${SAFE}`;
+  }
+  return "";
+});
 defineSlots<{ leave(props: { label: string }): unknown }>();
 </script>
 
 <template>
   <p v-if="account.signInFailed" class="landing-note" role="alert">Couldn't sign in. Try again, or keep playing as you are.</p>
   <p v-if="account.signOutFailed" class="landing-note" role="alert">Couldn't sign out. Try again.</p>
-  <p v-if="account.outdated" class="landing-note" role="status">
-    There's a new version of nethack.app. It loads by itself in a moment. If it doesn't, reload the page. Close any other tab with a game open first. Your games are safe.
-  </p>
+  <div v-if="account.outdated" class="landing-note"><UpdateProgress :update="update" :text="updateText" :retry="retry" /></div>
   <p v-if="account.signedOut" class="landing-note" role="status">You're signed out. Your games and handle are kept for when you sign in again.</p>
   <p v-if="account.refused" class="landing-note" role="alert">
     Online play isn't available in this browser right now, and your latest moves may not have been saved. Offline play still works. <slot name="leave" label="Go Offline" />

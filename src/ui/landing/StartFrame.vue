@@ -9,6 +9,8 @@ import { PLAY_ANYWAY_KEY, screenAdvice } from "../../port/screen-fit";
 import Keyed from "./Keyed.vue";
 import type { NameState } from "./name";
 import SmallScreen from "./SmallScreen.vue";
+import type { SiteVersion } from "./site-version";
+import UpdateProgress from "./UpdateProgress.vue";
 import VersionPicker from "./VersionPicker.vue";
 
 export interface StartRefs {
@@ -31,7 +33,8 @@ const props = defineProps<{
   /** Whether who's playing is known, without which there's nothing to offer yet. */
   ready: boolean;
   slowToReady: boolean;
-  offlineReady: boolean;
+  /** Whether the site is kept for offline play, or how it's getting here. */
+  version: SiteVersion;
   refs: StartRefs;
 }>();
 const emit = defineEmits<{
@@ -60,6 +63,9 @@ const submit = () => {
   if (continueFirst.value) props.continuing!.go();
   else emit("play");
 };
+// the first visit's download; a later version's comes down unseen, as offline play already works
+const firstDownload = computed(() => !online.value && !props.version.offlineReady && (props.version.update.stage === "downloading" || props.version.update.stage === "failed"));
+const firstDownloadText = computed(() => (props.version.update.stage === "failed" ? "Couldn't get ready to play offline." : "Getting ready to play offline…"));
 const playingOn = computed(() => (rulesetsShown && props.savedOn ? rulesetLabel(props.savedOn) : null));
 const continuingOn = computed(() => (rulesetsShown && props.continuing?.on ? rulesetLabel(props.continuing.on) : null));
 const playAnywayNow = () => {
@@ -128,7 +134,10 @@ function useScreenAdvice() {
           <button type="button" :ref="(el) => (refs.settingsButton.value = el as HTMLButtonElement | null)" @click="emit('settings')">Game <Keyed label="Settings…" /></button>
         </div>
       </template>
-      <p v-if="!online && offlineReady" class="landing-ready">✓ Ready to play offline</p>
+      <div v-if="!online" role="status">
+        <p v-if="version.offlineReady" class="landing-ready">✓ Ready to play offline</p>
+        <UpdateProgress v-else-if="firstDownload" class="first-download" :update="version.update" :text="firstDownloadText" :retry="version.retry" quiet />
+      </div>
     </form>
   </section>
 </template>
@@ -141,4 +150,5 @@ function useScreenAdvice() {
 .start-buttons { align-items: flex-start; }
 .start-continue { display: flex; flex-direction: column; gap: 4px; }
 .start-on { color: var(--muted); font-size: 12.5px; }
+.first-download { color: var(--muted); font-size: 12.5px; }
 </style>

@@ -27,7 +27,7 @@ import Home from "./landing/Home.vue";
 import Keyed from "./landing/Keyed.vue";
 import { usePageKeys } from "./landing/keys";
 import ModeSwitch from "./landing/ModeSwitch.vue";
-import { useOfflineReady } from "./landing/offline-ready";
+import { useSiteVersion } from "./landing/site-version";
 import "@fontsource/vt323/latin-400.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import "@fontsource/ibm-plex-mono/latin-600.css";
@@ -40,11 +40,11 @@ const account = useAccount();
 const about = ref(false);
 const pageState = markRaw({ busy: false, dialogOpen: false });
 const dialogOpen = () => about.value || account.signingIn !== null || pageState.dialogOpen;
-const offlineReady = useOfflineReady(() => pageState.busy);
+const version = useSiteVersion(() => pageState.busy, account.outdated);
 const otherLink = ref<HTMLElement | null>(null);
 const aboutButton = ref<HTMLButtonElement | null>(null);
 usePageKeys({ g: otherLink, a: aboutButton }, null, dialogOpen);
-provide(FRAME, reactive({ mode: props.mode, offlineReady, dialogOpen, pageState }));
+provide(FRAME, reactive({ mode: props.mode, version, dialogOpen, pageState }));
 
 /** What's shown, a page or one player's profile, so the frame knows when it changes. */
 const view = computed(() => (props.handle ? `${props.page}/${props.handle}` : props.page));
@@ -76,7 +76,7 @@ watchEffect(() => {
         <button ref="aboutButton" class="bar-link" @click="about = true"><Keyed label="About" /></button>
       </span>
     </header>
-    <AccountNotes :account="account">
+    <AccountNotes :account="account" :update="version.update" :retry="version.retry">
       <template #leave="{ label }"><ModeSwitch :to="other" :label="label" /></template>
     </AccountNotes>
     <HighScores v-if="page === 'scores'" :period="periodOf(when)" :your-handle="yourHandle" />
