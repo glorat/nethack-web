@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { COMPAT_VERSION } from "../../src/online/compat";
 import { appCheckRefused, loadGames, onlineAddress, type OnlineDeps, OnlineSession } from "../../src/online/session";
 import { lastTurnIn, linesIn, replayable, turnBefore } from "../../src/port/recording";
 import { DEFAULT_RULESET, OFFERED_RULESETS } from "../../src/port/offered-rulesets";
@@ -137,6 +138,12 @@ test("the game asked for is the one asked about", async () => {
 test("coming back says which rulesets this page can play, so the server can refuse a game it can't", async () => {
   await opened();
   expect(resumes[0]).toMatchObject({ rulesets: [...RULESETS] });
+});
+
+test("starting and coming back say how new the page is, so the server can send an older page to update", async () => {
+  await opened();
+  expect(resumes[0]).toMatchObject({ compat: COMPAT_VERSION });
+  expect(started[0]).toMatchObject({ compat: COMPAT_VERSION });
 });
 
 test("a new game always starts one, whatever's in flight", async () => {
