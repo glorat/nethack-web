@@ -46,7 +46,7 @@ pnpm exec playwright test play.spec -g "<test name>"
 ## Tests
 
 - `pnpm test`: unit tests and headless scenarios on the real core in Node (about 6s). `pnpm run test:e2e`: Playwright (about 30s). Run both before committing; CI runs both too.
-- `pnpm run test:e2e:update`: how a new version of the service worker takes over (about 45s). Not part of `test:e2e` or CI, so run it after changing the service worker or the update flow.
+- `pnpm run test:e2e:update`: how a new version of the service worker takes over. Not part of `test:e2e` or CI, so run it after changing the service worker or the update flow.
 - Online games: dev builds use the emulators from `../nethack-server`, and production builds the real project.
 - `pnpm run test:e2e:upload`: online games and sign-in, through the Auth emulator (its stand-in for Google's sign-in page, and the emails it holds instead of sending), against the emulators from `../nethack-server` (about 2 minutes). Not part of `test:e2e` or CI, so run it after changing `src/online/` or what gets recorded.
 - Prefer a headless scenario (`tests/headless`, via `Session` in `harness.ts`) to an e2e test unless the behaviour lives in the UI.
