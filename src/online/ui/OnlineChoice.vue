@@ -3,6 +3,7 @@
 import { onMounted, ref, watch } from "vue";
 import { chosenRuleset, rulesetLabel, rulesetsShown } from "../../port/ruleset-choice";
 import { listOnlineGames, loadProfile } from "../server/api";
+import VersionPicker from "../../ui/landing/VersionPicker.vue";
 import { type GameSummary, onlineAddress } from "../session";
 
 const props = defineProps<{ name: string }>();
@@ -63,6 +64,7 @@ const on = (g: GameSummary) => (rulesetsShown ? `, ${rulesetLabel(g.ruleset)}` :
       Online games are public, with every move and when it was played, under your handle or as "Anonymous". Playing online means you agree to the <a :href="`${base}terms/`">Terms of Use</a> and
       <a :href="`${base}privacy/`">Privacy Policy</a>.
     </p>
+    <VersionPicker />
     <button type="button" class="primary" @click="start">Start New Game as {{ name }}</button>
     <button type="button" @click="emit('back')">Back</button>
     <!-- below the buttons, as it arrives late and mustn't move them -->

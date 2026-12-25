@@ -4,12 +4,12 @@ import { computed, onBeforeUnmount, onMounted, ref, type Ref } from "vue";
 import type { GameMode } from "../../port/modes";
 import { playerName } from "../../port/name";
 import { PITCH } from "../../port/pitch";
-import { OFFERED_RULESETS } from "../../port/offered-rulesets";
-import { chooseRuleset, chosenRuleset, isOffered, rulesetLabel, rulesetsShown } from "../../port/ruleset-choice";
+import { rulesetLabel, rulesetsShown } from "../../port/ruleset-choice";
 import { PLAY_ANYWAY_KEY, screenAdvice } from "../../port/screen-fit";
 import Keyed from "./Keyed.vue";
 import type { NameState } from "./name";
 import SmallScreen from "./SmallScreen.vue";
+import VersionPicker from "./VersionPicker.vue";
 
 export interface StartRefs {
   form: Ref<HTMLFormElement | null>;
@@ -57,14 +57,6 @@ const submit = () => {
   if (!props.ready) return;
   if (continueFirst.value) props.continuing!.go();
   else emit("play");
-};
-// what a new game is played on; offered only once there's more than one
-const version = ref(chosenRuleset());
-const chooseVersion = (e: Event) => {
-  const chosen = (e.target as HTMLSelectElement).value;
-  if (!isOffered(chosen)) return;
-  version.value = chosen;
-  chooseRuleset(chosen);
 };
 const continuingOn = computed(() => (rulesetsShown && props.continuing?.on ? ` (${rulesetLabel(props.continuing.on)})` : ""));
 const playAnywayNow = () => {
@@ -121,12 +113,8 @@ function useScreenAdvice() {
             <Keyed label="Play" :hidden="changing ? ` ${as}` : ` ${as} as ${remembered}`" />
           </button>
         </div>
-        <label v-if="rulesetsShown && (online || !continuing)" class="start-version">
-          Version
-          <select :value="version" @change="chooseVersion">
-            <option v-for="r in OFFERED_RULESETS" :key="r" :value="r">{{ rulesetLabel(r) }}</option>
-          </select>
-        </label>
+        <!-- online, it's on the new-game step, beside the only button it affects -->
+        <VersionPicker v-if="!online && !continuing" />
         <div class="start-links">
           <button v-if="!changing" type="button" @click="change">Change Name</button>
           <button type="button" :ref="(el) => (refs.settingsButton.value = el as HTMLButtonElement | null)" @click="emit('settings')">Game <Keyed label="Settings…" /></button>
