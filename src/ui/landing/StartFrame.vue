@@ -33,6 +33,8 @@ const props = defineProps<{
   /** Whether who's playing is known, without which there's nothing to offer yet. */
   ready: boolean;
   slowToReady: boolean;
+  /** Games can't start or carry on from this page, as it's too old. */
+  blocked: boolean;
   /** Whether the site is kept for offline play, or how it's getting here. */
   version: SiteVersion;
   refs: StartRefs;
@@ -59,7 +61,7 @@ const sub = computed(() =>
 const continueFirst = computed(() => props.continuing !== null && !changing.value);
 const submit = () => {
   // Enter with nothing focused still reaches the form while it waits
-  if (!props.ready) return;
+  if (!props.ready || props.blocked) return;
   if (continueFirst.value) props.continuing!.go();
   else emit("play");
 };
@@ -104,7 +106,7 @@ function useScreenAdvice() {
             <button
               :type="continueFirst ? 'submit' : 'button'"
               :class="continueFirst ? 'primary' : undefined"
-              :disabled="!online && !valid"
+              :disabled="(!online && !valid) || blocked"
               :ref="(el) => (refs.continueButton.value = el as HTMLButtonElement | null)"
               @click="!continueFirst && continuing.go()"
             >
@@ -118,7 +120,7 @@ function useScreenAdvice() {
             v-if="online || !continuing"
             :type="continueFirst ? 'button' : 'submit'"
             :class="continueFirst ? undefined : 'primary'"
-            :disabled="!valid"
+            :disabled="!valid || blocked"
             :ref="(el) => (refs.playButton.value = el as HTMLButtonElement | null)"
             @click="continueFirst && emit('play')"
           >

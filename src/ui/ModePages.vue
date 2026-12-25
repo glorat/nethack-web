@@ -76,7 +76,7 @@ watchEffect(() => {
         <button ref="aboutButton" class="bar-link" @click="about = true"><Keyed label="About" /></button>
       </span>
     </header>
-    <AccountNotes :account="account" :update="version.update" :retry="version.retry">
+    <AccountNotes :account="account" :update="version.update" :behind="version.behind" :retry="version.retry">
       <template #leave="{ label }"><ModeSwitch :to="other" :label="label" /></template>
     </AccountNotes>
     <HighScores v-if="page === 'scores'" :period="periodOf(when)" :your-handle="yourHandle" />
