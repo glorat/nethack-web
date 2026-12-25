@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { OUTDATED } from "../../src/online/compat";
+import { cors, fakeAppCheck, fakeServer } from "./fake-server";
 
 const SITE = "http://127.0.0.1:5197/";
 // as often as a landing page looks to move to a waiting version
@@ -22,6 +24,8 @@ const cacheNames = (page: Page) => page.evaluate(() => caches.keys()).catch(() =
 const waiting = (page: Page) => page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => !!r?.waiting)).catch(() => null);
 
 test.beforeEach(({ page }) => page.clock.install());
+// a production build talks to the real project: past the fakes, nothing but this machine can be reached
+test.use({ launchOptions: { args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"] } });
 
 test("a new version waits out a game in progress, then the landing page moves to it", async ({ page, context }) => {
   await page.goto(`${SITE}offline/`);
@@ -125,4 +129,38 @@ test("a second game tab, and one still at its start, hold off a new version", as
 
   await second.close();
   await expect.poll(() => waiting(landing), { timeout: 15_000 }).toBe(false);
+});
+
+test("a page the server finds too old to start a game goes straight to the home, which moves to the new version", async ({ page, context }) => {
+  await fakeServer(context);
+  await fakeAppCheck(context);
+  await context.route("https://europe-west1-nethack-web-server.cloudfunctions.net/user", (route) => {
+    const request = route.request();
+    if (request.method() !== "POST" || request.postDataJSON().data?.method !== "startGame") return route.fallback();
+    return route.fulfill({ status: 400, json: { error: { status: "INVALID_ARGUMENT", message: "out of date", details: { reason: OUTDATED } } }, headers: cors });
+  });
+  // kept across the tab's pages, as the game page is gone by the time it could be asked
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      if (document.body?.textContent?.includes("The server can't continue this game")) sessionStorage.setItem("sawRefused", "1");
+    }).observe(document, { childList: true, subtree: true, characterData: true });
+  });
+  await page.goto(`${SITE}online/`);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  const [oldCache] = (await cacheNames(page))!;
+
+  await page.request.get(`${SITE}__next-version`);
+  await page.getByLabel("Who are you?").fill(`Old${Date.now() % 100000}`);
+  await page.getByRole("button", { name: "Play Online" }).click();
+  await page.getByRole("button", { name: /^Start New Game/ }).click();
+  const note = page.getByText("There's a new version of nethack.app.");
+  await expect(note).toBeVisible({ timeout: 15_000 });
+  expect(new URL(page.url()).pathname).toBe("/online/");
+
+  await expect.poll(async () => (await cacheNames(page))?.includes(oldCache) ?? true, { timeout: 15_000 }).toBe(false);
+  await expect.poll(() => waiting(page)).toBe(false);
+  await expect(note).toHaveCount(0);
+  expect(await page.evaluate(() => sessionStorage.getItem("sawRefused"))).toBeNull();
 });
