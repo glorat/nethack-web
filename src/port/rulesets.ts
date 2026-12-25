@@ -3,7 +3,7 @@
 // nethack-server copies this file, so it imports nothing.
 
 /** Oldest first. */
-export const RULESETS = ["nethack-5.0.0"] as const;
+export const RULESETS = ["nethack-5.0.0", "nethack-5.0.1"] as const;
 export type Ruleset = (typeof RULESETS)[number];
 /** What a recording, game or result that names no ruleset was played on. */
 export const LEGACY_RULESET: Ruleset = "nethack-5.0.0";
