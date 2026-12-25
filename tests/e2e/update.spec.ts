@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { type BrowserContext, expect, test, type Page } from "@playwright/test";
 import { OUTDATED } from "../../src/online/compat";
 import { cors, fakeAppCheck, fakeServer } from "./fake-server";
 
@@ -131,31 +131,65 @@ test("a second game tab, and one still at its start, hold off a new version", as
   await expect.poll(() => waiting(landing), { timeout: 15_000 }).toBe(false);
 });
 
-test("a page the server finds too old to start a game goes straight to the home, which moves to the new version", async ({ page, context }) => {
+/** The online home, controlled by its worker, with a new version on the server; returns the version's cache it has now. */
+async function onlineHome(page: Page, context: BrowserContext): Promise<string> {
   await fakeServer(context);
   await fakeAppCheck(context);
+  await page.goto(`${SITE}online/`);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  const [oldCache] = (await cacheNames(page))!;
+  await page.request.get(`${SITE}__next-version`);
+  return oldCache;
+}
+
+/** Plays online, and is refused for being out of date. */
+async function refusedAsOutdated(page: Page, context: BrowserContext) {
   await context.route("https://europe-west1-nethack-web-server.cloudfunctions.net/user", (route) => {
     const request = route.request();
     if (request.method() !== "POST" || request.postDataJSON().data?.method !== "startGame") return route.fallback();
     return route.fulfill({ status: 400, json: { error: { status: "INVALID_ARGUMENT", message: "out of date", details: { reason: OUTDATED } } }, headers: cors });
   });
+  await page.getByLabel("Who are you?").fill(`Old${Date.now() % 100000}`);
+  await page.getByRole("button", { name: "Play Online" }).click();
+  await page.getByRole("button", { name: /^Start New Game/ }).click();
+}
+
+/** Keeps, across the tab's pages, every share of the download a bar showed and every state the note announced. */
+async function recordProgress(page: Page) {
+  await page.addInitScript(() => {
+    const kept = (key: string) => JSON.parse(sessionStorage.getItem(key) ?? "[]") as unknown[];
+    const keep = (key: string, value: unknown) => {
+      const values = kept(key);
+      if (values.at(-1) !== value) sessionStorage.setItem(key, JSON.stringify([...values, value]));
+    };
+    new MutationObserver(() => {
+      const share = document.querySelector('[role="progressbar"]')?.getAttribute("aria-valuenow");
+      if (share) keep("shares", Number(share));
+      const status = document.querySelector('.landing-note [role="status"]')?.textContent;
+      if (status) keep("states", status);
+    }).observe(document, { childList: true, subtree: true, characterData: true, attributes: true });
+  });
+}
+const recorded = (page: Page, key: "shares" | "states") => page.evaluate((k) => JSON.parse(sessionStorage.getItem(k) ?? "[]") as (number | string)[], key);
+const NOTE = /new version of nethack\.app/;
+
+test.afterEach(async ({ request }) => {
+  await request.get(`${SITE}__pace`);
+  await request.get(`${SITE}__fail`);
+});
+
+test("a page the server finds too old to start a game goes straight to the home, which moves to the new version", async ({ page, context }) => {
   // kept across the tab's pages, as the game page is gone by the time it could be asked
   await page.addInitScript(() => {
     new MutationObserver(() => {
       if (document.body?.textContent?.includes("The server can't continue this game")) sessionStorage.setItem("sawRefused", "1");
     }).observe(document, { childList: true, subtree: true, characterData: true });
   });
-  await page.goto(`${SITE}online/`);
-  await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.reload();
-  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-  const [oldCache] = (await cacheNames(page))!;
-
-  await page.request.get(`${SITE}__next-version`);
-  await page.getByLabel("Who are you?").fill(`Old${Date.now() % 100000}`);
-  await page.getByRole("button", { name: "Play Online" }).click();
-  await page.getByRole("button", { name: /^Start New Game/ }).click();
-  const note = page.getByText("There's a new version of nethack.app.");
+  const oldCache = await onlineHome(page, context);
+  await refusedAsOutdated(page, context);
+  const note = page.getByText(NOTE);
   await expect(note).toBeVisible({ timeout: 15_000 });
   expect(new URL(page.url()).pathname).toBe("/online/");
 
@@ -163,4 +197,92 @@ test("a page the server finds too old to start a game goes straight to the home,
   await expect.poll(() => waiting(page)).toBe(false);
   await expect(note).toHaveCount(0);
   expect(await page.evaluate(() => sessionStorage.getItem("sawRefused"))).toBeNull();
+});
+
+test("the home a page too old was sent to shows the new version coming down, then loads it", async ({ page, context }) => {
+  await recordProgress(page);
+  const oldCache = await onlineHome(page, context);
+  await page.request.get(`${SITE}__pace?ms=80`);
+  await refusedAsOutdated(page, context);
+  await expect(page.getByRole("progressbar")).toBeVisible({ timeout: 15_000 });
+
+  await expect.poll(async () => (await cacheNames(page))?.includes(oldCache) ?? true, { timeout: 30_000 }).toBe(false);
+  await expect(page.getByText(NOTE)).toHaveCount(0, { timeout: 15_000 });
+  const shares = (await recorded(page, "shares")) as number[];
+  expect(shares.filter((s) => s > 0 && s < 100).length).toBeGreaterThan(2);
+  expect(shares).toEqual([...shares].sort((a, b) => a - b));
+  // the cores are over a third of it, and must come in by parts, not all at once
+  expect(Math.max(...shares.map((s, i) => s - (shares[i - 1] ?? 0)))).toBeLessThan(25);
+  const states = await recorded(page, "states");
+  expect(states.at(-1)).toMatch(/is ready/);
+  expect(states.every((s) => !/Couldn't/.test(String(s)))).toBe(true);
+});
+
+test("a new version that fails to download leaves the old one in place, and Try Again gets it", async ({ page, context }) => {
+  const oldCache = await onlineHome(page, context);
+  await page.request.get(`${SITE}__fail?path=/cores/nethack-5.0.1/nethack.wasm`);
+  await refusedAsOutdated(page, context);
+  const retry = page.getByRole("button", { name: "Try Again" });
+  await expect(retry).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Couldn't download the new version of nethack.app.")).toBeVisible();
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
+  // the browser looks again by itself a moment after loading a page: that one fails too, so only Try Again can get it
+  const failures = async () => Number(await (await page.request.get(`${SITE}__failed`)).text());
+  let seen = -1;
+  await expect
+    .poll(
+      async () => {
+        const before = seen;
+        await page.waitForTimeout(3000);
+        seen = await failures();
+        return seen === before && !(await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => !!r?.installing)));
+      },
+      { timeout: 30_000, intervals: [0] },
+    )
+    .toBe(true);
+  await expect(retry).toBeVisible();
+  expect(await waiting(page)).toBe(false);
+  expect(await cacheNames(page)).toContain(oldCache);
+
+  await page.request.get(`${SITE}__fail`);
+  await retry.click();
+  await expect.poll(async () => (await cacheNames(page))?.includes(oldCache) ?? true, { timeout: 30_000 }).toBe(false);
+  await expect(page.getByText(NOTE)).toHaveCount(0, { timeout: 15_000 });
+});
+
+test("a home reached once the new version is down says a game in another tab holds it, then loads it", async ({ page, context }) => {
+  const oldCache = await onlineHome(page, context);
+  const game = await context.newPage();
+  await game.goto(`${SITE}offline/`);
+  await game.getByLabel("Who are you?").fill(`Hold${Date.now() % 100000}`);
+  await game.getByRole("button", { name: "Play Offline" }).click();
+  await expect(game.getByRole("dialog", { name: "Choose your character" })).toBeVisible({ timeout: 15_000 });
+  await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.update()));
+  await expect.poll(() => waiting(page), { timeout: 15_000 }).toBe(true);
+
+  await page.goto(`${SITE}online/?outdated`);
+  await expect(page.getByText("The new version of nethack.app is ready. Close any other tab with a game open, and it loads.")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
+  expect(await cacheNames(page)).toContain(oldCache);
+
+  await game.close();
+  await expect.poll(async () => (await cacheNames(page))?.includes(oldCache) ?? true, { timeout: 15_000 }).toBe(false);
+  await expect(page.getByText(NOTE)).toHaveCount(0, { timeout: 15_000 });
+});
+
+test("the offline home's first visit shows the game coming down, and Try Again after a failure", async ({ page }) => {
+  await page.request.get(`${SITE}__fail?path=/cores/nethack-5.0.1/nethack.wasm`);
+  await page.goto(`${SITE}offline/`);
+  const retry = page.getByRole("button", { name: "Try Again" });
+  await expect(page.getByText("Couldn't get ready to play offline.")).toBeVisible({ timeout: 15_000 });
+  expect(await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => !!r?.active))).toBe(false);
+
+  await page.request.get(`${SITE}__fail`);
+  await page.request.get(`${SITE}__pace?ms=40`);
+  await retry.click();
+  const bar = page.getByRole("progressbar");
+  await expect(page.getByText("Getting ready to play offline…")).toBeVisible();
+  await expect.poll(async () => Number(await bar.getAttribute("aria-valuenow").catch(() => 0)), { timeout: 15_000 }).toBeGreaterThan(0);
+  await expect(page.getByText("Ready to play offline")).toBeVisible({ timeout: 30_000 });
+  await expect(bar).toHaveCount(0);
 });

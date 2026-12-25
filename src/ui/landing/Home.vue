@@ -101,7 +101,7 @@ const settingsDone = (text: string | null) => {
         :choosing="choosingOnline"
         :ready="ready"
         :slow-to-ready="slowToKnow"
-        :offline-ready="frame.offlineReady"
+        :version="frame.version"
         :refs="refs"
         @play="online ? chooseOnline() : playOffline(savedOn ?? undefined)"
         @settings="editingOptions = true"
