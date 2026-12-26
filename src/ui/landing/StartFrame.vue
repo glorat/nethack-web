@@ -67,7 +67,7 @@ const submit = () => {
 };
 // the first visit's download; a later version's comes down unseen, as offline play already works
 const firstDownload = computed(() => !online.value && !props.version.offlineReady && (props.version.update.stage === "downloading" || props.version.update.stage === "failed"));
-const firstDownloadText = computed(() => (props.version.update.stage === "failed" ? "Couldn't get ready to play offline." : "Getting ready to play offline…"));
+const firstDownloadText = computed(() => (props.version.update.stage === "failed" ? "Couldn't download the game for offline play." : "Getting ready to play offline…"));
 const playingOn = computed(() => (rulesetsShown && props.savedOn ? rulesetLabel(props.savedOn) : null));
 const continuingOn = computed(() => (rulesetsShown && props.continuing?.on ? rulesetLabel(props.continuing.on) : null));
 const playAnywayNow = () => {

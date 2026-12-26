@@ -173,7 +173,7 @@ async function recordProgress(page: Page) {
   });
 }
 const recorded = (page: Page, key: "shares" | "states") => page.evaluate((k) => JSON.parse(sessionStorage.getItem(k) ?? "[]") as (number | string)[], key);
-const NOTE = /new version of nethack\.app/;
+const NOTE = /Your games are safe\./;
 const PLAY = /^Play Online/;
 
 test.afterEach(async ({ request }) => {
@@ -228,7 +228,7 @@ test("a new version that fails to download leaves the old one in place, and Try 
   await refusedAsOutdated(page, context);
   const retry = page.getByRole("button", { name: "Try Again" });
   await expect(retry).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText("Couldn't download the new version of nethack.app.")).toBeVisible();
+  await expect(page.getByText("Couldn't download the update.")).toBeVisible();
   await expect(page.getByRole("button", { name: PLAY })).toBeDisabled();
   await expect(page.getByRole("progressbar")).toHaveCount(0);
   // the browser looks again by itself a moment after loading a page: that one fails too, so only Try Again can get it
@@ -267,7 +267,7 @@ test("a home reached once the new version is down says a game in another tab hol
   await expect.poll(() => waiting(page), { timeout: 15_000 }).toBe(true);
 
   await page.goto(`${SITE}online/?outdated`);
-  await expect(page.getByText("The new version of nethack.app is ready. Close any other tab with a game open, and it loads.")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Close any other tab with a game open to finish the update.")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("progressbar")).toHaveCount(0);
   const name = page.getByLabel("Who are you?");
   await name.fill("Waiting");
@@ -284,7 +284,7 @@ test("the offline home's first visit shows the game coming down, and Try Again a
   await page.request.get(`${SITE}__fail?path=/cores/nethack-5.0.1/nethack.wasm`);
   await page.goto(`${SITE}offline/`);
   const retry = page.getByRole("button", { name: "Try Again" });
-  await expect(page.getByText("Couldn't get ready to play offline.")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Couldn't download the game for offline play.")).toBeVisible({ timeout: 15_000 });
   expect(await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => !!r?.active))).toBe(false);
 
   await page.request.get(`${SITE}__fail`);
