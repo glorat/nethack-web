@@ -12,11 +12,11 @@ const SAFE = "Your games are safe.";
 const updateText = computed(() => {
   switch (props.update.stage) {
     case "held":
-      return `The new version of nethack.app is ready. Close any other tab with a game open, and it loads. ${SAFE}`;
+      return `Close any other tab with a game open to finish the update. ${SAFE}`;
     case "failed":
-      return `Couldn't download the new version of nethack.app. ${SAFE}`;
+      return `Couldn't download the update. ${SAFE}`;
     default:
-      return `There's a new version of nethack.app. Downloading it… ${SAFE}`;
+      return `Downloading an update… ${SAFE}`;
   }
 });
 defineSlots<{ leave(props: { label: string }): unknown }>();
