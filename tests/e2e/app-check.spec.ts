@@ -399,6 +399,32 @@ for (const [failure, respond] of [
   });
 }
 
+test("an online home that couldn't reach the server drops its note and fills in when the player comes back to it", async ({ page }) => {
+  await fakeServer(page);
+  await fakeAppCheck(page);
+  let down = true;
+  await page.route("https://europe-west1-nethack-web-server.cloudfunctions.net/{user,publicApi}", (route) => (down ? route.abort() : route.fallback()));
+  await page.goto(`${PROD}online/`);
+  const note = page.getByRole("alert").filter({ hasText: "Can't reach the server right now" });
+  await expect(note).toBeVisible();
+  down = false;
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(note).toBeHidden();
+  await expect(page.getByText("No one is on the high scores yet")).toBeVisible();
+});
+
+test("an online home that lost its connection drops its note when the connection is back", async ({ page, context }) => {
+  await fakeServer(page);
+  await fakeAppCheck(page);
+  await page.goto(`${PROD}online/`);
+  await expect(page.getByText("No one is on the high scores yet")).toBeVisible();
+  const note = page.getByRole("alert").filter({ hasText: "Can't reach the server right now" });
+  await context.setOffline(true);
+  await expect(note).toBeVisible();
+  await context.setOffline(false);
+  await expect(note).toBeHidden();
+});
+
 test("a browser App Check refuses is told why at the online home, and offered offline, before anything goes to the server", async ({ page }) => {
   const seen = await fakeServer(page);
   await fakeRecaptcha(page);

@@ -1,3 +1,4 @@
+import { useQueryCache } from "@pinia/colada";
 import { defineStore } from "pinia";
 import { computed, ref, watch } from "vue";
 import { homeAddress, placeOf } from "../../port/modes";
@@ -76,29 +77,42 @@ export const useAccount = defineStore("account", () => {
       })
       .finally(() => (finishing.value = false));
 
+  const cache = useQueryCache();
+  const loadPlayer = () => {
+    let failed = false;
+    const lost = (what: string) => (e: unknown) => {
+      console.warn(`couldn't ${what}`, e);
+      failed = true;
+      unreachable.value = true;
+    };
+    void Promise.all([
+      listOnlineGames().then((g) => (inProgress.value = g), lost("list online games")),
+      loadProfile().then((p) => (profile.value = p), lost("read the profile")),
+    ]).then(() => {
+      loaded = true;
+      known.value = true;
+      if (failed || !unreachable.value) return;
+      // answered after all, if slowly
+      unreachable.value = false;
+      // what couldn't be had while the note showed is asked for again
+      void cache.invalidateQueries({ status: "error" });
+    });
+  };
   watch(
     finishing,
     (now) => {
       // until a sign-in is finished, the player's games and profile are still the anonymous player's
       if (!online || now || refused) return;
-      let failed = false;
-      const lost = (what: string) => (e: unknown) => {
-        console.warn(`couldn't ${what}`, e);
-        failed = true;
-        unreachable.value = true;
-      };
-      void Promise.all([
-        listOnlineGames().then((g) => (inProgress.value = g), lost("list online games")),
-        loadProfile().then((p) => (profile.value = p), lost("read the profile")),
-      ]).then(() => {
-        loaded = true;
-        known.value = true;
-        // answered after all, if slowly
-        if (!failed) unreachable.value = false;
-      });
+      loadPlayer();
     },
     { immediate: true },
   );
+  // the connection back, or the player back at the page, is when the note may no longer be true
+  const askAgain = () => !finishing.value && unreachable.value && document.visibilityState === "visible" && loadPlayer();
+  if (online && !refused) {
+    addEventListener("online", askAgain);
+    document.addEventListener("visibilitychange", askAgain);
+  }
 
   const signOutHere = () => {
     signOutFailed.value = false;
