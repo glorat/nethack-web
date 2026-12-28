@@ -10,6 +10,8 @@ export interface KeyLike {
   ctrlKey: boolean;
   altKey: boolean;
   metaKey: boolean;
+  /** AltGr, which types a layout's third character, such as @ on a German one; Windows also sets ctrlKey and altKey with it. Never set on macOS, where Option composes characters instead. */
+  altGraph?: boolean;
 }
 
 // vi-keys, where the core's own direction keys aren't known
@@ -55,9 +57,11 @@ export function keyCode(e: KeyLike): number | null {
   if (e.key.length !== 1) return null;
   const code = e.key.charCodeAt(0);
   if (code > 127) return null;
+  if (e.altGraph) return code;
   if (e.ctrlKey) {
     const upper = e.key.toUpperCase().charCodeAt(0);
-    return upper >= 64 && upper <= 95 ? upper & 0x1f : null;
+    // not Ctrl+@, whose 0 the core would take for a click
+    return upper >= 65 && upper <= 95 ? upper & 0x1f : null;
   }
   if (e.altKey) return code | 0x80;
   return code;
@@ -75,7 +79,7 @@ export function takeLine(keys: KeyLike[]): { text: string; end: "return" | "esca
     if (k.key === "Enter") return { text, end: "return" };
     if (k.key === "Escape") return { text, end: "escape" };
     if (k.key === "Backspace") text = text.slice(0, -1);
-    else if (k.key.length === 1 && !k.ctrlKey && !k.metaKey) text += k.key;
+    else if (k.key.length === 1 && (!k.ctrlKey || k.altGraph) && !k.metaKey) text += k.key;
   }
   return { text, end: null };
 }

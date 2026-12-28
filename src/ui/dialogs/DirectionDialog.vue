@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { directionKey } from "../../port/keys";
+import { keyLike } from "../keyevent";
 import { COLNO, ROWNO } from "../../port/state";
 
 const props = defineProps<{
@@ -34,7 +35,7 @@ const onKey = (e: KeyboardEvent) => {
   if (e.metaKey) return;
   e.preventDefault();
   // anything else is the core's to answer, as tty's: help for ?, a cursor for _, a complaint for the rest
-  const code = directionKey(e, props.directions);
+  const code = directionKey(keyLike(e), props.directions);
   if (code !== null && code < 128) emit("done", String.fromCharCode(code));
 };
 
