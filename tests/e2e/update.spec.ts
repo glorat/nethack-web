@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { type BrowserContext, expect, test, type Page } from "@playwright/test";
 import { OUTDATED } from "../../src/online/compat";
 import { cors, fakeAppCheck, fakeServer } from "./fake-server";
@@ -19,6 +20,8 @@ async function holdsOff(page: Page) {
   await expect(page.locator("html[data-update-asked]")).toHaveCount(0);
 }
 
+/** The offline home's list of what's kept for playing without a connection, which shows once the site is. */
+const kept = (page: Page) => page.getByText("Downloaded versions play without a connection.");
 // the reload these tests wait for can land in the middle of a look, which then just looks again
 const cacheNames = (page: Page) => page.evaluate(() => caches.keys()).catch(() => null);
 const waiting = (page: Page) => page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => !!r?.waiting)).catch(() => null);
@@ -29,7 +32,7 @@ test.use({ launchOptions: { args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLU
 
 test("a new version waits out a game in progress, then the landing page moves to it", async ({ page, context }) => {
   await page.goto(`${SITE}offline/`);
-  await expect(page.getByText("Ready to play offline")).toBeVisible({ timeout: 15_000 });
+  await expect(kept(page)).toBeVisible({ timeout: 15_000 });
   await page.reload();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   const [oldCache] = (await cacheNames(page))!;
@@ -56,12 +59,12 @@ test("a new version waits out a game in progress, then the landing page moves to
   await page.close();
   await expect.poll(async () => (await cacheNames(landing))?.includes(oldCache) ?? true, { timeout: 15_000 }).toBe(false);
   await expect.poll(() => waiting(landing)).toBe(false);
-  await expect(landing.getByText("Ready to play offline")).toBeVisible({ timeout: 15_000 });
+  await expect(kept(landing)).toBeVisible({ timeout: 15_000 });
 });
 
 test("the landing page holds off while something is being typed", async ({ page }) => {
   await page.goto(`${SITE}offline/`);
-  await expect(page.getByText("Ready to play offline")).toBeVisible({ timeout: 15_000 });
+  await expect(kept(page)).toBeVisible({ timeout: 15_000 });
   await page.reload();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   const name = page.getByLabel("Who are you?");
@@ -79,7 +82,7 @@ test("the landing page holds off while something is being typed", async ({ page 
 
 test("a tab open since the first install moves to a new version too", async ({ page }) => {
   await page.goto(`${SITE}offline/`);
-  await expect(page.getByText("Ready to play offline")).toBeVisible({ timeout: 15_000 });
+  await expect(kept(page)).toBeVisible({ timeout: 15_000 });
   await page.evaluate(() => ((window as unknown as { mark: boolean }).mark = true));
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 
@@ -90,7 +93,7 @@ test("a tab open since the first install moves to a new version too", async ({ p
 
 test("a landing tab being typed in isn't reloaded when another moves to a new version", async ({ page, context }) => {
   await page.goto(`${SITE}offline/`);
-  await expect(page.getByText("Ready to play offline")).toBeVisible({ timeout: 15_000 });
+  await expect(kept(page)).toBeVisible({ timeout: 15_000 });
   await page.reload();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   const [oldCache] = (await cacheNames(page))!;
@@ -108,7 +111,7 @@ test("a landing tab being typed in isn't reloaded when another moves to a new ve
 
 test("a second game tab, and one still at its start, hold off a new version", async ({ page, context }) => {
   await page.goto(`${SITE}offline/`);
-  await expect(page.getByText("Ready to play offline")).toBeVisible({ timeout: 15_000 });
+  await expect(kept(page)).toBeVisible({ timeout: 15_000 });
   await page.reload();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await page.getByLabel("Who are you?").fill(`Two${Date.now() % 100000}`);
@@ -179,6 +182,76 @@ const PLAY = /^Play Online/;
 test.afterEach(async ({ request }) => {
   await request.get(`${SITE}__pace`);
   await request.get(`${SITE}__fail`);
+  await request.get(`${SITE}__cores`);
+});
+
+const row = (page: Page, version: string) => page.locator(".offline-cores li").filter({ hasText: version });
+const builtSw = () => readFileSync("dist/sw.js", "utf8");
+const keptCores = (page: Page) =>
+  page.evaluate(
+    async (name) => (await (await caches.open(name)).keys()).map((r) => new URL(r.url).pathname).filter((p) => p.includes("/cores/")).sort(),
+    JSON.parse(/const KEPT = (".*?");/.exec(builtSw())![1]) as string,
+  );
+
+/** The offline home under its worker, with a version downloaded. */
+async function downloaded(page: Page, version: string) {
+  await page.goto(`${SITE}offline/`);
+  await expect(kept(page)).toBeVisible({ timeout: 15_000 });
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await page.getByRole("button", { name: `Download: ${version}` }).click();
+  await expect(row(page, version)).toContainText("✓ Downloaded", { timeout: 15_000 });
+}
+
+/** The landing page moved to a new version, and loaded it. */
+async function movedOn(page: Page, oldCache: string) {
+  await page.evaluate(() => ((window as unknown as { mark: boolean }).mark = true));
+  await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.update()));
+  await expect.poll(async () => (await cacheNames(page))?.includes(oldCache) ?? true, { timeout: 30_000 }).toBe(false);
+  // the page has reloaded into the new version
+  await expect.poll(() => page.evaluate(() => !!(window as unknown as { mark?: boolean }).mark).catch(() => true), { timeout: 15_000 }).toBe(false);
+  await expect(kept(page)).toBeVisible({ timeout: 15_000 });
+}
+
+test("a downloaded version is downloaded again by a new version that changes its core, which plays offline", async ({ page, context }) => {
+  await downloaded(page, "NetHack 5.0.1");
+  const before = await keptCores(page);
+  const [oldCache] = (await cacheNames(page))!;
+  await page.request.get(`${SITE}__next-version?core=nethack-5.0.1`);
+  await movedOn(page, oldCache);
+
+  await expect(row(page, "NetHack 5.0.1")).toContainText("✓ Downloaded", { timeout: 15_000 });
+  // the new copy beside the old one, which a tab still on the older version may need
+  await expect.poll(() => keptCores(page)).toHaveLength(4);
+  expect((await keptCores(page)).filter((p) => !before.includes(p))).toHaveLength(2);
+  await expect(row(page, "NetHack 5.0.0").getByRole("button", { name: "Download: NetHack 5.0.0" })).toBeVisible();
+
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByLabel("Version").selectOption("nethack-5.0.1");
+  await page.getByLabel("Who are you?").fill(`Moved${Date.now() % 100000}`);
+  await page.getByRole("button", { name: /^Play Offline/ }).click();
+  await expect(page.getByRole("dialog", { name: "Choose your character" })).toBeVisible({ timeout: 15_000 });
+});
+
+test("a page whose core the host no longer has, while its new version waits, doesn't keep the app's page as the core", async ({ page, context }) => {
+  await page.goto(`${SITE}offline/`);
+  await expect(kept(page)).toBeVisible({ timeout: 15_000 });
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  // a game open in another tab keeps this page on its version
+  const game = await context.newPage();
+  await game.goto(`${SITE}offline/`);
+  await game.getByLabel("Who are you?").fill(`Hold${Date.now() % 100000}`);
+  await game.getByRole("button", { name: "Play Offline" }).click();
+  await expect(game.getByRole("dialog", { name: "Choose your character" })).toBeVisible({ timeout: 15_000 });
+  await page.request.get(`${SITE}__next-version?core=nethack-5.0.1`);
+  await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.update()));
+  await expect.poll(() => waiting(page), { timeout: 15_000 }).toBe(true);
+
+  await page.getByRole("button", { name: "Download: NetHack 5.0.1" }).click();
+  await expect(row(page, "NetHack 5.0.1")).toContainText("Couldn't download.", { timeout: 15_000 });
+  expect((await keptCores(page)).filter((p) => p.includes("nethack-5.0.1"))).toEqual([]);
 });
 
 test("a page the server finds too old to start a game goes straight to the home, which moves to the new version", async ({ page, context }) => {
@@ -214,7 +287,7 @@ test("the home a page too old was sent to shows the new version coming down, the
   const shares = (await recorded(page, "shares")) as number[];
   expect(shares.filter((s) => s > 0 && s < 100).length).toBeGreaterThan(2);
   expect(shares).toEqual([...shares].sort((a, b) => a - b));
-  // the cores are over a third of it, and must come in by parts, not all at once
+  // the default tiles are about half of it, and must come in by parts, not all at once
   expect(Math.max(...shares.map((s, i) => s - (shares[i - 1] ?? 0)))).toBeLessThan(25);
   const states = await recorded(page, "states");
   expect(shares.at(-1)).toBe(100);
@@ -224,7 +297,7 @@ test("the home a page too old was sent to shows the new version coming down, the
 
 test("a new version that fails to download leaves the old one in place, and Try Again gets it", async ({ page, context }) => {
   const oldCache = await onlineHome(page, context);
-  await page.request.get(`${SITE}__fail?path=/cores/nethack-5.0.1/nethack.wasm`);
+  await page.request.get(`${SITE}__fail?path=/tiles/tiles64.png`);
   await refusedAsOutdated(page, context);
   const retry = page.getByRole("button", { name: "Try Again" });
   await expect(retry).toBeVisible({ timeout: 15_000 });
@@ -281,7 +354,7 @@ test("a home reached once the new version is down says a game in another tab hol
 });
 
 test("the offline home's first visit shows the game coming down, and Try Again after a failure", async ({ page }) => {
-  await page.request.get(`${SITE}__fail?path=/cores/nethack-5.0.1/nethack.wasm`);
+  await page.request.get(`${SITE}__fail?path=/tiles/tiles64.png`);
   await page.goto(`${SITE}offline/`);
   const retry = page.getByRole("button", { name: "Try Again" });
   await expect(page.getByText("Couldn't download the game for offline play.")).toBeVisible({ timeout: 15_000 });
@@ -293,7 +366,7 @@ test("the offline home's first visit shows the game coming down, and Try Again a
   const bar = page.getByRole("progressbar");
   await expect(page.getByText("Getting ready to play offline…")).toBeVisible();
   await expect.poll(async () => Number(await bar.getAttribute("aria-valuenow").catch(() => 0)), { timeout: 15_000 }).toBeGreaterThan(0);
-  await expect(page.getByText("Ready to play offline")).toBeVisible({ timeout: 30_000 });
+  await expect(kept(page)).toBeVisible({ timeout: 30_000 });
   await expect(bar).toHaveCount(0);
 });
 

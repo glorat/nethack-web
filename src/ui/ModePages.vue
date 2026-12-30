@@ -1,6 +1,7 @@
 <!--
   A mode's pages other than the game: the same frame around each, kept as the page inside it changes, so the player
-  and their games load once. Only the online one reaches the network. `when` is the address's period for the high scores.
+  and their games load once. Only the online one reaches the network beyond the site's own files. `when` is the
+  address's period for the high scores.
 -->
 <script setup lang="ts">
 import { computed, markRaw, provide, reactive, ref, watch, watchEffect } from "vue";

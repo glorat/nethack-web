@@ -21,6 +21,7 @@ export function offlineMode(notice: (text: string | null) => void): PageMode {
       name = game.name;
       // a character has one game at a time, so one under this name already carries on, on its own ruleset
       ruleset = (await rulesetHolding(name, [game.ruleset, ...RULESETS.filter((r) => r !== game.ruleset)])) ?? game.ruleset;
+      if (!(await game.ready(ruleset))) return null;
       offlineGameStarted(name, ruleset);
       // best-effort storage can be cleared by the browser, which would take the game with it
       void navigator.storage?.persist?.().catch(() => false);

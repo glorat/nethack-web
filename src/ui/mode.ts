@@ -11,6 +11,8 @@ export interface GameStart {
   options: string;
   config: string;
   shadowed: boolean;
+  /** Has the core of the ruleset the game turns out to be on, else says so: called before anything records the game. */
+  ready(ruleset: Ruleset): Promise<boolean>;
 }
 
 export interface PageMode {

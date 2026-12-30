@@ -1,13 +1,14 @@
 // Service worker for offline play. The build prepends PRECACHE (every file
-// the game needs, relative to this script), PRECACHE_BYTES (each one's size),
-// ON_USE (files kept only once used), VERSION (a hash of them) and HOST_PATHS
-// (where the host's Pages Functions answer).
-/* global PRECACHE, PRECACHE_BYTES, ON_USE, VERSION, HOST_PATHS */
+// the game needs but the cores, relative to this script), PRECACHE_BYTES (each one's size),
+// ON_USE (files kept only once used), VERSION (a hash of them), HOST_PATHS
+// (where the host's Pages Functions answer), CORE_FILES (this version's core files, which pages keep) and
+// KEPT (the cache kept from one version to the next, as its files are only fetched when used).
+/* global PRECACHE, PRECACHE_BYTES, ON_USE, VERSION, HOST_PATHS, CORE_FILES, KEPT */
 
 const CACHE = `nethack-${VERSION}`;
-// kept from one version to the next, as these are only fetched when used
-const KEPT = "nethack-on-use";
 const ON_USE_PATHS = new Set(ON_USE.map((path) => new URL(path, self.location).pathname));
+// src/kept-cores.ts keeps these in KEPT, and is the only code that does: named by their contents, a kept copy is never stale
+const CORE_PATHS = new Set(CORE_FILES.map((path) => new URL(path, self.location).pathname));
 
 const PROGRESS_MS = 250;
 /** How much of this version has arrived, for a page that asks after the download began. */
@@ -18,7 +19,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(precache());
 });
 
-/** Every file the game needs, in this version's cache, telling the pages how far it's got. Fails as a whole if any file does. */
+/** Every file the game needs but the cores, in this version's cache, telling the pages how far it's got. Fails as a whole if any file does. */
 async function precache() {
   downloading = true;
   const cache = await caches.open(CACHE);
@@ -82,6 +83,10 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
+  if (CORE_PATHS.has(new URL(request.url).pathname)) {
+    event.respondWith(keptCore(request));
+    return;
+  }
   if (ON_USE_PATHS.has(new URL(request.url).pathname)) {
     event.respondWith(keptOnUse(event));
     return;
@@ -123,4 +128,11 @@ async function keptOnUse(event) {
   if (!hit) return fresh;
   event.waitUntil(fresh.catch(() => {}));
   return hit;
+}
+
+// a core's file never changes under its name, so a kept copy is served as it is, and one not kept from the network
+async function keptCore(request) {
+  const url = new URL(request.url);
+  const hit = await (await caches.open(KEPT)).match(url.origin + url.pathname, { ignoreVary: true });
+  return hit ?? fetch(request);
 }

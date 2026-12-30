@@ -1,7 +1,7 @@
 /// <reference types="vitest/config" />
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
@@ -29,6 +29,31 @@ const ON_USE = [
 ];
 /** And every sound, as a game plays few of them. */
 const onUse = (f: string) => ON_USE.includes(f) || f.startsWith("sounds/");
+
+/** The cache the service worker keeps files in from one version to the next, which pages read and add cores to. */
+const KEPT_CACHE = "nethack-on-use";
+
+/** The name build:wasm gives a core's files, and the kinds of file it is. */
+const BUILT_CORE = "nethack";
+const CORE_KINDS = ["js", "wasm"];
+
+/**
+ * The name a ruleset's core files go by on the site, from a hash of the pair: a page asks only for the pair it was
+ * built with, and a pair keeps its name while neither file changes. The dev server's is BUILT_CORE.
+ */
+function coreName(ruleset: Ruleset): string {
+  const hash = createHash("sha256");
+  for (const kind of CORE_KINDS) {
+    const path = new URL(`./public/cores/${ruleset}/${BUILT_CORE}.${kind}`, import.meta.url);
+    if (!existsSync(path)) throw new Error(`no ${fileURLToPath(path)}: run pnpm run build:wasm ${ruleset}`);
+    hash.update(readFileSync(path));
+  }
+  return `${BUILT_CORE}-${hash.digest("hex").slice(0, 16)}`;
+}
+/** Each core's files as build:wasm names them, which the build serves under the core's name, out of the precache. */
+const BUILT_CORE_FILES = RULESETS.flatMap((r) => CORE_KINDS.map((kind) => `cores/${r}/${BUILT_CORE}.${kind}`));
+/** And as the site serves them. */
+const coreFiles = () => RULESETS.flatMap((r) => CORE_KINDS.map((kind) => `./cores/${r}/${coreName(r)}.${kind}`));
 
 /** The HTML files Vite builds, by directory: the app, which the host answers every other address with, and the legal pages. */
 const PAGES = ["", "terms/", "privacy/"];
@@ -79,7 +104,25 @@ function appCopies(): Plugin {
   };
 }
 
-/** Emits sw.js with a precache list of everything the built game loads. */
+/** Serves each core's files under its name, in place of build:wasm's. */
+function coreNames(): Plugin {
+  let outDir = "";
+  return {
+    name: "nethack-core-names",
+    apply: "build",
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir);
+    },
+    closeBundle() {
+      for (const ruleset of RULESETS) {
+        const dir = join(outDir, "cores", ruleset);
+        for (const kind of CORE_KINDS) renameSync(join(dir, `${BUILT_CORE}.${kind}`), join(dir, `${coreName(ruleset)}.${kind}`));
+      }
+    },
+  };
+}
+
+/** Emits sw.js with a precache list of everything the built game loads but the cores, which pages keep. */
 function serviceWorker(): Plugin {
   let publicDir = "";
   return {
@@ -101,7 +144,7 @@ function serviceWorker(): Plugin {
       const precache = new Map<string, number>([
         ...pages.map(([page, size]): [string, number] => [`./${page}`, size]),
         ...Object.keys(bundle).filter((f) => !/\.(map|html)$/.test(f)).map((f): [string, number] => [`./${f}`, bytes(f)]),
-        ...publicPaths.filter((f) => !onUse(f)).map((f): [string, number] => [`./${f}`, bytes(f)]),
+        ...publicPaths.filter((f) => !onUse(f) && !BUILT_CORE_FILES.includes(f)).map((f): [string, number] => [`./${f}`, bytes(f)]),
       ]);
       const hash = createHash("sha256");
       for (const f of Object.values(bundle)) hash.update(f.type === "chunk" ? f.code : f.source);
@@ -114,7 +157,7 @@ function serviceWorker(): Plugin {
       this.emitFile({
         type: "asset",
         fileName: "sw.js",
-        source: `const PRECACHE = ${JSON.stringify([...precache.keys()])};\nconst PRECACHE_BYTES = ${JSON.stringify([...precache.values()])};\nconst ON_USE = ${JSON.stringify(publicPaths.filter(onUse).map((f) => `./${f}`))};\nconst VERSION = "${hash.digest("hex").slice(0, 12)}";\nconst HOST_PATHS = ${JSON.stringify(hostPaths)};\n${source}`,
+        source: `const PRECACHE = ${JSON.stringify([...precache.keys()])};\nconst PRECACHE_BYTES = ${JSON.stringify([...precache.values()])};\nconst ON_USE = ${JSON.stringify(publicPaths.filter(onUse).map((f) => `./${f}`))};\nconst VERSION = "${hash.digest("hex").slice(0, 12)}";\nconst HOST_PATHS = ${JSON.stringify(hostPaths)};\nconst CORE_FILES = ${JSON.stringify(coreFiles())};\nconst KEPT = ${JSON.stringify(KEPT_CACHE)};\n${source}`,
       });
     } },
   };
@@ -232,12 +275,13 @@ function thirdPartyLicenses(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   define: {
-    __CORES__: JSON.stringify(Object.fromEntries(RULESETS.map((r) => [r, { version: nethackVersion(r), commit: coreCommit(r) }]))),
+    __CORES__: JSON.stringify(Object.fromEntries(RULESETS.map((r) => [r, { version: nethackVersion(r), commit: coreCommit(r), name: command === "build" ? coreName(r) : BUILT_CORE }]))),
     __GUIDEBOOK_CHARACTERS__: JSON.stringify(guidebookCharacters()),
+    __KEPT_CACHE__: JSON.stringify(KEPT_CACHE),
   },
-  plugins: [vue(), yamlData(), shareFonts(), preloadFonts(), thirdPartyLicenses(), serviceWorker(), appCopies()],
+  plugins: [vue(), yamlData(), shareFonts(), preloadFonts(), thirdPartyLicenses(), serviceWorker(), appCopies(), coreNames()],
   // the core sources the front end and tests read, from the core new games are played on
   resolve: { alias: { "@default-core": fileURLToPath(new URL(`./cores/${DEFAULT_RULESET}`, import.meta.url)) } },
   worker: { format: "es" },
@@ -252,4 +296,4 @@ export default defineConfig({
   test: {
     include: ["tests/unit/**/*.test.ts", "tests/headless/**/*.test.ts"],
   },
-});
+}));

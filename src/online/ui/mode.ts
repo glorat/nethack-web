@@ -56,6 +56,8 @@ export function onlineMode(notice: (text: ServerNotice) => void): PageMode {
         show();
       });
       const params = new URLSearchParams(location.search);
+      // a new game's core first, as starting one opens it on the server; one carried on may be on another
+      if (!params.has("game") && !(await game.ready(game.ruleset))) return null;
       // every online game is on UTC, so no player can pick a zone for the moon they want
       const utcOffset = 0;
       const build = { version: __CORES__[game.ruleset].version, core: __CORES__[game.ruleset].commit };
@@ -80,6 +82,7 @@ export function onlineMode(notice: (text: ServerNotice) => void): PageMode {
         refuse();
         return null;
       }
+      if (!(await game.ready(opened.ruleset))) return null;
       // a reload comes back to this game, not to whichever is latest
       params.set("game", opened.game);
       params.set("ruleset", opened.ruleset);

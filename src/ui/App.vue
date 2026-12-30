@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from "vue";
 import { GameClient, ShadowClient } from "../client";
+import { cores } from "../kept-cores";
 import { commandToRun, listCommands } from "../port/extcmd";
 import { ArrowChords, commandInputKey, keyCode, takeLine, type KeyLike } from "../port/keys";
 import { playerName, savedName } from "../port/name";
@@ -146,6 +147,13 @@ const played = ref<Ruleset>(asked ?? DEFAULT_RULESET);
 /** The ruleset of the game shown: a replay's, or the one played here. */
 const ruleset = computed(() => replay.value?.ruleset ?? (replay.value?.text ? coreFor(replay.value.text) : played.value));
 const gameLost = ref(false);
+const coreUnavailable = ref(false);
+/** Whether a ruleset's core can be had, else saying so: nothing may start without it. */
+const coreReady = async (ruleset: Ruleset) => {
+  const ready = await cores[ruleset].ready();
+  if (!ready) coreUnavailable.value = true;
+  return ready;
+};
 let unseen = !!mode?.dropsUnseenKeys;
 const state = shallowRef(initialState());
 const say = (text: string) => (state.value = applyEvents(state.value, [{ type: "message", text, attr: 0 }]));
@@ -437,7 +445,8 @@ const type = (keys: KeyLike[]) => {
   }
 };
 const onKey = (e: KeyboardEvent) => {
-  if (!playing.value || pending.value || replay.value) return;
+  // a page with no game to send keys to leaves them to its link
+  if (!playing.value || pending.value || replay.value || coreUnavailable.value || gameLost.value) return;
   const k = keyLike(e);
   if (keyCode(k) === null && k.code !== "Numpad5") return;
   e.preventDefault();
@@ -506,7 +515,7 @@ const start = async (name: string) => {
   const options = `name:${name}`;
   const config = configFile(`${BASE_OPTIONS}${ascii.value ? ",ascii_map" : ""}`, savedOptions());
   if (!mode) return;
-  const started = await mode.start({ name, ruleset: played.value, options, config, shadowed: shadowing });
+  const started = await mode.start({ name, ruleset: played.value, options, config, shadowed: shadowing, ready: coreReady });
   if (!started) return;
   played.value = started.ruleset;
   if (shadowing) shadow = new ShadowClient(started.ruleset, (s) => (shadowStatus.value = s));
@@ -533,7 +542,8 @@ watch(
               })
             : Promise.resolve(undefined);
         const follow = r.follow;
-        void bones.then((given) => {
+        void Promise.all([bones, coreReady(ruleset.value)]).then(([given, ready]) => {
+          if (!ready) return;
           client.replay(ruleset.value, replaySpeed.value);
           if (text) client.replayLines(text.replace(/\n$/, "").split("\n"), given);
           if (watched && follow !== undefined)
@@ -738,6 +748,10 @@ const textDone = (next?: KeyLike) => {
   <div v-if="state.error" class="fatal">{{ state.error }}</div>
   <div v-else-if="watched && replay && !replay.loading && replay.text === null" class="fatal">
     {{ replay.unwatchable === "missing" ? "There's no game at this link. It may have been deleted." : replay.unwatchable === "too long" ? "This game is too long to watch here." : "This game couldn't be loaded. Try again in a moment." }}
+    <a :href="LANDING_PATH">Back to the home page</a>
+  </div>
+  <div v-else-if="coreUnavailable" class="fatal">
+    NetHack couldn't be loaded. Go back to the home page and try again.
     <a :href="LANDING_PATH">Back to the home page</a>
   </div>
   <div v-else-if="gameLost" class="fatal">Sorry, this game can't be brought back. <a :href="mode?.newGameAddress()">Start a new game</a></div>

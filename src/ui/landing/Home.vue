@@ -21,6 +21,7 @@ import { useSlow } from "../../online/ui/slow";
 import { onlineAddress } from "../../online/session";
 import { offlineGameUnder } from "../../offline/progress";
 import DeviceGames from "../../offline/ui/DeviceGames.vue";
+import OfflineCores from "../../offline/ui/OfflineCores.vue";
 import GameSettingsDialog from "../dialogs/GameSettingsDialog.vue";
 import { useTitle } from "../page-title";
 import { useFrame, usePageState } from "./frame";
@@ -108,6 +109,7 @@ const settingsDone = (text: string | null) => {
         @settings="editingOptions = true"
       >
         <template #choice><OnlineChoice :name="playerName(name.name.value)" @back="backFromOnline" @sign-in="account.signIn" /></template>
+        <template #kept><OfflineCores /></template>
       </StartFrame>
       <WhatsNew v-if="online && !choosingOnline" :returning="returning" @closed="refs.form.value?.querySelector<HTMLElement>('input, button:not(:disabled)')?.focus()" />
       <template v-if="accountPanels">

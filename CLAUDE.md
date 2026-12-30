@@ -12,7 +12,7 @@ pnpm exec playwright test play.spec -g "<test name>"
 ## Rules of the code
 
 - `src/port/` holds no DOM code, so put logic there and test it there.
-- Offline play must not depend on any outside service, and should make no network calls. Online code may only reach the network once the player is using online play.
+- Offline play must not depend on any outside service, and fetches nothing but the site's own files, such as a core to keep. Online code may only reach the network once the player is using online play.
 - Code for one mode goes in `src/online/` or `src/offline/`. Neither imports the other, and common code imports neither, except the files that choose a mode; `tests/unit/mode-boundaries.test.ts` checks this.
 - Anything from outside the core that can change a game must go through `Authority` (`src/worker/authority.ts`, with each mode's in `src/online/` and `src/offline/`), or replays diverge.
 - Read `docs/recording.md` before changing `recorder.ts`, `replayer.ts`, `replay-runner.ts`, `shadow.ts` or `resume.ts`. A change to what gets recorded also affects how unfinished games come back.

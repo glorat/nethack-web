@@ -16,7 +16,7 @@ NetHack and this web port are under the NetHack General Public License ([LICENSE
 - `src/port/`: the page's game state, with no DOM code.
 - `src/port/xlog.ts`, `src/port/tombstone.ts`, `src/online/game-id.ts`: nethack-server builds these into its own code, so they must not import anything.
 - `src/online/`, `src/offline/`: code for one mode only. Everything else is shared.
-- Each mode has its own pages, under `/online/` and `/offline/`. Nothing under `/offline/` may reach the network.
+- Each mode has its own pages, under `/online/` and `/offline/`. Nothing under `/offline/` may reach the network, apart from the site's own files.
 - `index.html`, `src/main.ts`: the app, in Vue. Its pages are listed in `src/port/site-pages.ts`.
 - `src/ui/`: the map, status, equipment, messages, inventory and dialogs.
 - `src/sw/sw.js`: the service worker. The build adds its precache list.

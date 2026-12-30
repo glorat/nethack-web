@@ -136,9 +136,10 @@ function useScreenAdvice() {
           <button type="button" :ref="(el) => (refs.settingsButton.value = el as HTMLButtonElement | null)" @click="emit('settings')">Game <Keyed label="Settings…" /></button>
         </div>
       </template>
-      <div v-if="!online" role="status">
-        <p v-if="version.offlineReady" class="landing-ready">✓ Ready to play offline</p>
-        <UpdateProgress v-else-if="firstDownload" class="first-download" :update="version.update" :text="firstDownloadText" :retry="version.retry" quiet />
+      <!-- offline, once the site is kept: which NetHacks are -->
+      <slot v-if="!online && version.offlineReady" name="kept" />
+      <div v-else-if="!online" role="status">
+        <UpdateProgress v-if="firstDownload" class="first-download" :update="version.update" :text="firstDownloadText" :retry="version.retry" quiet />
       </div>
     </form>
   </section>
