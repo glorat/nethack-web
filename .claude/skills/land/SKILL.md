@@ -25,7 +25,7 @@ needs only this:
 | `summary` | yes | one-line commit subject and PR title (see `CONTRIBUTING.md`) |
 | `body` | yes | PR description, already composed by the caller — used verbatim |
 | `files` | no | files to stage; omit to stage all intended changes in the tree |
-| `tests` | no | test file(s) to run (commands from `AGENTS.md`) before landing; omit if none apply |
+| `tests` | no | test commands to run (from `AGENTS.md`) before landing; omit if none apply |
 | `issue` | no | the ticket the change is for; omit to take it from the `Refs #<n>` / `Closes #<n>` line in `body` |
 
 Land produces **one commit (if there are uncommitted changes) and one draft PR**
