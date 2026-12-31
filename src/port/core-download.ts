@@ -69,13 +69,13 @@ export class CoreDownloads {
   private async get(ruleset: Ruleset): Promise<void> {
     this.set(ruleset, { stage: "checking" });
     const files = this.files(ruleset);
-    if (await this.store.kept(files.map((f) => f.url))) return this.set(ruleset, { stage: "kept" });
-    this.set(ruleset, { stage: "absent" });
     const total = files.reduce((sum, f) => sum + f.bytes, 0);
     // a file's size at build time caps its share, so the total is reached only once every file is in
     const arrived = files.map(() => 0);
-    this.set(ruleset, { stage: "downloading", done: 0, total });
     try {
+      if (await this.store.kept(files.map((f) => f.url))) return this.set(ruleset, { stage: "kept" });
+      this.set(ruleset, { stage: "absent" });
+      this.set(ruleset, { stage: "downloading", done: 0, total });
       await Promise.all(
         files.map((f, i) =>
           this.store.fetch(f.url, (bytes) => {

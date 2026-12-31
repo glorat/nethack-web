@@ -6,11 +6,14 @@ const CORE: Ruleset = "nethack-5.0.1";
 const OTHER: Ruleset = "nethack-5.0.0";
 
 /** A store whose cache holds `kept`, and whose fetches wait until the test lets them go. */
-function setUp({ kept = [] as string[], controlled = true } = {}) {
+function setUp({ kept = [] as string[], controlled = true, unreadable = false } = {}) {
   const fetches: { url: string; arrived: (bytes: number) => void; finish: () => void; fail: () => void }[] = [];
   const store: CoreStore = {
     controlled: () => controlled,
-    kept: async (urls) => urls.every((u) => kept.includes(u)),
+    kept: async (urls) => {
+      if (unreadable) throw new Error("unreadable");
+      return urls.every((u) => kept.includes(u));
+    },
     fetch: (url, arrived) =>
       new Promise<void>((resolve, reject) => fetches.push({ url, arrived, finish: resolve, fail: () => reject(new Error("failed")) })),
   };
@@ -68,6 +71,13 @@ test("a download that fails stays failed, and asking again fetches nothing more"
   expect(downloads.state(CORE)).toEqual({ stage: "failed" });
   expect(await downloads.ask(CORE)).toBe(false);
   expect(fetches).toHaveLength(2);
+});
+
+test("a cache that can't be read fails the core, rather than leaving it waiting", async () => {
+  const { downloads, fetches, seen } = setUp({ unreadable: true });
+  expect(await downloads.ask(CORE)).toBe(false);
+  expect(seen.at(-1)).toEqual({ stage: "failed" });
+  expect(fetches).toEqual([]);
 });
 
 test("asking for a core that's downloading or kept starts nothing new, and every asker hears when it's in", async () => {
