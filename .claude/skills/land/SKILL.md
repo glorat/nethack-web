@@ -388,13 +388,14 @@ or a human has been handed a specific reason they are not.
 
 Poll rather than block, because CI routinely outlives a single foreground
 command: `gh pr checks <number>`.
-After ~45 minutes of `pending`, or ~5 of `none-yet`, report it rather than hanging
-the caller. `green` → Step 12. `red` → Step 11a.
+After ~45 minutes of a check still `pending`, or ~5 with no checks reported yet,
+report it rather than hanging the caller. Every check `pass` or `skipping` → Step 12.
+Any `fail` → Step 11a.
 
 ### Step 11a — Fix what CI caught
 
 Read the failure before changing anything: `gh run view <id> --log-failed` for each
-id in the `red:` verdict.
+failing check, with the run id from its link in `gh pr checks`.
 
 First decide whether the failure is this change's. It is **unrelated** when the
 failing job or test doesn't exercise the diff — an infrastructure error (auth,
