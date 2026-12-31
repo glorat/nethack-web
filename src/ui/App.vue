@@ -18,7 +18,7 @@ import { offlineMode } from "../offline/ui/mode";
 import { downloadRecording, downloadText, lastTurnIn, linesIn, replayable } from "../port/recording";
 import { shadowWanted } from "../port/shadow";
 import { coreFor } from "../port/cores";
-import { coreFailure, coreReady } from "./cores";
+import { coreFailure, coreReady, coreState, downloadShare } from "./cores";
 import { askedRuleset } from "../port/ruleset-choice";
 import { DEFAULT_RULESET } from "../port/offered-rulesets";
 import { isRuleset, type Ruleset } from "../port/rulesets";
@@ -500,12 +500,19 @@ const closing = () => mode?.closing();
 onMounted(() => window.addEventListener("pagehide", closing));
 onBeforeUnmount(() => window.removeEventListener("pagehide", closing));
 
+const waitingFor = ref<Ruleset | null>(null);
 /** Whether the core is ready to load; if it can't be had, the page says so. */
 const downloaded = async (core: Ruleset) => {
+  waitingFor.value = core;
   const ready = await coreReady(core);
+  waitingFor.value = null;
   if (!ready) state.value = { ...state.value, error: coreFailure(core) };
   return ready;
 };
+const startingNote = computed(() => {
+  const core = waitingFor.value && coreState(waitingFor.value);
+  return core?.stage === "downloading" ? `Downloading… ${downloadShare(core.done, core.total)}%` : "Starting…";
+});
 
 const start = async (name: string) => {
   wakeBeep();
@@ -818,7 +825,7 @@ const textDone = (next?: KeyLike) => {
           <Minimap v-if="showMinimap && mapViewport?.overflows" :state="state" :view="mapViewport" :width="sidebarShown - 16" :on-go="(x, y) => mapView?.goTo(x, y)" />
         </template>
       </InventoryView>
-      <div v-if="!state.started" class="overlay-note">Starting…</div>
+      <div v-if="!state.started" class="overlay-note">{{ startingNote }}</div>
       <ComingBackPanel v-if="comingBackShown && state.comingBack" :progress="state.comingBack" :online="mode?.kind === 'online'" />
       <GameOverDialog
         v-if="!replay && state.gameOver !== null && state.gameOver !== SAVED_FAREWELL && !ownDialog"
