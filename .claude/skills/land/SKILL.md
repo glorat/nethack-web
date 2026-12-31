@@ -179,6 +179,7 @@ when the Claude passes are back:
 
 ```bash
 out=$(mktemp "${TMPDIR:-/tmp}/land-codex-review.XXXXXX")
+echo "Codex result: $out"
 args=(exec --output-schema .claude/skills/land/codex-review.schema.json -o "$out")
 if [[ "${IS_SANDBOX:-}" == "1" ]]; then
   args+=(--dangerously-bypass-approvals-and-sandbox)   # in the box podman is the boundary
