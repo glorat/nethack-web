@@ -2,7 +2,8 @@
 // would and is then dropped, so the game in play isn't touched.
 import { CONFIG_FILE } from "./worker/game";
 import type { CreateCore, NetHackModule } from "./worker/memory";
-import { coreBase } from "./port/cores";
+import { coreFiles, coreLocation } from "./port/cores";
+import { coreReady } from "./ui/cores";
 import type { Ruleset } from "./port/rulesets";
 
 /** What the core says is wrong with a line of an options file, as a sentence; line is null if it doesn't say which. */
@@ -37,8 +38,7 @@ export async function checkConfig(createModule: CreateCore, moduleOptions: { rul
 
 /** As checkConfig, with a ruleset's core. */
 export async function checkOptionsFile(ruleset: Ruleset, config: string): Promise<ConfigProblem[]> {
-  const assetBase = coreBase(ruleset);
-  const url = new URL("nethack.js", assetBase).href;
-  const { default: createModule } = (await import(/* @vite-ignore */ url)) as { default: CreateCore };
-  return checkConfig(createModule, { ruleset, locateFile: (path: string) => new URL(path, assetBase).href }, config);
+  if (!(await coreReady(ruleset))) throw new Error(`couldn't download ${ruleset}`);
+  const { default: createModule } = (await import(/* @vite-ignore */ coreFiles(ruleset).js)) as { default: CreateCore };
+  return checkConfig(createModule, { ruleset, ...coreLocation(ruleset) }, config);
 }

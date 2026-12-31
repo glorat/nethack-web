@@ -18,6 +18,7 @@ import { offlineMode } from "../offline/ui/mode";
 import { downloadRecording, downloadText, lastTurnIn, linesIn, replayable } from "../port/recording";
 import { shadowWanted } from "../port/shadow";
 import { coreFor } from "../port/cores";
+import { coreFailure, coreReady } from "./cores";
 import { askedRuleset } from "../port/ruleset-choice";
 import { DEFAULT_RULESET } from "../port/offered-rulesets";
 import { isRuleset, type Ruleset } from "../port/rulesets";
@@ -499,6 +500,13 @@ const closing = () => mode?.closing();
 onMounted(() => window.addEventListener("pagehide", closing));
 onBeforeUnmount(() => window.removeEventListener("pagehide", closing));
 
+/** Whether the core is ready to load; if it can't be had, the page says so. */
+const downloaded = async (core: Ruleset) => {
+  const ready = await coreReady(core);
+  if (!ready) state.value = { ...state.value, error: coreFailure(core) };
+  return ready;
+};
+
 const start = async (name: string) => {
   wakeBeep();
   wakeSounds();
@@ -509,6 +517,7 @@ const start = async (name: string) => {
   const started = await mode.start({ name, ruleset: played.value, options, config, shadowed: shadowing });
   if (!started) return;
   played.value = started.ruleset;
+  if (!(await downloaded(started.ruleset))) return;
   if (shadowing) shadow = new ShadowClient(started.ruleset, (s) => (shadowStatus.value = s));
   client.start(started);
 };
@@ -533,7 +542,8 @@ watch(
               })
             : Promise.resolve(undefined);
         const follow = r.follow;
-        void bones.then((given) => {
+        void Promise.all([bones, downloaded(ruleset.value)]).then(([given, ready]) => {
+          if (!ready) return;
           client.replay(ruleset.value, replaySpeed.value);
           if (text) client.replayLines(text.replace(/\n$/, "").split("\n"), given);
           if (watched && follow !== undefined)

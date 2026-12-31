@@ -1,6 +1,6 @@
 <!-- A mode's home: the way into a game, and the player's own games. -->
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { playAddress } from "../../port/modes";
 import { playerName, saveName } from "../../port/name";
 import { chosenRuleset } from "../../port/ruleset-choice";
@@ -19,8 +19,9 @@ import WhatsNew from "../../online/ui/WhatsNew.vue";
 import { useAccount } from "../../online/ui/account";
 import { useSlow } from "../../online/ui/slow";
 import { onlineAddress } from "../../online/session";
-import { offlineGameUnder } from "../../offline/progress";
+import { offlineGameUnder, offlineRulesetsInProgress } from "../../offline/progress";
 import DeviceGames from "../../offline/ui/DeviceGames.vue";
+import { chosen, preDownload, useWhenReady } from "../cores";
 import GameSettingsDialog from "../dialogs/GameSettingsDialog.vue";
 import { useTitle } from "../page-title";
 import { useFrame, usePageState } from "./frame";
@@ -29,7 +30,7 @@ import { usePageKeys } from "./keys";
 import ModeSwitch from "./ModeSwitch.vue";
 import { useName } from "./name";
 import SceneFrame from "./SceneFrame.vue";
-import StartFrame, { type StartRefs } from "./StartFrame.vue";
+import StartFrame, { type StartButton, type StartRefs } from "./StartFrame.vue";
 
 defineProps<{ returning: boolean }>();
 
@@ -53,13 +54,19 @@ const accountPanels = computed(() => onlinePanels.value && !account.finishing);
 const refs: StartRefs = { form: ref(null), playButton: ref(null), continueButton: ref(null), settingsButton: ref(null) };
 usePageKeys({ p: refs.playButton, c: refs.continueButton, s: refs.settingsButton }, refs.form, frame.dialogOpen);
 
-const playOffline = (ruleset: Ruleset = chosenRuleset()) => {
+// the versions to have ready: the one a new game is on, and each game's to carry on
+const offlineInProgress = online ? [] : offlineRulesetsInProgress();
+const needed = computed(() => [...new Set([chosen.value, ...(online ? account.inProgress.map((g) => g.ruleset) : offlineInProgress)])]);
+watch(needed, (rulesets) => rulesets.forEach(preDownload), { immediate: true });
+const { pressed, whenReady } = useWhenReady<StartButton>();
+
+const playOffline = (ruleset: Ruleset = chosenRuleset(), button: StartButton = "play") => {
   const n = playerName(name.name.value);
   if (!n) return;
   const params = new URLSearchParams({ ruleset });
   // where the browser won't keep the name, the address carries it to the game
   if (!saveName("offline", n)) params.set("name", n);
-  location.assign(`${playAddress("offline")}?${params}`);
+  whenReady(button, ruleset, () => location.assign(`${playAddress("offline")}?${params}`));
 };
 const chooseOnline = () => {
   const n = playerName(name.name.value);
@@ -74,10 +81,10 @@ const backFromOnline = () => {
 const continuing = computed(() => {
   const latest = account.latestOnline;
   // online, the game is the account's, whatever name is being typed
-  if (online) return latest && { as: latest.name, on: latest.ruleset, go: () => location.assign(onlineAddress(latest.name, latest)) };
+  if (online) return latest && { as: latest.name, on: latest.ruleset, go: () => whenReady("continue", latest.ruleset, () => location.assign(onlineAddress(latest.name, latest))) };
   if (changing.value) return null;
   const on = offlineGameUnder(remembered.value);
-  return on ? { as: remembered.value, on, go: () => playOffline(on) } : null;
+  return on ? { as: remembered.value, on, go: () => playOffline(on, "continue") } : null;
 });
 // a name typed that already has a game carries that game on, on its own version
 const savedOn = computed(() => (online || !changing.value ? null : offlineGameUnder(playerName(name.name.value))));
@@ -102,6 +109,8 @@ const settingsDone = (text: string | null) => {
         :ready="ready"
         :slow-to-ready="slowToKnow"
         :version="frame.version"
+        :needed="needed"
+        :pressed="pressed"
         :blocked="online && account.outdated && frame.version.behind"
         :refs="refs"
         @play="online ? chooseOnline() : playOffline(savedOn ?? undefined)"

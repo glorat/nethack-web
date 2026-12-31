@@ -1,7 +1,17 @@
 import { existsSync, readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 const PROD = "http://127.0.0.1:5198/";
+
+/** Each core's files, by their addresses in the build. */
+const coreFiles = (ruleset: string) => (JSON.parse(/const CORE_FILES = (\[.*?\]);/.exec(readFileSync("dist/sw.js", "utf8"))![1]) as string[]).filter((f) => f.startsWith(`./cores/${ruleset}/`)).map((f) => f.slice(1));
+const isCore = (path: string) => /^\/cores\/[^/]+\/nethack\./.test(path);
+/** The addresses of the cores the worker keeps, in any of its caches. */
+const keptCores = (page: Page) =>
+  page.evaluate(async () => {
+    const kept = await Promise.all((await caches.keys()).map(async (name) => (await (await caches.open(name)).keys()).map((r) => new URL(r.url).pathname)));
+    return kept.flat().filter((path) => /^\/cores\/[^/]+\/nethack\./.test(path)).sort();
+  });
 
 test("the production build plays offline after one visit", async ({ page, context }) => {
   const firebase: string[] = [];
@@ -11,7 +21,7 @@ test("the production build plays offline after one visit", async ({ page, contex
   });
   await page.goto(`${PROD}offline/`);
   await expect(page.getByRole("button", { name: /^Play Online/ })).toHaveCount(0);
-  await expect(page.getByText("Ready to play offline")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("✓ Ready to play offline")).toBeVisible({ timeout: 15_000 });
   // the first load isn't controlled yet; one reload puts the page under the worker
   await page.reload();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
@@ -35,12 +45,35 @@ test("the production build plays offline after one visit", async ({ page, contex
   await expect(page.getByText("There's nothing at this address.")).toBeVisible();
   await page.getByRole("link", { name: "Back to nethack.app" }).click();
   await expect(page).toHaveURL(`${PROD}offline/`);
-  await expect(page.getByText("Ready to play offline")).toBeVisible();
+  await expect(page.getByText("✓ Ready to play offline")).toBeVisible();
+});
+
+test("a first visit downloads only the chosen version, and one chosen later downloads too and plays offline", async ({ page, context }) => {
+  const asked = new Set<string>();
+  context.on("request", (r) => {
+    const { pathname } = new URL(r.url());
+    if (isCore(pathname)) asked.add(pathname);
+  });
+  await page.goto(`${PROD}offline/`);
+  await expect(page.getByText("✓ Ready to play offline")).toBeVisible({ timeout: 30_000 });
+  expect([...asked].sort()).toEqual(coreFiles("nethack-5.0.0").sort());
+  expect(await keptCores(page)).toEqual(coreFiles("nethack-5.0.0").sort());
+
+  await page.getByLabel("Version").selectOption("nethack-5.0.1");
+  await expect.poll(() => keptCores(page), { timeout: 30_000 }).toEqual([...coreFiles("nethack-5.0.0"), ...coreFiles("nethack-5.0.1")].sort());
+  await expect(page.getByText("✓ Ready to play offline")).toBeVisible();
+
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByLabel("Who are you?").fill(`Ver${Date.now() % 100000}`);
+  await page.getByRole("button", { name: /^Play Offline/ }).click();
+  await expect(page.getByRole("dialog", { name: "Choose your character" })).toBeVisible({ timeout: 15_000 });
+  expect(new URL(page.url()).searchParams.get("ruleset")).toBe("nethack-5.0.1");
 });
 
 test("the production build can be installed as an app, whose icons and home page work offline", async ({ page, context }) => {
   await page.goto(`${PROD}offline/`);
-  await expect(page.getByText("Ready to play offline")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("✓ Ready to play offline")).toBeVisible({ timeout: 15_000 });
   await page.reload();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   const href = await page.locator('link[rel="manifest"]').getAttribute("href");
@@ -60,7 +93,7 @@ test("the production build can be installed as an app, whose icons and home page
     expect(size).toBe(icon.sizes);
   }
   await page.goto(new URL(manifest.start_url, PROD).href);
-  await expect(page.getByText("Ready to play offline")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("✓ Ready to play offline")).toBeVisible({ timeout: 15_000 });
 });
 
 test("tile sets other than the default, and the map's fallback font, are kept offline once used rather than fetched in advance", async ({ page, context }) => {
@@ -69,7 +102,7 @@ test("tile sets other than the default, and the map's fallback font, are kept of
   expect(precache).not.toContain("./tiles/geoduck15x25.bmp");
   expect(precache).not.toContain("./fonts/JuliaMono-Regular.ttf");
   await page.goto(`${PROD}offline/`);
-  await expect(page.getByText("Ready to play offline")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("✓ Ready to play offline")).toBeVisible({ timeout: 15_000 });
   await page.reload();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   const ok = (path: string) => page.evaluate(async (path) => (await fetch(path).catch(() => null))?.ok ?? false, path);
