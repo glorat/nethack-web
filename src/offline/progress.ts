@@ -22,6 +22,9 @@ function keepOfflineGames(ruleset: Ruleset, names: string[]): void {
 /** The ruleset of the character's unfinished game, or null if there's none. */
 export const offlineGameUnder = (name: string): Ruleset | null => RULESETS.find((r) => offlineGames(r).includes(name)) ?? null;
 
+/** The rulesets of every unfinished game here. */
+export const offlineRulesetsInProgress = (): Ruleset[] => RULESETS.filter((r) => offlineGames(r).length > 0);
+
 export function offlineGameStarted(name: string, ruleset: Ruleset): void {
   if (!offlineGames(ruleset).includes(name)) keepOfflineGames(ruleset, [...offlineGames(ruleset), name]);
 }

@@ -19,7 +19,7 @@ NetHack and this web port are under the NetHack General Public License ([LICENSE
 - Each mode has its own pages, under `/online/` and `/offline/`. Nothing under `/offline/` may reach the network.
 - `index.html`, `src/main.ts`: the app, in Vue. Its pages are listed in `src/port/site-pages.ts`.
 - `src/ui/`: the map, status, equipment, messages, inventory and dialogs.
-- `src/sw/sw.js`: the service worker. The build adds its precache list.
+- `src/sw/sw.js`: the service worker. The build adds its precache list, and the cores' files, which it names for a hash of them and leaves out of the precache.
 - `terms/`, `privacy/`: the legal pages, in plain HTML.
 - `functions/`: Cloudflare Pages Functions. `/v1/` passes the server's public data through, `/g/<id>` is a finished game's share page, and `/__/` serves Firebase's sign-in pages. They run only on the paths listed in `public/_routes.json`.
 

@@ -28,7 +28,7 @@ defineSlots<{ leave(props: { label: string }): unknown }>();
   <div v-if="account.outdated && behind" class="landing-note"><UpdateProgress :update="update" :text="updateText" :retry="retry" /></div>
   <p v-if="account.signedOut" class="landing-note" role="status">You're signed out. Your games and handle are kept for when you sign in again.</p>
   <p v-if="account.refused" class="landing-note" role="alert">
-    Online play isn't available in this browser right now, and your latest moves may not have been saved. Offline play still works. <slot name="leave" label="Go Offline" />
+    Online play isn't available in this browser right now, and your latest moves may not have been saved. Offline play still works with the versions already on this device. <slot name="leave" label="Go Offline" />
   </p>
   <p v-else-if="account.unreachable" class="landing-note" role="alert">
     Can't reach the server right now. Your games are safe and will be here when you're back. <slot name="leave" label="Play Offline Instead" />

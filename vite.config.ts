@@ -1,7 +1,7 @@
 /// <reference types="vitest/config" />
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
@@ -9,6 +9,7 @@ import vue from "@vitejs/plugin-vue";
 import { parse as parseYaml } from "yaml";
 import { type Head, pageHeads } from "./src/port/site-pages";
 import { DEFAULT_RULESET } from "./src/port/offered-rulesets";
+import type { CoreFiles } from "./src/port/cores";
 import { RULESETS, type Ruleset } from "./src/port/rulesets";
 import { DEFAULT_TILE_SET, TILE_SETS } from "./src/port/tilesets";
 import { type BundledPackage, thirdPartyNotices, unshippable } from "./scripts/third-party-notices";
@@ -32,6 +33,26 @@ const onUse = (f: string) => ON_USE.includes(f) || f.startsWith("sounds/");
 
 /** The HTML files Vite builds, by directory: the app, which the host answers every other address with, and the legal pages. */
 const PAGES = ["", "terms/", "privacy/"];
+
+const CORE_PARTS = ["js", "wasm"] as const;
+
+/** Each built core's two files, named for a hash of both, so a page never pairs one build's nethack.js with another's nethack.wasm. */
+function hashedCores(): Record<Ruleset, CoreFiles> {
+  return Object.fromEntries(
+    RULESETS.map((r) => {
+      const read = CORE_PARTS.map((part) => readFileSync(new URL(`./public/cores/${r}/nethack.${part}`, import.meta.url)));
+      const hash = createHash("sha256");
+      for (const file of read) hash.update(file);
+      const name = `nethack.${hash.digest("hex").slice(0, 12)}`;
+      return [r, { js: { name: `${name}.js`, bytes: read[0].byteLength }, wasm: { name: `${name}.wasm`, bytes: read[1].byteLength } }];
+    }),
+  ) as Record<Ruleset, CoreFiles>;
+}
+
+/** The dev server and the headless tests load the cores as build:wasm writes them. */
+const UNHASHED: CoreFiles = { js: { name: "nethack.js", bytes: 0 }, wasm: { name: "nethack.wasm", bytes: 0 } };
+const isCoreFile = (f: string) => /^cores\/[^/]+\/nethack\.[^/]*(js|wasm)$/.test(f);
+
 /** Copies of the app the build writes, one for each of a mode's pages, with that page's own head. */
 const APP_COPIES = pageHeads();
 
@@ -79,18 +100,22 @@ function appCopies(): Plugin {
   };
 }
 
-/** Emits sw.js with a precache list of everything the built game loads. */
-function serviceWorker(): Plugin {
+/** Emits sw.js with a precache list of everything the built game loads but the cores, which it emits under hashed names. */
+function serviceWorker(cores: Record<Ruleset, CoreFiles>): Plugin {
   let publicDir = "";
+  let outDir = "";
   return {
     name: "nethack-service-worker",
     apply: "build",
     configResolved(config) {
       publicDir = config.publicDir;
+      outDir = resolve(config.root, config.build.outDir);
     },
     // after Vite's own, which drops the empty chunk of each page whose script another page shares
     generateBundle: { order: "post", handler(_options, bundle) {
-      const publicPaths = publicFiles(publicDir).map((f) => relative(publicDir, f).split("\\").join("/"));
+      const publicPaths = publicFiles(publicDir).map((f) => relative(publicDir, f).split("\\").join("/")).filter((f) => !isCoreFile(f));
+      const coreFiles = RULESETS.flatMap((r) => CORE_PARTS.map((part) => `cores/${r}/${cores[r][part].name}`));
+      for (const r of RULESETS) for (const part of CORE_PARTS) this.emitFile({ type: "asset", fileName: `cores/${r}/${cores[r][part].name}`, source: readFileSync(join(publicDir, `cores/${r}/nethack.${part}`)) });
       const bytes = (f: string) => {
         const output = bundle[f];
         if (!output) return statSync(join(publicDir, f)).size;
@@ -100,7 +125,7 @@ function serviceWorker(): Plugin {
       const pages: [string, number][] = [...PAGES.map((page): [string, number] => [page, bytes(`${page}index.html`)]), ...APP_COPIES.map(([directory]): [string, number] => [directory, bytes("index.html")])];
       const precache = new Map<string, number>([
         ...pages.map(([page, size]): [string, number] => [`./${page}`, size]),
-        ...Object.keys(bundle).filter((f) => !/\.(map|html)$/.test(f)).map((f): [string, number] => [`./${f}`, bytes(f)]),
+        ...Object.keys(bundle).filter((f) => !/\.(map|html)$/.test(f) && !isCoreFile(f)).map((f): [string, number] => [`./${f}`, bytes(f)]),
         ...publicPaths.filter((f) => !onUse(f)).map((f): [string, number] => [`./${f}`, bytes(f)]),
       ]);
       const hash = createHash("sha256");
@@ -114,9 +139,13 @@ function serviceWorker(): Plugin {
       this.emitFile({
         type: "asset",
         fileName: "sw.js",
-        source: `const PRECACHE = ${JSON.stringify([...precache.keys()])};\nconst PRECACHE_BYTES = ${JSON.stringify([...precache.values()])};\nconst ON_USE = ${JSON.stringify(publicPaths.filter(onUse).map((f) => `./${f}`))};\nconst VERSION = "${hash.digest("hex").slice(0, 12)}";\nconst HOST_PATHS = ${JSON.stringify(hostPaths)};\n${source}`,
+        source: `const PRECACHE = ${JSON.stringify([...precache.keys()])};\nconst PRECACHE_BYTES = ${JSON.stringify([...precache.values()])};\nconst ON_USE = ${JSON.stringify(publicPaths.filter(onUse).map((f) => `./${f}`))};\nconst VERSION = "${hash.digest("hex").slice(0, 12)}";\nconst HOST_PATHS = ${JSON.stringify(hostPaths)};\nconst CORE_FILES = ${JSON.stringify(coreFiles.map((f) => `./${f}`))};\n${source}`,
       });
     } },
+    // Vite copies the cores as build:wasm names them, which nothing in the build asks for
+    writeBundle() {
+      for (const r of RULESETS) for (const part of CORE_PARTS) rmSync(join(outDir, `cores/${r}/nethack.${part}`), { force: true });
+    },
   };
 }
 
@@ -232,24 +261,27 @@ function thirdPartyLicenses(): Plugin {
   };
 }
 
-export default defineConfig({
-  define: {
-    __CORES__: JSON.stringify(Object.fromEntries(RULESETS.map((r) => [r, { version: nethackVersion(r), commit: coreCommit(r) }]))),
-    __GUIDEBOOK_CHARACTERS__: JSON.stringify(guidebookCharacters()),
-  },
-  plugins: [vue(), yamlData(), shareFonts(), preloadFonts(), thirdPartyLicenses(), serviceWorker(), appCopies()],
-  // the core sources the front end and tests read, from the core new games are played on
-  resolve: { alias: { "@default-core": fileURLToPath(new URL(`./cores/${DEFAULT_RULESET}`, import.meta.url)) } },
-  worker: { format: "es" },
-  // in production the site's Pages Functions put the server's public data here; in development, the emulator's
-  server: { proxy: { "/v1/": { target: "http://127.0.0.1:5299", rewrite: (path) => `/demo-nethack/europe-west1/publicData${path}` } } },
-  build: {
-    license: { fileName: BUNDLED },
-    rollupOptions: {
-      input: Object.fromEntries(PAGES.map((page) => [page.replaceAll("/", "-") || "root", new URL(`./${page}index.html`, import.meta.url).pathname])),
+export default defineConfig(({ command }) => {
+  const cores = command === "build" ? hashedCores() : null;
+  return {
+    define: {
+      __CORES__: JSON.stringify(Object.fromEntries(RULESETS.map((r) => [r, { version: nethackVersion(r), commit: coreCommit(r), ...(cores?.[r] ?? UNHASHED) }]))),
+      __GUIDEBOOK_CHARACTERS__: JSON.stringify(guidebookCharacters()),
     },
-  },
-  test: {
-    include: ["tests/unit/**/*.test.ts", "tests/headless/**/*.test.ts"],
-  },
+    plugins: [vue(), yamlData(), shareFonts(), preloadFonts(), thirdPartyLicenses(), ...(cores ? [serviceWorker(cores)] : []), appCopies()],
+    // the core sources the front end and tests read, from the core new games are played on
+    resolve: { alias: { "@default-core": fileURLToPath(new URL(`./cores/${DEFAULT_RULESET}`, import.meta.url)) } },
+    worker: { format: "es" },
+    // in production the site's Pages Functions put the server's public data here; in development, the emulator's
+    server: { proxy: { "/v1/": { target: "http://127.0.0.1:5299", rewrite: (path) => `/demo-nethack/europe-west1/publicData${path}` } } },
+    build: {
+      license: { fileName: BUNDLED },
+      rollupOptions: {
+        input: Object.fromEntries(PAGES.map((page) => [page.replaceAll("/", "-") || "root", new URL(`./${page}index.html`, import.meta.url).pathname])),
+      },
+    },
+    test: {
+      include: ["tests/unit/**/*.test.ts", "tests/headless/**/*.test.ts"],
+    },
+  };
 });

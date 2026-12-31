@@ -3,6 +3,7 @@
 import { onMounted, ref, watch } from "vue";
 import { chosenRuleset, rulesetLabel, rulesetsShown } from "../../port/ruleset-choice";
 import { listOnlineGames, loadProfile } from "../server/api";
+import { downloadingText, pressFailure, useWhenReady } from "../../ui/cores";
 import VersionPicker from "../../ui/landing/VersionPicker.vue";
 import { type GameSummary, onlineAddress } from "../session";
 
@@ -36,13 +37,17 @@ const panel = ref<HTMLDivElement | null>(null);
 const focus = () => panel.value?.focus();
 onMounted(focus);
 watch([games, failed], focus, { flush: "post" });
-const start = () => location.assign(onlineAddress(props.name, { ruleset: chosenRuleset() }));
+const { pressed, whenReady } = useWhenReady<"start">();
+const start = () => {
+  const ruleset = chosenRuleset();
+  whenReady("start", ruleset, () => location.assign(onlineAddress(props.name, { ruleset })));
+};
 const on = (g: GameSummary) => (rulesetsShown ? `, ${rulesetLabel(g.ruleset)}` : "");
 </script>
 
 <template>
   <div v-if="failed" ref="panel" class="online-choice" tabindex="-1">
-    <p role="alert">Can't reach the server. Online games need a connection, but offline play still works.</p>
+    <p role="alert">Can't reach the server. Online games need a connection, but offline play still works with the versions already on this device.</p>
     <button type="button" class="primary" @click="load">Try Again</button>
     <button type="button" @click="emit('back')">Back</button>
   </div>
@@ -65,7 +70,8 @@ const on = (g: GameSummary) => (rulesetsShown ? `, ${rulesetLabel(g.ruleset)}` :
       <a :href="`${base}privacy/`">Privacy Policy</a>.
     </p>
     <VersionPicker />
-    <button type="button" class="primary" @click="start">Start New Game as {{ name }}</button>
+    <button type="button" class="primary" @click="start">{{ downloadingText(pressed, "start") ?? `Start New Game as ${name}` }}</button>
+    <p v-if="pressFailure(pressed)" role="alert">{{ pressFailure(pressed) }}</p>
     <button type="button" @click="emit('back')">Back</button>
     <!-- below the buttons, as it arrives late and mustn't move them -->
     <p v-if="signedIn === false" class="start-sub"><button type="button" class="link-button" @click="emit('signIn')">Sign in</button> to play your games on any computer, under your name on the high scores.</p>

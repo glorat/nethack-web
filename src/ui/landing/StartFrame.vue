@@ -5,6 +5,9 @@ import type { GameMode } from "../../port/modes";
 import { playerName } from "../../port/name";
 import { PITCH } from "../../port/pitch";
 import { rulesetLabel, rulesetsShown } from "../../port/ruleset-choice";
+import type { Ruleset } from "../../port/rulesets";
+import type { SiteUpdate } from "../../port/site-update";
+import { coreFailure, coreState, downloadingText, downloadShare, type Pressed, pressFailure } from "../cores";
 import { PLAY_ANYWAY_KEY, screenAdvice } from "../../port/screen-fit";
 import Keyed from "./Keyed.vue";
 import type { NameState } from "./name";
@@ -12,6 +15,8 @@ import SmallScreen from "./SmallScreen.vue";
 import type { SiteVersion } from "./site-version";
 import UpdateProgress from "./UpdateProgress.vue";
 import VersionPicker from "./VersionPicker.vue";
+
+export type StartButton = "play" | "continue";
 
 export interface StartRefs {
   form: Ref<HTMLFormElement | null>;
@@ -37,6 +42,10 @@ const props = defineProps<{
   blocked: boolean;
   /** Whether the site is kept for offline play, or how it's getting here. */
   version: SiteVersion;
+  /** The versions to have ready to play offline. */
+  needed: Ruleset[];
+  /** The button pressed that waits for its version. */
+  pressed: Pressed<StartButton> | null;
   refs: StartRefs;
 }>();
 const emit = defineEmits<{
@@ -65,6 +74,23 @@ const submit = () => {
   if (continueFirst.value) props.continuing!.go();
   else emit("play");
 };
+const cores = computed(() => props.needed.map((r) => ({ ruleset: r, state: coreState(r), bytes: __CORES__[r].js.bytes + __CORES__[r].wasm.bytes })));
+const offlineReady = computed(() => props.version.offlineReady && cores.value.every((c) => c.state?.stage === "kept"));
+const pressedFailure = computed(() => pressFailure(props.pressed));
+// where it was pressed already says so
+const coreFailed = computed(() => (pressedFailure.value ? null : (cores.value.find((c) => c.state?.stage === "failed")?.ruleset ?? null)));
+const coresComing = computed<SiteUpdate | null>(() => {
+  if (!props.version.offlineReady || !cores.value.some((c) => c.state?.stage === "downloading")) return null;
+  let done = 0;
+  let total = 0;
+  for (const { state, bytes } of cores.value) {
+    total += bytes;
+    done += state?.stage === "downloading" ? state.done : state?.stage === "kept" ? bytes : 0;
+  }
+  return { stage: "downloading", share: downloadShare(done, total) };
+});
+const playText = computed(() => downloadingText(props.pressed, "play"));
+const continueText = computed(() => downloadingText(props.pressed, "continue"));
 // the first visit's download; a later version's comes down unseen, as offline play already works
 const firstDownload = computed(() => !online.value && !props.version.offlineReady && (props.version.update.stage === "downloading" || props.version.update.stage === "failed"));
 const firstDownloadText = computed(() => (props.version.update.stage === "failed" ? "Couldn't download the game for offline play." : "Getting ready to play offline…"));
@@ -110,7 +136,8 @@ function useScreenAdvice() {
               :ref="(el) => (refs.continueButton.value = el as HTMLButtonElement | null)"
               @click="!continueFirst && continuing.go()"
             >
-              <Keyed label="Continue" :hidden="` ${as} as ${continuing.as}${continuingOn ? ` (${continuingOn})` : ''}`" />
+              <template v-if="continueText">{{ continueText }}</template>
+              <Keyed v-else label="Continue" :hidden="` ${as} as ${continuing.as}${continuingOn ? ` (${continuingOn})` : ''}`" />
             </button>
             <!-- already in Continue's name -->
             <small v-if="continuingOn" class="start-on" aria-hidden="true">{{ continuingOn }}</small>
@@ -124,21 +151,25 @@ function useScreenAdvice() {
             :ref="(el) => (refs.playButton.value = el as HTMLButtonElement | null)"
             @click="continueFirst && emit('play')"
           >
-            <Keyed label="Play" :hidden="(changing ? ` ${as}` : ` ${as} as ${remembered}`) + (playingOn ? ` (${playingOn})` : '')" />
+            <template v-if="playText">{{ playText }}</template>
+            <Keyed v-else label="Play" :hidden="(changing ? ` ${as}` : ` ${as} as ${remembered}`) + (playingOn ? ` (${playingOn})` : '')" />
           </button>
         </div>
         <!-- already in Play's name -->
         <small v-if="playingOn" class="start-on" aria-hidden="true">{{ playingOn }}</small>
         <!-- online, it's on the new-game step, beside the only button it affects -->
         <VersionPicker v-else-if="!online && !continuing && !savedOn" />
+        <p v-if="pressedFailure" role="alert">{{ pressedFailure }}</p>
         <div class="start-links">
           <button v-if="!changing" type="button" @click="change">Change Name</button>
           <button type="button" :ref="(el) => (refs.settingsButton.value = el as HTMLButtonElement | null)" @click="emit('settings')">Game <Keyed label="Settings…" /></button>
         </div>
       </template>
       <div v-if="!online" role="status">
-        <p v-if="version.offlineReady" class="landing-ready">✓ Ready to play offline</p>
+        <p v-if="offlineReady" class="landing-ready">✓ Ready to play offline</p>
+        <p v-else-if="coreFailed" class="first-download">{{ coreFailure(coreFailed) }}</p>
         <UpdateProgress v-else-if="firstDownload" class="first-download" :update="version.update" :text="firstDownloadText" :retry="version.retry" quiet />
+        <UpdateProgress v-else-if="coresComing" class="first-download" :update="coresComing" text="Getting ready to play offline…" :retry="version.retry" quiet />
       </div>
     </form>
   </section>

@@ -1,13 +1,15 @@
 // Service worker for offline play. The build prepends PRECACHE (every file
-// the game needs, relative to this script), PRECACHE_BYTES (each one's size),
-// ON_USE (files kept only once used), VERSION (a hash of them) and HOST_PATHS
-// (where the host's Pages Functions answer).
-/* global PRECACHE, PRECACHE_BYTES, ON_USE, VERSION, HOST_PATHS */
+// the game needs but the cores, relative to this script), PRECACHE_BYTES (each
+// one's size), ON_USE (files kept only once used), VERSION (a hash of them),
+// HOST_PATHS (where the host's Pages Functions answer) and CORE_FILES (each
+// core's files, named for a hash of them, kept once fetched).
+/* global PRECACHE, PRECACHE_BYTES, ON_USE, VERSION, HOST_PATHS, CORE_FILES */
 
 const CACHE = `nethack-${VERSION}`;
 // kept from one version to the next, as these are only fetched when used
 const KEPT = "nethack-on-use";
 const ON_USE_PATHS = new Set(ON_USE.map((path) => new URL(path, self.location).pathname));
+const CORE_PATHS = new Set(CORE_FILES.map((path) => new URL(path, self.location).pathname));
 
 const PROGRESS_MS = 250;
 /** How much of this version has arrived, for a page that asks after the download began. */
@@ -74,16 +76,37 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("nethack-") && k !== CACHE && k !== KEPT).map((k) => caches.delete(k))))
+      .then(async (keys) => {
+        const old = keys.filter((k) => k.startsWith("nethack-") && k !== CACHE && k !== KEPT);
+        await carryCores(old);
+        await Promise.all(old.map((k) => caches.delete(k)));
+      })
       .then(() => self.clients.claim()),
   );
 });
+
+/** The cores an older version kept that this one still has, as their names change with their contents. */
+async function carryCores(old) {
+  const cache = await caches.open(CACHE);
+  for (const key of old) {
+    const from = await caches.open(key);
+    for (const request of await from.keys()) {
+      if (!CORE_PATHS.has(new URL(request.url).pathname)) continue;
+      const response = await from.match(request);
+      if (response) await cache.put(request, response);
+    }
+  }
+}
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
   if (ON_USE_PATHS.has(new URL(request.url).pathname)) {
     event.respondWith(keptOnUse(event));
+    return;
+  }
+  if (CORE_PATHS.has(new URL(request.url).pathname)) {
+    event.respondWith(core(event));
     return;
   }
   event.respondWith(
@@ -109,6 +132,18 @@ self.addEventListener("fetch", (event) => {
     }),
   );
 });
+
+async function core(event) {
+  const url = new URL(event.request.url);
+  const key = url.origin + url.pathname;
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(key, { ignoreVary: true });
+  if (hit) return hit;
+  const response = await fetch(event.request);
+  // the host answers a file it doesn't have with the app's page
+  if (response.status === 200 && !response.headers.get("content-type")?.includes("text/html")) event.waitUntil(cache.put(key, response.clone()));
+  return response;
+}
 
 // the kept copy at once, and a fresh one kept for next time, so a changed file still arrives
 async function keptOnUse(event) {
