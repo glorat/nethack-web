@@ -4,6 +4,7 @@ import type { Ruleset } from "./rulesets";
 
 export type CoreState =
   | { stage: "checking" }
+  /** Read in full by the page, which the service worker then keeps. */
   | { stage: "kept" }
   | { stage: "absent" }
   /** `done` of the `total` bytes have arrived. */

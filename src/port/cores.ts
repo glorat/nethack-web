@@ -8,11 +8,11 @@ export interface CoreFiles {
   wasm: { name: string; bytes: number };
 }
 
-/** The base URL of a ruleset's nethack.js, nethack.wasm and tiles16.bmp; nothing else builds a core's address. */
+/** The base URL of a ruleset's core files, such as its tiles16.bmp and its hashed nethack.js and nethack.wasm. */
 export const coreBase = (ruleset: Ruleset): string => new URL(`${import.meta.env.BASE_URL}cores/${ruleset}/`, location.href).href;
 
 /** The addresses of a ruleset's nethack.js and nethack.wasm, and their sizes. */
-export function coreFiles(ruleset: Ruleset): { js: string; wasm: string; bytes: { js: number; wasm: number } } {
+export function coreAddresses(ruleset: Ruleset): { js: string; wasm: string; bytes: { js: number; wasm: number } } {
   const { js, wasm } = __CORES__[ruleset];
   const base = coreBase(ruleset);
   return { js: new URL(js.name, base).href, wasm: new URL(wasm.name, base).href, bytes: { js: js.bytes, wasm: wasm.bytes } };
@@ -20,7 +20,7 @@ export function coreFiles(ruleset: Ruleset): { js: string; wasm: string; bytes: 
 
 /** The options a core's nethack.js needs to find its nethack.wasm, and the tiles beside it. */
 export const coreLocation = (ruleset: Ruleset) => ({
-  locateFile: (path: string) => (path === "nethack.wasm" ? coreFiles(ruleset).wasm : new URL(path, coreBase(ruleset)).href),
+  locateFile: (path: string) => (path === "nethack.wasm" ? coreAddresses(ruleset).wasm : new URL(path, coreBase(ruleset)).href),
 });
 
 /**

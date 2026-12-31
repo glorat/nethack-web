@@ -1,7 +1,7 @@
 // This page's cores: which are kept for offline play, and the downloads that keep them, the same in either mode.
 import { onBeforeUnmount, reactive, ref, shallowRef } from "vue";
 import { CoreDownloads, type CoreState } from "../port/core-download";
-import { coreFiles } from "../port/cores";
+import { coreAddresses } from "../port/cores";
 import { chooseRuleset, chosenRuleset, rulesetLabel } from "../port/ruleset-choice";
 import type { Ruleset } from "../port/rulesets";
 
@@ -24,7 +24,7 @@ function cores(): CoreDownloads {
       },
     },
     (ruleset) => {
-      const { js, wasm, bytes } = coreFiles(ruleset);
+      const { js, wasm, bytes } = coreAddresses(ruleset);
       return [
         { url: js, bytes: bytes.js },
         { url: wasm, bytes: bytes.wasm },

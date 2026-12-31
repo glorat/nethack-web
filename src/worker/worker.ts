@@ -12,7 +12,7 @@ import { BonesDb } from "../offline/bones";
 import { Recorder } from "./recorder";
 import { paceTurns, resumeUnseen } from "./resume";
 import { lastTurnIn } from "../port/recording";
-import { coreFiles, coreLocation } from "../port/cores";
+import { coreAddresses, coreLocation } from "../port/cores";
 import type { Ruleset } from "../port/rulesets";
 import { type CreateCore, describeSquare, knownTerrain, type NetHackModule } from "./memory";
 import { mountSave, SAVE_DIR } from "./save-dir";
@@ -110,7 +110,7 @@ type CreateModule = (config: object) => Promise<NetHackModule>;
 
 /** A ruleset's core: each module it makes reads its files from that core's folder, and knows its ruleset. */
 async function loadCore(ruleset: Ruleset): Promise<CreateModule> {
-  const { default: create } = (await import(/* @vite-ignore */ coreFiles(ruleset).js)) as { default: CreateCore };
+  const { default: create } = (await import(/* @vite-ignore */ coreAddresses(ruleset).js)) as { default: CreateCore };
   return (config) => create({ ...config, ruleset, ...coreLocation(ruleset) });
 }
 
