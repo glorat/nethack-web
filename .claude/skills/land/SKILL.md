@@ -366,8 +366,6 @@ gh pr create \
 <rationale lifted out of comments by Pass D; omit this section entirely if none>
 
 ## Checklist
-- [ ] Type-check passes
-- [ ] Tests pass (or none applicable)
 - [ ] Review findings answered (unresolved ones listed above)
 - [ ] Comment audit applied
 - [ ] CI green
