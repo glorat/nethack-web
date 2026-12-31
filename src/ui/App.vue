@@ -500,17 +500,14 @@ const closing = () => mode?.closing();
 onMounted(() => window.addEventListener("pagehide", closing));
 onBeforeUnmount(() => window.removeEventListener("pagehide", closing));
 
-const waitingFor = ref<Ruleset | null>(null);
 /** Whether the core is ready to load; if it can't be had, the page says so. */
 const downloaded = async (core: Ruleset) => {
-  waitingFor.value = core;
   const ready = await coreReady(core);
-  waitingFor.value = null;
   if (!ready) state.value = { ...state.value, error: coreFailure(core) };
   return ready;
 };
 const startingNote = computed(() => {
-  const core = waitingFor.value && coreState(waitingFor.value);
+  const core = coreState(ruleset.value);
   return core?.stage === "downloading" ? `Downloading… ${downloadShare(core.done, core.total)}%` : "Starting…";
 });
 
