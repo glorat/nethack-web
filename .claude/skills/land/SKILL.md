@@ -84,8 +84,8 @@ pnpm run typecheck
 pnpm run lint
 ```
 
-If type-check fails: make the minimal fix to pass, then re-check once.
-If it still fails after one attempt: STOP. Report the type error and do not proceed.
+If either check fails: make the minimal fix to pass, then re-check once.
+If it still fails after one attempt: STOP. Report the error and do not proceed.
 
 ---
 
