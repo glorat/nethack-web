@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
-"""Print every comment line this branch ADDS, with file and line number.
+"""Print every comment line this branch adds, with file and line number.
 
-Usage: python3 .claude/skills/land/added-comments.py [<diff-range>]
-       (default range: origin/main...HEAD)
+Usage: python3 .claude/skills/land/added-comments.py [<diff-range>]  (default: origin/main...HEAD)
 
-Reads `git diff -U0 <range>` and reports added comment lines only. Trailing
-comments are detected outside string literals and must be preceded by
-whitespace, so `https://`, `${VAR#pfx}` and `"#tag"` do not register. Pre-existing comments the diff did not touch are not reported.
+A trailing # or // counts only outside strings and after whitespace, so `https://` and `"#tag"` don't register.
 """
 import re
 import subprocess
