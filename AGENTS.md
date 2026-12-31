@@ -1,5 +1,7 @@
 # AGENTS.md
 
+What a coding agent needs to work in this repo. `CLAUDE.md` imports it; commit and licence rules are in `CONTRIBUTING.md`.
+
 ## Commands
 
 `pnpm run typecheck` type-checks (CI runs it inside `pnpm run build`). `pnpm run lint` runs ESLint, with only rules that catch bugs (CI runs it). To run one test:
