@@ -1,17 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { coreFiles, keptCores } from "./cores";
 
 const PROD = "http://127.0.0.1:5198/";
 
-/** Each core's files, by their addresses in the build. */
-const coreFiles = (ruleset: string) => (JSON.parse(/const CORE_FILES = (\[.*?\]);/.exec(readFileSync("dist/sw.js", "utf8"))![1]) as string[]).filter((f) => f.startsWith(`./cores/${ruleset}/`)).map((f) => f.slice(1));
 const isCore = (path: string) => /^\/cores\/[^/]+\/nethack\./.test(path);
-/** The addresses of the cores the worker keeps, in any of its caches. */
-const keptCores = (page: Page) =>
-  page.evaluate(async () => {
-    const kept = await Promise.all((await caches.keys()).map(async (name) => (await (await caches.open(name)).keys()).map((r) => new URL(r.url).pathname)));
-    return kept.flat().filter((path) => /^\/cores\/[^/]+\/nethack\./.test(path)).sort();
-  });
 
 test("the production build plays offline after one visit", async ({ page, context }) => {
   const firebase: string[] = [];

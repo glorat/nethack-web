@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
 import { type BrowserContext, expect, test, type Page } from "@playwright/test";
+import { coreFiles, keptCores } from "./cores";
 import { OUTDATED } from "../../src/online/compat";
 import { cors, fakeAppCheck, fakeServer } from "./fake-server";
 
@@ -24,16 +24,6 @@ async function holdsOff(page: Page) {
 const cacheNames = (page: Page) => page.evaluate(() => caches.keys()).catch(() => null);
 const waiting = (page: Page) => page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => !!r?.waiting)).catch(() => null);
 
-/** A core's files, by their addresses in the build. */
-const coreFiles = (ruleset: string) => (JSON.parse(/const CORE_FILES = (\[.*?\]);/.exec(readFileSync("dist/sw.js", "utf8"))![1]) as string[]).filter((f) => f.startsWith(`./cores/${ruleset}/`)).map((f) => f.slice(1));
-/** The addresses of the cores the worker keeps, in any of its caches. */
-const keptCores = (page: Page) =>
-  page
-    .evaluate(async () => {
-      const kept = await Promise.all((await caches.keys()).map(async (name) => (await (await caches.open(name)).keys()).map((r) => new URL(r.url).pathname)));
-      return kept.flat().filter((path) => /^\/cores\/[^/]+\/nethack\./.test(path)).sort();
-    })
-    .catch(() => null);
 const served = async (page: Page, path: string) => Number(await (await page.request.get(`${SITE}__served?path=${encodeURIComponent(path)}`)).text());
 
 test.beforeEach(({ page }) => page.clock.install());
