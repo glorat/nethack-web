@@ -3,7 +3,6 @@
 import { CONFIG_FILE } from "./worker/game";
 import type { CreateCore, NetHackModule } from "./worker/memory";
 import { coreFiles, coreLocation } from "./port/cores";
-import { coreReady } from "./ui/cores";
 import type { Ruleset } from "./port/rulesets";
 
 /** What the core says is wrong with a line of an options file, as a sentence; line is null if it doesn't say which. */
@@ -38,7 +37,6 @@ export async function checkConfig(createModule: CreateCore, moduleOptions: { rul
 
 /** As checkConfig, with a ruleset's core. */
 export async function checkOptionsFile(ruleset: Ruleset, config: string): Promise<ConfigProblem[]> {
-  if (!(await coreReady(ruleset))) throw new Error(`couldn't download ${ruleset}`);
   const { default: createModule } = (await import(/* @vite-ignore */ coreFiles(ruleset).js)) as { default: CreateCore };
   return checkConfig(createModule, { ruleset, ...coreLocation(ruleset) }, config);
 }
