@@ -387,8 +387,8 @@ or a human has been handed a specific reason they are not.
 
 Poll rather than block, because CI routinely outlives a single foreground
 command: `gh pr checks <number>`.
-After ~45 minutes of a check still `pending`, or ~5 with no checks reported yet,
-report it rather than hanging the caller. Every check `pass` or `skipping` → Step 12.
+After ~45 minutes of a check still `pending`, ~5 with no checks reported yet, or
+any check `cancel`, report it rather than hanging the caller. Every check `pass` or `skipping` → Step 12.
 Any `fail` → Step 11a.
 
 ### Step 11a — Fix what CI caught
