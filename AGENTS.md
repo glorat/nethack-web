@@ -57,4 +57,4 @@ pnpm exec playwright test play.spec -g "<test name>"
 ## Pull requests
 
 - Land every change with the `land` skill (`.claude/skills/land/SKILL.md`; without skills, read it and follow it). It reviews the change, answers each finding and opens the pull request.
-- Then the pull request gets an independent review of what land doesn't check: start a fresh agent with only `docs/pr-review.md` and the pull request's number, not your own view of the change. Answer its findings as land's Step 8 does. For a finding still held after that, ask the person you're working for (in Claude Code, with the AskUserQuestion tool), giving the options, the pros and cons of each, and your recommendation.
+- Then the pull request gets an independent review of what land doesn't check: start a fresh agent with only `docs/pr-review.md` and the pull request's number, not your own view of the change. Answer its findings as land's Step 8 does, then push the fixes. For a finding still held after that, ask the person you're working for (in Claude Code, with the AskUserQuestion tool), giving the options, the pros and cons of each, and your recommendation.
