@@ -141,8 +141,11 @@ async function core(event) {
   if (hit) return hit;
   const response = await fetch(event.request);
   // the host answers a file it doesn't have with the app's page
-  if (response.status === 200 && !response.headers.get("content-type")?.includes("text/html")) event.waitUntil(cache.put(key, response.clone()));
-  return response;
+  if (response.status !== 200 || response.headers.get("content-type")?.includes("text/html")) return response;
+  const put = cache.put(key, response.clone());
+  event.waitUntil(put.catch(() => {}));
+  // the file ends only once it's kept, so one the cache refuses fails its download
+  return new Response(response.body.pipeThrough(new TransformStream({ flush: () => put })), response);
 }
 
 // the kept copy at once, and a fresh one kept for next time, so a changed file still arrives
