@@ -55,13 +55,14 @@ export interface Pressed<Button extends string> {
   ruleset: Ruleset;
 }
 
-/** `whenReady` goes once the version is ready; until then `pressed` says which button waits, to show the download. */
+/**
+ * `whenReady` goes once the version is ready; until then `pressed` says which button waits, to show the download. Only the
+ * latest press goes, and none once `pressed` is cleared.
+ */
 export function useWhenReady<Button extends string>() {
   const pressed = shallowRef<Pressed<Button> | null>(null);
-  // a press the player has left behind, by going back, doesn't go once its download is in
   onBeforeUnmount(() => (pressed.value = null));
   const whenReady = (button: Button, ruleset: Ruleset, go: () => void) => {
-    if (pressed.value && coreState(pressed.value.ruleset)?.stage !== "failed") return;
     const press = { button, ruleset };
     pressed.value = press;
     void coreReady(ruleset).then((ready) => {

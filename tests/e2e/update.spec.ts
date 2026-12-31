@@ -120,6 +120,19 @@ test("a version that can't be downloaded asks for a refresh, in the status line 
   await expect.poll(() => new URL(page.url()).pathname, { timeout: 30_000 }).not.toBe("/offline/");
 });
 
+test("a press for another version while one downloads plays the one pressed last", async ({ page }) => {
+  await offlineHome(page);
+  await page.request.get(`${SITE}__pace?ms=200`);
+  await page.getByLabel("Version").selectOption("nethack-5.0.1");
+  await page.getByLabel("Who are you?").fill(`Switch${Date.now() % 100000}`);
+  const play = page.locator(".start-card button.primary");
+  await play.click();
+  await expect(play).toHaveText(/^Downloading…/);
+  await page.getByLabel("Version").selectOption("nethack-5.0.0");
+  await play.click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("ruleset"), { timeout: 10_000 }).toBe("nethack-5.0.0");
+});
+
 test("the landing page holds off while something is being typed", async ({ page }) => {
   await page.goto(`${SITE}offline/`);
   await expect(page.getByText("✓ Ready to play offline")).toBeVisible({ timeout: 15_000 });

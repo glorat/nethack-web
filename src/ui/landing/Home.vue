@@ -72,6 +72,7 @@ const chooseOnline = () => {
   const n = playerName(name.name.value);
   if (!n) return;
   saveName("online", n);
+  pressed.value = null;
   choosingOnline.value = true;
 };
 const backFromOnline = () => {
