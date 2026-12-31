@@ -418,6 +418,9 @@ test("an online home that lost its connection drops its note when the connection
   await fakeAppCheck(page);
   await page.goto(`${PROD}online/`);
   await expect(page.getByText("No one is on the high scores yet")).toBeVisible();
+  // the account's first answer is in, which would otherwise clear the note on arriving
+  await page.getByLabel("Who are you?").fill("Back");
+  await expect(page.getByRole("button", { name: /^Play Online/ })).toBeEnabled();
   const note = page.getByRole("alert").filter({ hasText: "Can't reach the server right now" });
   await context.setOffline(true);
   await expect(note).toBeVisible();
