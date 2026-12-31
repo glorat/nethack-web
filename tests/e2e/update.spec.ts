@@ -112,7 +112,7 @@ test("a new version with a changed core fetches it once, and keeps only the new 
   expect(await Promise.all(kept.map((f) => served(page, f)))).toEqual([1, 1]);
 });
 
-test("a version that can't be downloaded asks for a refresh, in the status line and where Play was pressed", async ({ page }) => {
+test("a version that can't be downloaded asks for a refresh, in the status line and where Play was pressed, and another still plays", async ({ page }) => {
   const failure = "Couldn't download NetHack 5.0.0. Refresh the page to try again.";
   await page.request.get(`${SITE}__fail?path=${coreFiles("nethack-5.0.0").find((f) => f.endsWith(".wasm"))}`);
   await page.goto(`${SITE}offline/`);
@@ -123,6 +123,11 @@ test("a version that can't be downloaded asks for a refresh, in the status line 
   await page.getByRole("button", { name: /^Play Offline/ }).click();
   await expect(page.getByRole("alert")).toHaveText(failure);
   expect(new URL(page.url()).pathname).toBe("/offline/");
+
+  // another version can still be played
+  await page.getByLabel("Version").selectOption("nethack-5.0.1");
+  await page.getByRole("button", { name: /^Play Offline/ }).click();
+  await expect.poll(() => new URL(page.url()).pathname, { timeout: 30_000 }).not.toBe("/offline/");
 });
 
 test("the landing page holds off while something is being typed", async ({ page }) => {

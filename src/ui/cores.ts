@@ -59,7 +59,7 @@ export interface Pressed<Button extends string> {
 export function useWhenReady<Button extends string>() {
   const pressed = shallowRef<Pressed<Button> | null>(null);
   const whenReady = (button: Button, ruleset: Ruleset, go: () => void) => {
-    if (pressed.value) return;
+    if (pressed.value && coreState(pressed.value.ruleset)?.stage !== "failed") return;
     pressed.value = { button, ruleset };
     void coreReady(ruleset).then((ready) => {
       if (!ready) return;
