@@ -1,6 +1,6 @@
 # Reviewing a pull request
 
-This is the brief for the independent review every pull request gets after the `land` skill has reviewed it (see Pull requests in `AGENTS.md`). Land checks correctness, regressions, comments and design, so leave those to it. You start with only this file and the pull request's number: nothing from whoever wrote the change.
+This is the brief for the independent review every pull request gets after the `land` skill has reviewed it (see Pull requests in `AGENTS.md`). Land checks the code's correctness, regressions, comments and design, so leave those to it. You start with only this file and the pull request's number: nothing from whoever wrote the change.
 
 Only read and report: don't edit, commit or push.
 
@@ -12,6 +12,7 @@ Only read and report: don't edit, commit or push.
 
 ## What to check
 
+- **Claims:** check each claim the change makes, in comments, docs and its description, against the code and the core rather than taking it on trust.
 - **The rules in `AGENTS.md` and `CONTRIBUTING.md`:** each one the change touches.
 - **Names and structure:** whether a file, type or function's name says what it holds or does, and whether its shape suits the code that will use it.
 - **Docs:** check them against these practices, and report where the change falls short of each:
