@@ -1,5 +1,5 @@
 // This page's cores: which are kept for offline play, and the downloads that keep them, the same in either mode.
-import { reactive, ref, shallowRef } from "vue";
+import { onBeforeUnmount, reactive, ref, shallowRef } from "vue";
 import { CoreDownloads, type CoreState } from "../port/core-download";
 import { coreFiles } from "../port/cores";
 import { chooseRuleset, chosenRuleset, rulesetLabel } from "../port/ruleset-choice";
@@ -58,11 +58,14 @@ export interface Pressed<Button extends string> {
 /** `whenReady` goes once the version is ready; until then `pressed` says which button waits, to show the download. */
 export function useWhenReady<Button extends string>() {
   const pressed = shallowRef<Pressed<Button> | null>(null);
+  // a press the player has left behind, by going back, doesn't go once its download is in
+  onBeforeUnmount(() => (pressed.value = null));
   const whenReady = (button: Button, ruleset: Ruleset, go: () => void) => {
     if (pressed.value && coreState(pressed.value.ruleset)?.stage !== "failed") return;
-    pressed.value = { button, ruleset };
+    const press = { button, ruleset };
+    pressed.value = press;
     void coreReady(ruleset).then((ready) => {
-      if (!ready) return;
+      if (!ready || pressed.value !== press) return;
       // a page come back to from the history is pressed afresh
       pressed.value = null;
       go();
