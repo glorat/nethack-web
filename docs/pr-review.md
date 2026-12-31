@@ -1,19 +1,18 @@
 # Reviewing a pull request
 
-This is the brief for the independent review every pull request gets (see Pull requests in `CLAUDE.md`). You start with only this file and the pull request's number: nothing from whoever wrote the change.
+This is the brief for the independent review every pull request gets after the `land` skill has reviewed it (see Pull requests in `AGENTS.md`). Land checks correctness, regressions, comments and design, so leave those to it. You start with only this file and the pull request's number: nothing from whoever wrote the change.
 
 Only read and report: don't edit, commit or push.
 
 ## Steps
 
-1. Read `CLAUDE.md` and `CONTRIBUTING.md`, then the pull request's description (`gh pr view <number>`) and its change (`gh pr diff <number>`, or `git diff origin/main...` on its branch). Read whatever else the change touches or depends on, such as the core's source in `cores/<ruleset>/` for anything that mirrors it.
+1. Read `AGENTS.md` and `CONTRIBUTING.md`, then the pull request's description (`gh pr view <number>`) and its change (`gh pr diff <number>`, or `git diff origin/main...` on its branch). Read whatever else the change touches or depends on, such as the core's source in `cores/<ruleset>/` for anything that mirrors it.
 2. Check what the change does, as below, and write the findings.
 3. Fill in the test table below for every test the change adds or changes. Don't skip it, and don't summarise it.
 
 ## What to check
 
-- **Correctness:** what the change does wrong, or could do wrong, for a player or a game. Check each claim it makes, in code, comments and its description, against the code and the core rather than taking it on trust.
-- **The rules in `CLAUDE.md` and `CONTRIBUTING.md`:** each one the change touches.
+- **The rules in `AGENTS.md` and `CONTRIBUTING.md`:** each one the change touches.
 - **Names and structure:** whether a file, type or function's name says what it holds or does, and whether its shape suits the code that will use it.
 - **Docs:** check them against these practices, and report where the change falls short of each:
   - [Context](https://google.github.io/eng-practices/review/reviewer/looking-for.html#context): "It is often helpful to look at the CL in a broad context." "It's also useful to think about the CL in the context of the system as a whole." Compare the change with every doc in the repo, including its own other files, not only the diff.
@@ -31,7 +30,7 @@ Test behaviour, not implementation: a test asserts what the code must do, so it 
 - **Tautological tests**, whose expected values come from the code under test, such as output copied into assertions or logic repeated in the test. They can only agree with the code.
 - **Change-detector tests**, which fail on any change rather than on a bug, such as a snapshot updated whenever it differs.
 
-The exception is the golden games in `tests/headless/golden/`, which compare against what an earlier build recorded; `CLAUDE.md` says why.
+The exception is the golden games in `tests/headless/golden/`, which compare against what an earlier build recorded; `AGENTS.md` says why.
 
 For each test the change adds or changes, write a row:
 
