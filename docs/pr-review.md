@@ -12,7 +12,7 @@ Only read and report: don't edit, commit or push.
 
 ## What to check
 
-- **Correctness of the review fixes:** the commits that fix review findings (land's and this review's), which land's bug passes don't see: what they do wrong for a player or a game.
+- **Correctness of the review fixes:** the commits that fix land's review findings, which its bug passes don't see: what they do wrong for a player or a game.
 - **Claims:** check each claim the change makes, in comments, docs and its description, against the code and the core rather than taking it on trust.
 - **The rules in `AGENTS.md` and `CONTRIBUTING.md`:** each one the change touches.
 - **Names and structure:** whether a file, type or function's name says what it holds or does, and whether its shape suits the code that will use it.
